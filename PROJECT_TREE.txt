@@ -1,0 +1,204 @@
+PROJECT_TREE.txt - AryaHub Learning workspace (generated at checkpoint; excludes node_modules, .git, runtime logs)
+Legend: app/ = PHP source | public/ = web root (-> public_html) | config/ | database/ = migrations + phpMyAdmin dump | tests/ | docs/ (docs/spec = product spec) | reference/node-prototype = old Node spec (not deployed)
+
+aryahub-learning/
+├── app/
+│   ├── src/
+│   │   ├── Core/
+│   │   │   ├── Clock.php
+│   │   │   ├── Config.php
+│   │   │   ├── Crypto.php
+│   │   │   ├── Ids.php
+│   │   │   └── Logger.php
+│   │   ├── Database/
+│   │   │   ├── Database.php
+│   │   │   ├── DatabaseException.php
+│   │   │   └── Migrator.php
+│   │   ├── Http/
+│   │   │   ├── HttpException.php
+│   │   │   ├── Kernel.php
+│   │   │   ├── NullSessionResolver.php
+│   │   │   ├── Principal.php
+│   │   │   ├── Request.php
+│   │   │   ├── Response.php
+│   │   │   ├── Router.php
+│   │   │   ├── SessionResolver.php
+│   │   │   └── Validator.php
+│   │   ├── Modules/
+│   │   │   ├── Academic/
+│   │   │   │   ├── AcademicController.php
+│   │   │   │   ├── AcademicService.php
+│   │   │   │   └── ContentAdminController.php
+│   │   │   ├── Admin/
+│   │   │   │   └── AdminController.php
+│   │   │   ├── Analytics/
+│   │   │   │   └── EventRecorder.php
+│   │   │   ├── Audit/
+│   │   │   │   └── AuditLog.php
+│   │   │   ├── Auth/
+│   │   │   │   ├── AuthController.php
+│   │   │   │   ├── AuthService.php
+│   │   │   │   ├── DbSessionResolver.php
+│   │   │   │   ├── DeviceService.php
+│   │   │   │   ├── LogMailer.php
+│   │   │   │   ├── Mailer.php
+│   │   │   │   └── NativeMailer.php
+│   │   │   └── Quiz/
+│   │   │       ├── AttemptService.php
+│   │   │       ├── QuizAdminController.php
+│   │   │       ├── QuizController.php
+│   │   │       ├── QuizSchema.php
+│   │   │       ├── QuizService.php
+│   │   │       └── Scorer.php
+│   │   ├── Security/
+│   │   │   ├── Cookies.php
+│   │   │   ├── Csrf.php
+│   │   │   ├── Passwords.php
+│   │   │   └── RateLimiter.php
+│   │   ├── Setup/
+│   │   │   ├── SetupController.php
+│   │   │   └── SetupService.php
+│   │   ├── View/
+│   │   │   └── View.php
+│   │   ├── App.php
+│   │   └── Version.php
+│   ├── .htaccess
+│   └── autoload.php
+├── bin/
+│   ├── .htaccess
+│   ├── _boot.php
+│   ├── build-schema-dump.php
+│   ├── create-admin.php
+│   ├── cron.php
+│   ├── dev-router.php
+│   └── migrate.php
+├── config/
+│   ├── .htaccess
+│   └── config.example.php
+├── database/
+│   ├── dist/
+│   │   └── aryahub-schema.sql
+│   ├── migrations/
+│   │   ├── 001_identity.sql
+│   │   ├── 002_academic.sql
+│   │   ├── 003_quizzes.sql
+│   │   ├── 004_workspace.sql
+│   │   ├── 005_engagement_analytics.sql
+│   │   ├── 006_runtime.sql
+│   │   ├── 007_integrity_triggers.optional.sql
+│   │   └── 008_attempt_timed_out.sql
+│   └── .htaccess
+├── docs/
+│   ├── analytics/
+│   │   └── events.md
+│   ├── architecture/
+│   │   ├── ADR-0001-stack.md
+│   │   ├── ADR-0002-shared-hosting-php-mariadb.md
+│   │   ├── ADR-0003-stage2-foundation-design.md
+│   │   ├── ADR-0004-wave1-decisions.md
+│   │   ├── migration-plan-node-to-php.md
+│   │   └── open-decisions.md
+│   ├── database/
+│   │   └── schema.md
+│   ├── deployment/
+│   │   └── README.md
+│   ├── spec/
+│   │   ├── BUILD_INSTRUCTIONS.md
+│   │   └── platform.txt
+│   ├── testing/
+│   │   └── README.md
+│   └── SECURITY_REVIEW_WAVE1.md
+├── public/
+│   ├── assets/
+│   │   └── foundation.css
+│   ├── .htaccess
+│   └── index.php
+├── reference/
+│   └── node-prototype/
+│       ├── scripts/
+│       │   ├── create-admin.ts
+│       │   ├── migrate.ts
+│       │   └── seed.ts
+│       ├── src/
+│       │   ├── db/
+│       │   │   ├── migrations/
+│       │   │   │   ├── 001_identity.sql
+│       │   │   │   ├── 002_academic.sql
+│       │   │   │   ├── 003_quizzes.sql
+│       │   │   │   ├── 004_workspace.sql
+│       │   │   │   └── 005_engagement_analytics.sql
+│       │   │   ├── index.ts
+│       │   │   └── migrate.ts
+│       │   ├── lib/
+│       │   │   ├── crypto.ts
+│       │   │   ├── errors.ts
+│       │   │   ├── ids.ts
+│       │   │   ├── time.ts
+│       │   │   └── version.ts
+│       │   ├── modules/
+│       │   │   ├── admin/
+│       │   │   │   └── routes.ts
+│       │   │   ├── analytics/
+│       │   │   │   ├── events.ts
+│       │   │   │   └── taxonomy.ts
+│       │   │   ├── audit/
+│       │   │   │   └── audit.ts
+│       │   │   └── auth/
+│       │   │       ├── devices.ts
+│       │   │       ├── mailer.ts
+│       │   │       ├── routes.ts
+│       │   │       ├── schemas.ts
+│       │   │       └── service.ts
+│       │   ├── plugins/
+│       │   │   ├── context.ts
+│       │   │   └── guards.ts
+│       │   ├── app.ts
+│       │   ├── config.ts
+│       │   └── index.ts
+│       ├── test/
+│       │   ├── auth.test.ts
+│       │   ├── helpers.ts
+│       │   └── migrations.test.ts
+│       ├── .npmrc
+│       ├── package-lock.json
+│       ├── package.json
+│       ├── README.md
+│       └── tsconfig.json
+├── storage/
+│   ├── cache/
+│   │   └── .gitkeep
+│   ├── logs/
+│   │   └── .gitkeep
+│   ├── uploads/
+│   │   └── .gitkeep
+│   └── .htaccess
+├── templates/
+│   ├── .htaccess
+│   ├── error.php
+│   ├── home.php
+│   ├── layout.php
+│   └── setup.php
+├── tests/
+│   ├── .htaccess
+│   ├── AcademicTest.php
+│   ├── ApiTestCase.php
+│   ├── AuthTest.php
+│   ├── bootstrap.php
+│   ├── DatabaseTest.php
+│   ├── HttpTest.php
+│   ├── MigrationTest.php
+│   ├── QuizEngineTest.php
+│   ├── QuizLogicTest.php
+│   ├── RateLimitTest.php
+│   ├── run.php
+│   ├── sandbox-setup.sh
+│   ├── SchemaTest.php
+│   ├── SecurityTest.php
+│   ├── SetupTest.php
+│   └── ValidatorTest.php
+├── .env.example
+├── .gitignore
+├── CURRENT_STATUS.md
+├── HANDOFF.md
+├── PROJECT_TREE.txt
+└── README.md

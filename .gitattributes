@@ -1,0 +1,6 @@
+# Exact bytes matter: Migrator hashes raw migration files (SHA-256)
+# and a test compares the committed schema dump byte-for-byte.
+*.sql      text eol=lf
+*.php      text eol=lf
+*.sh       text eol=lf
+.htaccess  text eol=lf

@@ -1,0 +1,52 @@
+# --- existing rules (unchanged) ---
+config/config.php
+public/root.php
+storage/logs/*
+storage/cache/*
+storage/uploads/*
+!storage/*/.gitkeep
+node_modules/
+.env
+*.zip
+
+# --- local/production config and secrets ---
+config/config.*.php
+!config/config.example.php
+.env.*
+!.env.example
+*.pem
+*.key
+.htpasswd
+
+# --- backups, dumps, archives ---
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.sha256
+*.sql.gz
+*.sql.zip
+*.dump
+/*.sql
+/database/*.sql
+/backups/
+/_backup_extras/
+
+# --- temporary / generated ---
+*.bak
+*.orig
+*.rej
+*.swp
+*.tmp
+*~
+*.log
+.phpunit.result.cache
+vendor/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

@@ -1,0 +1,14 @@
+{
+  "name": "aryahub-learning",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AryaHub Learning - interactive learning and learning analytics platform",
+  "engines": { "node": ">=22.18.0" },
+  
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "migrate": "npm run migrate -w server",
+    "test": "npm test -w server",
+    "typecheck": "npm run typecheck -w server"
+  }
+}

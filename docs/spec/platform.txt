@@ -1,0 +1,10117 @@
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### Interactive Learning & Learning Analytics Platform
+
+**Document Status:** Master Specification  
+**Version:** 1.0  
+**Product:** AryaHub Learning  
+**Owner / Product Creator:** AryaHub / Arya Azizi  
+**Initial Target:** Small-class pilot  
+**Primary Pilot Size:** Approximately 12–15 students  
+**Development Model:** Incremental, review-driven development  
+**Primary Implementation Agent:** Claude  
+**Architecture / Product Review:** Human + AI co-pilot  
+
+---
+
+# PART 1 — PRODUCT VISION, SCOPE & PRINCIPLES
+
+## 1. Product Definition
+
+AryaHub Learning is a student-centered interactive learning platform designed to centralize academic activities, learning resources, assessments, quizzes, personal study management, engagement features, and learning analytics in one coherent environment.
+
+The platform is initially intended to be piloted within a small class environment.
+
+It is **not initially intended to be an official school management system**.
+
+It is not designed around teacher administration, school bureaucracy, attendance management, grading administration, or institutional workflows.
+
+The initial product is a **student-built learning environment** in which students can:
+
+- access assignments
+- see upcoming exams
+- access learning resources
+- complete interactive quizzes
+- track their progress
+- manage personal tasks
+- write notes
+- use focus/study tools
+- participate in challenges
+- earn XP and badges
+- interact with community-created quizzes
+- create and share quizzes
+- receive personalized feedback
+- gradually build a personal learning history
+
+The platform should also be designed from the beginning as a **Learning Analytics / Educational Data Mining experiment**.
+
+Therefore, the system is simultaneously:
+
+1. a real learning product
+2. a real web application
+3. a real user-generated dataset
+4. a foundation for later Data Science / Machine Learning analysis
+
+---
+
+# 2. Product Vision
+
+The long-term vision is to create a learning environment where academic content, personal productivity, interactive assessment, community participation, and learning analytics are connected.
+
+The desired ecosystem is:
+
+Content
+↓
+Learning Activity
+↓
+Quiz / Task / Study Session
+↓
+Result
+↓
+Progress
+↓
+Analytics
+↓
+Personalized Insight
+↓
+Improved Learning
+
+The platform should eventually create a feedback loop:
+
+Student uses platform
+↓
+Platform observes learning activity
+↓
+Structured events are collected
+↓
+Analytics identify patterns
+↓
+Data Science models analyze behavior
+↓
+Insights improve the product
+↓
+Improved product changes student behavior
+↓
+New data is collected
+
+This feedback loop is one of the most important architectural principles of the entire project.
+
+---
+
+# 3. Product Philosophy
+
+AryaHub Learning should not be treated as a collection of unrelated features.
+
+Every feature should contribute to one or more of these objectives:
+
+### Learning
+
+Help students understand, practice, review, and retain academic material.
+
+### Organization
+
+Help students understand what they need to do and when.
+
+### Engagement
+
+Give students reasons to return voluntarily.
+
+### Creation
+
+Allow students to become content creators rather than only consumers.
+
+### Feedback
+
+Show students meaningful information about their own learning.
+
+### Analytics
+
+Generate structured data that can later be analyzed responsibly.
+
+---
+
+# 4. Core Product Loops
+
+## 4.1 Primary Learning Loop
+
+Login
+↓
+See today's relevant activity
+↓
+Complete task / assignment / quiz
+↓
+Receive result
+↓
+Gain progress / XP
+↓
+See personal progress
+↓
+Return later
+
+## 4.2 Community Loop
+
+Create Quiz
+↓
+Publish / Share
+↓
+Friend Attempts Quiz
+↓
+Friend Receives Result
+↓
+Creator Receives Recognition / Reward
+↓
+More Students Create Quizzes
+
+## 4.3 Learning Analytics Loop
+
+User Action
+↓
+Event
+↓
+Structured Data
+↓
+Analysis
+↓
+Insight
+↓
+Product Improvement
+
+These loops should influence the architecture of the entire platform.
+
+---
+
+# 5. Initial User Types
+
+The initial system should support a small number of clear roles.
+
+## 5.1 Student
+
+The primary user.
+
+A student can:
+
+- log in
+- access learning content
+- view assignments
+- view exams
+- view resources
+- take quizzes
+- review quiz results
+- create personal tasks
+- create notes
+- use focus sessions
+- view personal progress
+- earn XP
+- earn badges
+- participate in challenges
+- create quizzes
+- save quizzes
+- share eligible quizzes
+- provide feedback
+
+The student experience should be the primary UX priority.
+
+---
+
+## 5.2 Administrator / Platform Owner
+
+The initial administrator is the product creator.
+
+The administrator can:
+
+- manage users
+- manage learning content
+- create assignments
+- create exams
+- manage resources
+- manage official quizzes
+- review community quizzes
+- manage reports and feedback
+- inspect platform analytics
+- inspect learning analytics
+- export datasets
+- manage XP and badges where appropriate
+- manage system configuration
+
+The administrator interface should be logically separated from the normal student experience.
+
+Administrative functionality must be protected by server-side authorization.
+
+---
+
+## 5.3 Teacher
+
+Teacher accounts are **not required for V1**.
+
+The architecture should not prevent future teacher roles, but the initial implementation should not introduce unnecessary teacher-management complexity.
+
+Do not build teacher functionality simply because it may be useful later.
+
+---
+
+# 6. Initial Target Environment
+
+The first real deployment should assume:
+
+- approximately 12–15 students
+- one class
+- one administrator/content creator
+- relatively low traffic
+- desktop and mobile usage
+- students may use more than one legitimate device
+- platform data will be collected over approximately 1–2 months for initial analysis
+
+The architecture should nevertheless avoid unnecessarily hard-coded assumptions such as a fixed maximum number of users.
+
+The pilot is small, but the underlying architecture should be capable of growing beyond the pilot without requiring a complete rewrite.
+
+---
+
+# 7. V1 Scope
+
+V1 should include the following major areas.
+
+## 7.1 Authentication
+
+- registration and login
+- authenticated sessions
+- logout
+- basic account settings
+- role-based access
+- session/device management
+
+## 7.2 Learning
+
+- assignments
+- exams and deadlines
+- resources
+- official quizzes
+- quiz results
+- quiz review
+
+## 7.3 Personal Workspace
+
+- tasks
+- notes
+- progress
+- basic study/focus functionality
+
+## 7.4 Community
+
+- community quizzes
+- quiz creation
+- quiz sharing
+- basic creator recognition
+- basic leaderboard
+
+## 7.5 Gamification
+
+- XP
+- badges
+- streaks where appropriate
+- leaderboard
+
+## 7.6 Analytics
+
+- event collection
+- usage metrics
+- quiz metrics
+- learning activity metrics
+- administrator analytics
+- dataset export
+
+---
+
+# 8. Features That Are Not Required for V1
+
+Do not allow feature creep to delay the first usable version.
+
+The following should be treated as future or optional unless explicitly promoted into scope later:
+
+- complex teacher management
+- school-wide administration
+- payment infrastructure
+- advanced subscription billing
+- advanced AI tutoring
+- sophisticated recommendation systems
+- real-time chat
+- video conferencing
+- large-scale social networking
+- complex messaging infrastructure
+- advanced collaborative document editing
+- institution-level reporting
+- complex mobile applications
+- native iOS or Android applications
+
+The architecture may leave room for these features, but they should not unnecessarily complicate V1.
+
+---
+
+# 9. Product Quality Requirements
+
+The product should feel like a coherent product rather than a collection of unrelated pages.
+
+Every page must have:
+
+- consistent navigation logic
+- consistent interaction behavior
+- clear hierarchy
+- responsive behavior
+- loading states
+- empty states
+- error states
+- success states where appropriate
+- accessibility considerations
+- meaningful feedback after important actions
+
+Do not build only the happy path.
+
+For example, a quiz page should not only handle:
+
+Question → Answer → Result
+
+It should also consider:
+
+- loading
+- empty quiz
+- invalid quiz
+- network interruption
+- incomplete attempt
+- resume attempt
+- submitted attempt
+- already completed attempt
+- permission denied
+- deleted quiz
+- unavailable resource
+- invalid quiz data
+
+---
+
+# 10. Responsive Philosophy
+
+The platform must be designed for both:
+
+- desktop
+- mobile
+
+Responsive behavior must not simply mean shrinking desktop UI.
+
+The layout should adapt based on available space.
+
+Important interactions should remain usable with:
+
+- mouse
+- keyboard
+- touch
+
+Do not assume a fixed screen size.
+
+Do not assume that desktop users always have large monitors.
+
+Do not assume that mobile users always use landscape orientation.
+
+Mobile should be treated as a first-class experience rather than a reduced desktop version.
+
+---
+
+# 11. Accessibility
+
+Accessibility is part of the product architecture rather than a final patch.
+
+The implementation should consider:
+
+- keyboard navigation
+- visible focus states
+- readable contrast
+- semantic HTML
+- labels for controls
+- accessible buttons
+- accessible form inputs
+- reduced-motion preference
+- screen-reader-compatible structure
+- appropriate touch target sizes
+- meaningful error messages
+
+Animations should enhance understanding and interaction rather than make the interface difficult to use.
+
+The existing quiz implementation's reduced-motion behavior should be considered when generalizing its interaction model.
+
+---
+
+# 12. Performance Philosophy
+
+The application should remain fast even when the feature count increases.
+
+Avoid:
+
+- unnecessary JavaScript
+- unnecessary re-renders
+- huge initial bundles
+- duplicate data fetching
+- excessive animations
+- loading all content when only a small subset is needed
+- inefficient database queries
+- unnecessary client-side processing
+
+The system should be designed with a clear distinction between:
+
+Data required immediately
+
+and:
+
+Data that can be loaded later
+
+Performance decisions should be based on actual application behavior rather than premature optimization.
+
+---
+
+# 13. Security Philosophy
+
+The application must never rely on frontend restrictions as its primary security mechanism.
+
+For example:
+
+Hiding an admin button
+
+is not equivalent to:
+
+Preventing a normal user from calling the admin endpoint.
+
+Authorization must be enforced server-side.
+
+The following principles apply:
+
+- validate input server-side
+- validate permissions server-side
+- never trust client-provided role information
+- never trust client-provided XP values
+- never trust client-provided quiz scores
+- never trust client-provided ownership
+- protect authenticated endpoints
+- sanitize user-generated content
+- avoid exposing unnecessary personal information
+- validate imported quiz data
+- prevent unauthorized access to other users' private data
+
+---
+
+# 14. Device and Account Sharing Policy
+
+The platform should discourage account sharing without creating an unnecessarily hostile authentication experience.
+
+The recommended initial model is:
+
+User
+├── Device A
+└── Device B
+
+These devices may be considered normal registered devices.
+
+A newly observed third device should not automatically result in a permanent account ban.
+
+Instead:
+
+New device detected
+↓
+Check existing device history
+↓
+If known → normal
+↓
+If new → record device
+↓
+If unusual frequency or pattern → flag
+
+The system should store device and session metadata sufficient for security analysis.
+
+A conceptual session/device structure is:
+
+- user_id
+- device_id
+- session_id
+- created_at
+- last_seen_at
+- user_agent
+- device_type
+- status
+
+An IP address should not be treated as a stable device identity.
+
+If IP information is collected for security, it should be handled separately from learning analytics and should be minimized appropriately.
+
+The system should not attempt to create an invasive browser fingerprint merely to enforce a one-device rule.
+
+The goal is reasonable account protection, not surveillance.
+
+---
+
+# 15. Privacy by Design
+
+The platform is intended to collect behavioral data.
+
+Therefore privacy must be considered from the beginning.
+
+Do not collect data merely because it is technically possible to collect it.
+
+The system should distinguish between:
+
+## Product Data
+
+Information required to operate the platform.
+
+## Security Data
+
+Information required to protect accounts and sessions.
+
+## Analytics Data
+
+Information required to understand product and learning behavior.
+
+## Research / Data Science Data
+
+Derived datasets used for analysis.
+
+These categories should not be mixed unnecessarily.
+
+Analytics should preferably use pseudonymous identifiers such as user_id rather than unnecessarily exposing identifying information.
+
+Do not collect exact location unless there is a specific product requirement.
+
+Do not collect private information that has no meaningful purpose.
+
+When datasets are exported for Data Science analysis, identifying information should be minimized or removed where it is not required for the analysis.
+
+---
+
+# 16. Content Ownership and Attribution
+
+The system should distinguish between:
+
+## Official Content
+
+Created or approved by the platform administrator.
+
+## Community Content
+
+Created by students.
+
+Community content should retain creator attribution.
+
+Example conceptual metadata:
+
+- created_by
+- created_at
+- updated_at
+- visibility
+- status
+
+Potential content states include:
+
+- draft
+- pending_review
+- published
+- rejected
+- archived
+
+The exact moderation workflow can be refined during implementation.
+
+---
+
+# 17. Core Product Principle: Build for Real Usage
+
+The product should not be optimized for impressive screenshots.
+
+It should be optimized for:
+
+real student  
+real task  
+real quiz  
+real session  
+real result  
+real feedback  
+real data
+
+A simple feature that 12 students actually use is more valuable than a sophisticated feature nobody uses.
+
+The initial pilot should therefore prioritize usability, reliability, and repeated usage over feature count.
+
+---
+
+# 18. Existing Quiz Asset
+
+The project already has a polished interactive quiz implementation created by the product owner.
+
+The existing implementation includes concepts such as:
+
+- question cards
+- answer options
+- feedback
+- progress
+- navigation
+- answered/draft/current states
+- results
+- score visualization
+- review mode
+- responsive behavior
+- reduced-motion behavior
+- print considerations
+
+This existing implementation should be treated as an important reference and source of reusable interaction concepts.
+
+The goal is **not** to blindly copy its current implementation into the new application.
+
+Instead:
+
+1. inspect its interaction model
+2. identify reusable concepts
+3. generalize the architecture
+4. integrate the resulting quiz engine into AryaHub Learning
+
+The existing quiz implementation should inform functionality, but it should not constrain the new product's visual identity.
+
+---
+
+# 19. Quiz Architecture Principle
+
+Do not create one completely separate HTML application for every quiz.
+
+The platform should have a reusable Quiz Engine.
+
+The conceptual architecture is:
+
+Quiz Engine
++
+Quiz Data
+=
+Rendered Quiz
+
+Quiz-specific information should be stored as structured data.
+
+A minimal conceptual structure might contain:
+
+- title
+- difficulty
+- questions
+- options
+- correct answer
+- explanation
+
+The final production schema must be more robust than a minimal example.
+
+The schema should eventually support the needs of:
+
+- official quizzes
+- community quizzes
+- quiz editing
+- quiz validation
+- attempts
+- results
+- review
+- analytics
+- future question types
+
+---
+
+# 20. AI-Generated Quiz Workflow
+
+The platform may eventually allow users to generate quiz JSON with AI and import it into the system.
+
+The workflow should be:
+
+Generate
+↓
+Validate
+↓
+Preview
+↓
+Edit
+↓
+Save
+↓
+Publish
+
+Never assume that AI-generated content is automatically correct.
+
+AI-generated quiz content should pass schema validation before it can become a valid quiz object.
+
+For community or public publication workflows, additional moderation or review may be required.
+
+The system should not require encryption of quiz JSON merely to make the data appear protected.
+
+The primary security mechanism should be proper authorization, validation, and server-side data control.
+
+---
+
+# 21. AI Is a Tool, Not the Product Identity
+
+The platform may contain AI-assisted features.
+
+However, the entire product should not visually or conceptually become another generic AI website.
+
+AI functionality should be integrated where it provides genuine value.
+
+The product identity should remain centered on:
+
+- learning
+- progress
+- practice
+- creation
+- community
+- data
+
+rather than AI branding.
+
+The visual design should be independently created for AryaHub Learning and should not simply imitate the visual conventions of existing AI products, generic SaaS dashboards, or popular productivity applications.
+
+---
+
+# 22. Personal Workspace
+
+Every student should have a personal workspace.
+
+Conceptually, the workspace can eventually contain:
+
+- tasks
+- notes
+- study planner
+- goals
+- personal quizzes
+- progress
+- focus
+
+However, V1 implementation should prioritize the components that provide immediate value.
+
+The workspace should connect personal planning with platform learning content.
+
+For example:
+
+Exam
+↓
+Add to My Tasks
+↓
+Preparation task created
+
+Another example:
+
+Assignment
+↓
+Add to Workspace
+↓
+Personal task created
+
+This creates a bridge between public/class content and personal organization.
+
+---
+
+# 23. Focus System
+
+The platform may include a focus timer.
+
+The focus system should distinguish between:
+
+time the website is open
+
+and:
+
+time the student intentionally starts a focus session
+
+These are not equivalent.
+
+Conceptual focus-session data includes:
+
+- focus_session_id
+- user_id
+- started_at
+- ended_at
+- duration
+- timer_type
+- completed
+- associated_task_id
+- associated_quiz_id
+
+The platform must never claim that a student studied for a specific amount of time merely because a browser tab remained open for that amount of time.
+
+Focus time should be based on explicit focus-session behavior.
+
+---
+
+# 24. Gamification Philosophy
+
+Gamification should support learning rather than replace it.
+
+Potential mechanisms include:
+
+- XP
+- badges
+- streaks
+- leaderboard
+- challenges
+- creator recognition
+
+The platform should avoid making the entire experience dependent on competition.
+
+A student who is not at the top of the leaderboard should still receive meaningful feedback and motivation.
+
+Gamification should reward useful learning behavior rather than meaningless activity inflation.
+
+---
+
+# 25. Creator System
+
+Students should eventually be able to create quizzes.
+
+This changes the product from:
+
+Platform → Students
+
+into:
+
+Students ↔ Students
+
+A conceptual creator loop is:
+
+Create quiz
+↓
+Share quiz
+↓
+Friend plays
+↓
+Friend completes or rates
+↓
+Creator receives recognition
+
+The creator system should reward useful content, not simply quantity.
+
+Potential creator metrics include:
+
+- quizzes_created
+- attempts_received
+- completion_rate
+- average_rating
+- helpful_votes
+- creator_score
+
+Avoid ranking creators solely by the number of quizzes they create.
+
+---
+
+# 26. Product Analytics as a First-Class Capability
+
+Analytics should not be added as an afterthought after the product is finished.
+
+The application should be designed from the beginning so that meaningful user actions can generate structured events.
+
+Examples of meaningful events include:
+
+- login
+- logout
+- assignment_view
+- assignment_completed
+- exam_view
+- resource_view
+- quiz_started
+- quiz_completed
+- quiz_abandoned
+- question_answered
+- task_created
+- task_completed
+- note_created
+- focus_started
+- focus_completed
+- community_quiz_created
+- community_quiz_attempted
+- challenge_started
+- challenge_completed
+
+The final event taxonomy will be defined in the Analytics section of this master specification.
+
+---
+
+# 27. Learning Analytics Philosophy
+
+The platform should eventually support questions such as:
+
+- Does activity increase near exams?
+- Which resource types receive the most engagement?
+- Does quiz participation correlate with better performance?
+- Do repeated quiz attempts improve scores?
+- What times of day have the highest activity?
+- Which days of the week have the highest engagement?
+- Does task completion correlate with quiz performance?
+- Does use of the focus system correlate with completion behavior?
+- Do students who create quizzes also demonstrate different learning behavior?
+- Does gamification change engagement?
+- How does behavior change before and after an exam?
+
+These analyses should initially be treated as exploratory.
+
+The initial pilot size of approximately 12–15 students is useful for longitudinal observation and experimentation, but it is too small to support strong population-level claims.
+
+The system should therefore avoid presenting small-sample results as universally generalizable findings.
+
+---
+
+# 28. Data Science Philosophy
+
+The platform should eventually allow the product owner to export structured datasets and perform:
+
+- exploratory data analysis
+- descriptive statistics
+- correlation analysis
+- hypothesis testing where appropriate
+- feature engineering
+- classical machine learning
+- deep learning where justified
+- clustering
+- classification
+- regression
+- behavioral segmentation
+- time-series analysis
+- predictive modeling
+
+However, machine learning should not be added merely because the project contains data.
+
+The correct sequence is:
+
+Data
+→
+Question
+→
+Exploration
+→
+Statistical reasoning
+→
+Feature engineering
+→
+Model selection
+→
+Evaluation
+→
+Interpretation
+
+The platform should generate useful data first.
+
+---
+
+# 29. Product Identity
+
+AryaHub Learning should be clearly associated with the AryaHub ecosystem while maintaining its own product identity.
+
+The user's personal website and professional portfolio should be represented within the ecosystem appropriately.
+
+However, the learning platform should not simply become a personal portfolio website with educational features attached.
+
+The product hierarchy should remain clear:
+
+AryaHub
+→ Personal / Professional Identity
+
+AryaHub Learning
+→ Learning Product
+
+The platform may include an appropriate way to discover the creator's portfolio, projects, achievements, and personal site, but this should not interfere with the student's primary learning experience.
+
+---
+
+# 30. Design Independence Requirement
+
+The visual design of AryaHub Learning must be created from the product's own identity and requirements.
+
+Do not instruct the implementation agent to imitate:
+
+- Notion
+- Linear
+- Discord
+- Duolingo
+- generic AI dashboards
+- generic SaaS templates
+- generic glassmorphism interfaces
+- popular component-library demo pages
+- other recognizable product designs
+
+Do not start the design process from a predetermined collection of cards, sidebars, gradients, floating panels, or other generic UI patterns.
+
+The implementation agent should independently explore and define:
+
+- visual language
+- typography
+- color system
+- spacing system
+- composition
+- navigation model
+- component behavior
+- interaction language
+- motion language
+- responsive behavior
+- empty states
+- loading states
+- feedback states
+- form behavior
+- data visualization style
+- quiz interaction language
+
+The objective is to create a coherent, distinctive visual system specifically for AryaHub Learning.
+
+The product owner will review the resulting design direction before extensive implementation.
+
+The implementation agent should prioritize originality, coherence, usability, accessibility, and product identity over adherence to fashionable UI trends.
+
+---
+
+# 31. Design Process Requirement
+
+Before implementing the complete frontend, the implementation agent should first reason about the product's visual identity and interaction system.
+
+The recommended sequence is:
+
+Design exploration
+↓
+Visual language proposal
+↓
+Interaction model
+↓
+Core component strategy
+↓
+Responsive strategy
+↓
+Prototype / representative screens
+↓
+Review
+↓
+Implementation
+↓
+Iteration
+
+Do not generate dozens of fully implemented pages before the core visual language has been reviewed.
+
+The design should be established at the system level first.
+
+---
+
+# 32. Final Product Principle
+
+The product should feel like:
+
+> A coherent learning environment that happens to contain many capabilities.
+
+It should **not** feel like:
+
+> A dashboard containing many unrelated features.
+
+Every future feature must answer:
+
+1. What student problem does this solve?
+2. How does it connect to the existing learning loop?
+3. What data does it generate?
+4. Does that data have a meaningful purpose?
+5. Does the complexity justify the value?
+6. Does it strengthen the identity of the product or make it more generic?
+
+If the answer is unclear, the feature should not automatically be implemented.
+
+---
+
+# END OF PART 1
+
+
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### PART 2 — INFORMATION ARCHITECTURE, PAGES, ROUTES & USER FLOWS
+
+---
+
+# 33. Information Architecture
+
+AryaHub Learning should be organized around a small number of major product domains.
+
+The top-level information architecture is:
+
+AryaHub Learning
+│
+├── Authentication
+│   ├── Login
+│   ├── Registration
+│   └── Account Recovery
+│
+├── Learning
+│   ├── Dashboard
+│   ├── Assignments
+│   ├── Exams
+│   ├── Resources
+│   └── Quizzes
+│
+├── Workspace
+│   ├── Tasks
+│   ├── Notes
+│   ├── Goals / Planner
+│   ├── Focus
+│   └── Personal Progress
+│
+├── Community
+│   ├── Community Quizzes
+│   ├── Challenges
+│   ├── Leaderboard
+│   └── Creator Area
+│
+├── Profile
+│   ├── Profile Overview
+│   ├── Achievements
+│   ├── Activity
+│   └── Settings
+│
+└── Administration
+    ├── Admin Dashboard
+    ├── Users
+    ├── Learning Content
+    ├── Quizzes
+    ├── Community Moderation
+    ├── Feedback
+    ├── Analytics
+    └── Data Export
+
+This hierarchy is conceptual.
+
+The final visual navigation must be designed independently and should not automatically assume a traditional sidebar layout.
+
+---
+
+# 34. Route Architecture
+
+The application should use a clear route structure.
+
+The exact framework-specific syntax may vary, but the conceptual routes should remain understandable and stable.
+
+Recommended public routes:
+
+- /
+- /login
+- /register
+- /forgot-password
+
+Recommended authenticated routes:
+
+- /dashboard
+- /assignments
+- /assignments/:id
+- /exams
+- /exams/:id
+- /resources
+- /resources/:id
+- /quizzes
+- /quizzes/:id
+- /quizzes/:id/result
+- /quizzes/:id/review
+
+Workspace routes:
+
+- /workspace
+- /workspace/tasks
+- /workspace/notes
+- /workspace/goals
+- /workspace/focus
+- /workspace/progress
+
+Community routes:
+
+- /community
+- /community/quizzes
+- /community/quizzes/:id
+- /community/challenges
+- /community/leaderboard
+- /community/creators/:id
+
+Quiz creation routes:
+
+- /create/quiz
+- /create/quiz/:id
+- /my-quizzes
+- /my-quizzes/:id
+
+Profile routes:
+
+- /profile
+- /profile/achievements
+- /profile/activity
+- /settings
+
+Administrative routes:
+
+- /admin
+- /admin/users
+- /admin/assignments
+- /admin/exams
+- /admin/resources
+- /admin/quizzes
+- /admin/community
+- /admin/feedback
+- /admin/analytics
+- /admin/export
+
+The implementation agent may refine the route naming if the chosen framework has a stronger convention, but the conceptual separation must remain.
+
+---
+
+# 35. Public Landing Page
+
+The public landing page should introduce AryaHub Learning before authentication.
+
+Its purpose is not to become a marketing-heavy SaaS landing page.
+
+Its primary responsibilities are:
+
+- communicate what the platform is
+- communicate who it is for
+- explain the core value
+- allow the user to enter the platform
+- establish the product identity
+- appropriately connect the product to AryaHub
+
+The landing page should not overwhelm visitors with every feature.
+
+The visual design must be independently created.
+
+Do not prescribe a hero layout, card layout, gradient style, or other visual pattern in advance.
+
+The implementation agent should determine the appropriate visual composition based on the product identity established in Part 1.
+
+---
+
+# 36. Authentication Pages
+
+Authentication should include:
+
+## Login
+
+Responsibilities:
+
+- identify the user
+- authenticate securely
+- establish a session
+- redirect to the appropriate authenticated destination
+
+## Registration
+
+Responsibilities:
+
+- create a new account
+- validate required information
+- establish initial account state
+- prevent invalid registrations
+
+## Password Recovery
+
+Responsibilities:
+
+- allow account recovery
+- avoid revealing sensitive account information
+- provide clear feedback
+
+Authentication pages should be simple, focused, and consistent with the product's visual language.
+
+---
+
+# 37. Dashboard
+
+The dashboard is the primary authenticated entry point.
+
+It should answer the student's most important questions quickly:
+
+- What should I do today?
+- What is coming up?
+- What have I completed?
+- How am I progressing?
+- What should I continue?
+- Is there anything important I missed?
+
+The dashboard should be personalized based on available user data.
+
+Potential information includes:
+
+- today's tasks
+- upcoming assignments
+- upcoming exams
+- recent quizzes
+- recent results
+- progress
+- XP
+- streak
+- recent activity
+- recommended next action
+- focus session shortcut
+
+However, the dashboard must not become a dumping ground for every available metric.
+
+Only information with meaningful decision value should be displayed prominently.
+
+---
+
+# 38. Dashboard Information Priority
+
+The dashboard should prioritize information approximately in this order:
+
+1. Urgent or time-sensitive academic items
+2. Today's personal tasks
+3. Current learning activity
+4. Progress and feedback
+5. Upcoming events
+6. Engagement features
+7. Secondary statistics
+
+This priority is conceptual rather than a rigid visual layout.
+
+The final design should determine the best way to communicate these priorities.
+
+---
+
+# 39. Assignments Section
+
+The assignments section is responsible for academic tasks provided through the platform.
+
+Students should be able to:
+
+- see assignments
+- identify upcoming deadlines
+- open assignment details
+- understand requirements
+- mark relevant personal progress where applicable
+- add an assignment to personal tasks
+- view completion state
+
+Each assignment should have a clear state.
+
+Potential states:
+
+- upcoming
+- available
+- in progress
+- completed
+- overdue
+- archived
+
+The exact state model should be finalized in the database specification.
+
+---
+
+# 40. Assignment Detail
+
+An assignment detail page should provide the information required to act on the assignment.
+
+Potential information includes:
+
+- title
+- description
+- subject/module
+- created date
+- deadline
+- attachments/resources
+- completion state
+- related quiz
+- related exam
+- personal task action
+
+The page should distinguish between:
+
+Platform-level assignment state
+
+and:
+
+Student-specific completion state.
+
+These should not be stored as one ambiguous field.
+
+---
+
+# 41. Exams Section
+
+The exams section should provide a centralized view of important exam dates.
+
+Students should be able to:
+
+- see upcoming exams
+- view exam details
+- understand time remaining
+- access related resources
+- add an exam to personal planning
+- see related quizzes where applicable
+
+The system should make exam dates available to analytics.
+
+This is important because the platform will later analyze behavior around exam periods.
+
+---
+
+# 42. Exam Detail
+
+An exam detail page may include:
+
+- exam title
+- subject/module
+- date
+- time where applicable
+- description
+- related resources
+- related quizzes
+- preparation tasks
+- personal planning actions
+
+The platform should not assume that an exam automatically contains an online assessment.
+
+An exam may simply be an external or physical academic event stored in the platform for planning and analytics purposes.
+
+---
+
+# 43. Resources Section
+
+The resources section centralizes learning materials.
+
+Resources may include:
+
+- presentations
+- PDFs
+- documents
+- images
+- links
+- study guides
+- reference material
+- other educational files
+
+Each resource should have metadata such as:
+
+- title
+- description
+- type
+- subject/module
+- creator
+- created_at
+- updated_at
+- visibility
+- related assignment
+- related exam
+- related quiz
+
+The system should track meaningful resource interaction events.
+
+---
+
+# 44. Resource Detail
+
+A resource detail page should:
+
+- identify the resource
+- provide access to the content
+- show useful metadata
+- show related learning content
+- provide appropriate actions
+
+For example:
+
+Resource
+↓
+Related Quiz
+↓
+Quiz Result
+
+or:
+
+Resource
+↓
+Related Assignment
+
+The objective is to connect content rather than leave each resource isolated.
+
+---
+
+# 45. Quiz Library
+
+The quiz section should distinguish between different quiz categories.
+
+At minimum:
+
+## Official Quizzes
+
+Created or approved by the platform administrator.
+
+## Community Quizzes
+
+Created by students and made available according to their visibility and moderation state.
+
+## My Quizzes
+
+Quizzes created or managed by the current student.
+
+These categories should be clear in the information architecture.
+
+---
+
+# 46. Quiz Discovery
+
+Students should be able to discover quizzes through meaningful metadata.
+
+Potential filters:
+
+- subject
+- topic
+- difficulty
+- creator
+- official/community
+- completion status
+- recently added
+- popular
+- recommended
+
+The initial implementation should avoid unnecessary filter complexity.
+
+Filters should only be introduced when they improve actual discovery.
+
+---
+
+# 47. Quiz Taking Flow
+
+The standard quiz flow is:
+
+Open Quiz
+↓
+Read Introduction / Instructions
+↓
+Start Attempt
+↓
+Question
+↓
+Answer
+↓
+Progress
+↓
+Continue
+↓
+Finish
+↓
+Submit
+↓
+Result
+↓
+Review
+
+The quiz engine should support a robust attempt lifecycle.
+
+Potential attempt states:
+
+- not_started
+- in_progress
+- submitted
+- abandoned
+- expired
+
+The exact state machine will be defined later.
+
+---
+
+# 48. Quiz Result Page
+
+The result page should communicate more than a single score.
+
+Potential information includes:
+
+- score
+- percentage
+- correct answers
+- incorrect answers
+- unanswered questions
+- completion time
+- performance by topic
+- comparison with previous attempts where appropriate
+- explanations
+- review action
+- retry action
+
+The result page should focus on learning feedback rather than merely declaring success or failure.
+
+---
+
+# 49. Quiz Review
+
+The review experience should allow students to understand mistakes.
+
+Potential information per question:
+
+- question
+- selected answer
+- correct answer
+- explanation
+- topic
+- difficulty
+
+The review system should distinguish between:
+
+- correct
+- incorrect
+- unanswered
+
+The system should avoid exposing correct answers prematurely during an active attempt if the quiz configuration does not allow that.
+
+---
+
+# 50. Quiz Creation
+
+The quiz creation area is a major creator feature.
+
+The creator should eventually be able to:
+
+- create a quiz manually
+- import structured quiz data
+- edit questions
+- preview quiz
+- validate quiz
+- save draft
+- publish
+- unpublish where permitted
+- manage existing quizzes
+
+The creation flow should be intentionally separated from the quiz-taking experience.
+
+---
+
+# 51. Quiz Import
+
+The platform should support structured quiz import, including AI-generated JSON.
+
+Conceptual flow:
+
+Paste / Upload Structured Data
+↓
+Schema Validation
+↓
+Validation Report
+↓
+Preview
+↓
+Edit
+↓
+Save Draft
+↓
+Publish
+
+The validation stage must identify structural problems before the quiz is saved as valid production content.
+
+Examples of validation failures:
+
+- missing title
+- missing questions
+- invalid answer index
+- missing options
+- duplicate identifiers
+- malformed question object
+- invalid question type
+- unsupported field
+- empty required field
+
+The exact schema and validation rules will be defined in Part 4.
+
+---
+
+# 52. My Quizzes
+
+The personal quiz management area should show quizzes created by the current user.
+
+Potential states:
+
+- draft
+- published
+- pending review
+- rejected
+- archived
+
+The creator should be able to see useful metrics for their own quizzes.
+
+Potential metrics:
+
+- attempts
+- completions
+- average score
+- completion rate
+- rating
+- creator score
+
+Only appropriate metrics should be shown to avoid turning the creator experience into a meaningless analytics dashboard.
+
+---
+
+# 53. Community Section
+
+The community area is intended to make the platform more social without becoming a general social network.
+
+Its main purpose is learning-related interaction.
+
+Potential sections:
+
+- community quizzes
+- challenges
+- leaderboard
+- creator discovery
+
+The community should remain centered around educational activity.
+
+Avoid adding generic social features simply for engagement.
+
+---
+
+# 54. Community Quiz Detail
+
+A community quiz page should communicate:
+
+- quiz title
+- creator
+- topic
+- difficulty
+- number of questions
+- approximate duration
+- rating where available
+- attempt/completion information where appropriate
+- start action
+
+The creator should receive attribution.
+
+---
+
+# 55. Challenges
+
+Challenges should encourage meaningful learning behavior.
+
+Potential challenge types include:
+
+- complete a set of quizzes
+- achieve a target score
+- complete a study streak
+- complete a learning task
+- participate in a topic challenge
+- create a useful quiz
+
+Challenges should have clear start and completion conditions.
+
+The platform should avoid creating challenges that reward meaningless repeated clicking or artificial activity.
+
+---
+
+# 56. Leaderboard
+
+The leaderboard may include:
+
+- XP ranking
+- quiz performance
+- creator ranking
+- challenge ranking
+
+The system should avoid combining fundamentally different metrics into one unexplained number.
+
+If a composite score is used, the calculation should be transparent within the product.
+
+The leaderboard should be designed to motivate rather than humiliate.
+
+Students should be able to understand their own progress even if they are not near the top.
+
+---
+
+# 57. Profile
+
+The profile should provide a student's personal identity within the platform.
+
+Potential information:
+
+- display name
+- avatar where supported
+- level
+- XP
+- badges
+- streak
+- created quizzes
+- recent achievements
+- learning activity summary
+
+The profile should not expose private analytics or security information.
+
+---
+
+# 58. Achievements
+
+The achievements area should contain:
+
+- badges
+- milestones
+- creator achievements
+- learning achievements
+- challenge achievements
+
+Potential badge categories include:
+
+- learning
+- consistency
+- creation
+- exploration
+- challenge participation
+
+Badge names and visual design should be created as part of the product's independent design system.
+
+---
+
+# 59. Personal Tasks
+
+The personal task system allows students to manage their own work.
+
+A task may originate from:
+
+- manual creation
+- assignment
+- exam preparation
+- resource
+- quiz
+- personal goal
+
+A task should have enough metadata to support both productivity and analytics.
+
+Potential fields include:
+
+- title
+- description
+- status
+- priority
+- due date
+- created_at
+- completed_at
+- source_type
+- source_id
+
+The system should distinguish between:
+
+Task created
+
+and:
+
+Task completed
+
+for analytics.
+
+---
+
+# 60. Notes
+
+Students should be able to create personal notes.
+
+Notes are private by default unless a future sharing feature explicitly changes their visibility.
+
+A note may optionally be associated with:
+
+- resource
+- assignment
+- exam
+- quiz
+- subject
+- task
+
+The purpose of association is to connect personal knowledge management with learning activity.
+
+The system should not require every note to have an association.
+
+---
+
+# 61. Goals and Planning
+
+A goal system may allow students to define learning goals.
+
+Examples:
+
+- complete a certain number of quizzes
+- study a topic
+- finish assignments
+- maintain a study routine
+
+Goals should be measurable where possible.
+
+Potential goal metadata:
+
+- title
+- description
+- target
+- current_value
+- start_date
+- end_date
+- status
+
+The initial implementation should remain simple.
+
+---
+
+# 62. Focus Workspace
+
+The Focus area should provide access to the focus timer and related context.
+
+A focus session may optionally be associated with:
+
+- a task
+- a quiz
+- an assignment
+- a resource
+- a goal
+
+This association makes focus data more useful for later analytics.
+
+The user should be able to start a focus session without associating it with anything.
+
+---
+
+# 63. Personal Progress
+
+The personal progress section should summarize meaningful learning activity.
+
+Potential information:
+
+- quiz performance
+- quiz attempts
+- assignment completion
+- task completion
+- focus sessions
+- XP
+- streak
+- badges
+- recent activity
+
+The system should avoid presenting vanity metrics without interpretation.
+
+For example:
+
+“Number of clicks” is generally less useful to the student than:
+
+“Completed 4 of 5 planned learning activities this week.”
+
+---
+
+# 64. Settings
+
+The settings area may contain:
+
+- account settings
+- password/security settings
+- notification preferences
+- appearance preferences if supported
+- privacy preferences
+- session/device management
+
+Security-related settings should not be mixed with ordinary profile customization in a confusing way.
+
+---
+
+# 65. Administrator Dashboard
+
+The administrator dashboard should provide a high-level overview of the platform.
+
+Potential information:
+
+- active users
+- recent activity
+- quiz activity
+- assignment activity
+- resource activity
+- engagement
+- community activity
+- feedback
+- learning analytics
+- unusual device activity
+
+The dashboard should emphasize trends and actionable information rather than displaying every available metric.
+
+---
+
+# 66. Admin User Management
+
+The administrator should be able to:
+
+- view users
+- search users
+- inspect account status
+- inspect role
+- inspect relevant activity
+- manage access
+- review device/session flags
+- suspend or restore accounts where appropriate
+
+The administrator should not have unnecessary access to private user content simply because the user exists.
+
+Access should follow the principle of least privilege.
+
+---
+
+# 67. Admin Content Management
+
+The administrator should be able to manage:
+
+- assignments
+- exams
+- resources
+- official quizzes
+- challenges
+- relevant gamification content
+
+Content management should support:
+
+- create
+- edit
+- publish
+- archive
+- delete where appropriate
+- preview
+
+Destructive actions should require appropriate confirmation.
+
+---
+
+# 68. Admin Quiz Management
+
+The administrator should be able to:
+
+- create official quizzes
+- edit official quizzes
+- preview quizzes
+- publish quizzes
+- archive quizzes
+- review community quizzes
+- reject inappropriate or invalid content
+- inspect quiz usage
+
+The system should clearly distinguish official content from community content.
+
+---
+
+# 69. Community Moderation
+
+Community-generated content requires moderation capabilities.
+
+The administrator should be able to:
+
+- view pending content
+- inspect creator
+- preview quiz
+- approve
+- reject
+- archive
+- investigate reports
+
+The exact moderation workflow can remain lightweight for the initial 12–15-user pilot.
+
+Do not build an enterprise moderation platform for a small class.
+
+---
+
+# 70. Feedback System
+
+Students should have a clear mechanism for reporting:
+
+- bugs
+- incorrect content
+- quiz problems
+- usability issues
+- suggestions
+- inappropriate community content
+
+Feedback should be categorized where practical.
+
+Potential categories:
+
+- bug
+- content
+- quiz
+- design
+- feature_request
+- community
+- other
+
+Feedback should be stored for later review and analytics.
+
+---
+
+# 71. Admin Analytics
+
+The administrator analytics area should eventually expose several layers.
+
+## Product Analytics
+
+- daily active users
+- weekly active users
+- retention
+- session behavior
+- popular pages
+- popular resources
+- quiz activity
+
+## Learning Analytics
+
+- quiz performance
+- completion behavior
+- assignment completion
+- exam-period behavior
+- resource engagement
+- task completion
+
+## Community Analytics
+
+- quizzes created
+- quizzes attempted
+- creator activity
+- challenge participation
+
+## System Analytics
+
+- errors
+- failed requests
+- suspicious sessions
+- device anomalies
+
+The exact metrics and calculations will be defined in Part 5.
+
+---
+
+# 72. Data Export
+
+The administrator should be able to export structured datasets for Data Science analysis.
+
+Potential export formats:
+
+- CSV
+- JSON
+
+Future formats may be added if necessary.
+
+Exports should separate:
+
+- product data
+- event data
+- learning data
+- derived analytics data
+
+Raw security-sensitive information should not automatically be included in research datasets.
+
+---
+
+# 73. Navigation Principles
+
+Navigation should be based on user goals rather than database entities.
+
+For example, a student should not have to understand the database structure in order to find something.
+
+The navigation should answer:
+
+- Where do I learn?
+- Where do I organize myself?
+- Where do I interact?
+- Where do I see my progress?
+- Where do I manage my account?
+
+The final visual navigation structure should be determined during the design phase.
+
+Do not assume that the final product must use a sidebar.
+
+A sidebar may be appropriate.
+
+A top navigation may be appropriate.
+
+A hybrid may be appropriate.
+
+The implementation agent should determine this from the product's information architecture and responsive requirements.
+
+---
+
+# 74. Contextual Navigation
+
+The platform should provide contextual connections between related objects.
+
+Examples:
+
+Assignment
+→ Related Resource
+→ Related Quiz
+→ Personal Task
+
+Exam
+→ Preparation Resources
+→ Related Quizzes
+→ Preparation Tasks
+
+Quiz
+→ Related Topic
+→ Result
+→ Review
+→ Personal Progress
+
+Resource
+→ Related Assignment
+→ Related Quiz
+→ Personal Note
+
+This interconnected structure is important.
+
+The application should not behave like a set of isolated pages.
+
+---
+
+# 75. Global Search
+
+A global search system may eventually search across:
+
+- assignments
+- exams
+- resources
+- quizzes
+- community quizzes
+- personal notes
+- tasks
+
+However, search should be implemented when there is enough content for it to provide value.
+
+For the initial small pilot, a lightweight search experience may be sufficient.
+
+Do not build a complex search infrastructure prematurely.
+
+---
+
+# 76. Notifications
+
+The platform may eventually support notifications for:
+
+- upcoming exams
+- assignment deadlines
+- challenge completion
+- quiz results
+- community interactions
+- achievements
+
+However, notification complexity should be kept under control in V1.
+
+Notifications should be meaningful and actionable.
+
+Do not create a system that constantly interrupts students.
+
+---
+
+# 77. User Flow: New Student
+
+The conceptual new-user flow is:
+
+Landing Page
+↓
+Registration
+↓
+Account Created
+↓
+Initial Setup
+↓
+Dashboard
+↓
+Introduction to current learning activity
+↓
+First meaningful action
+↓
+Result / feedback
+↓
+Return to dashboard
+
+The onboarding should not become a long form.
+
+The student should reach useful content quickly.
+
+---
+
+# 78. User Flow: Returning Student
+
+A returning student should experience:
+
+Login
+↓
+Dashboard
+↓
+See relevant activity
+↓
+Choose next action
+↓
+Complete action
+↓
+Receive feedback
+↓
+Continue or finish session
+
+The system should reduce unnecessary navigation.
+
+---
+
+# 79. User Flow: Assignment
+
+Assignment discovery flow:
+
+Dashboard / Assignments
+↓
+Assignment Detail
+↓
+Review requirements
+↓
+Open related resources
+↓
+Optional personal task
+↓
+Complete assignment
+↓
+Completion recorded
+
+If assignment completion cannot be automatically verified, the system should not falsely claim that it has been verified.
+
+---
+
+# 80. User Flow: Exam Preparation
+
+Exam preparation flow:
+
+Dashboard / Exams
+↓
+Exam Detail
+↓
+Review date
+↓
+Review resources
+↓
+Create preparation tasks
+↓
+Practice related quizzes
+↓
+Use focus session
+↓
+Complete preparation activities
+↓
+Review progress
+
+This flow is particularly important for later learning analytics.
+
+---
+
+# 81. User Flow: Quiz
+
+Quiz flow:
+
+Quiz Discovery
+↓
+Quiz Detail
+↓
+Start
+↓
+Attempt
+↓
+Submit
+↓
+Result
+↓
+Review
+↓
+Optional Retry
+↓
+Progress Updated
+
+Each important stage should generate appropriate events.
+
+---
+
+# 82. User Flow: Create Quiz
+
+Creator flow:
+
+My Quizzes
+↓
+Create Quiz
+↓
+Choose creation method
+↓
+Manual creation or structured import
+↓
+Validation
+↓
+Preview
+↓
+Edit
+↓
+Save Draft
+↓
+Publish / Submit for Review
+↓
+Quiz Available According to Visibility Rules
+
+The user should never be forced to publish immediately.
+
+Draft state is important.
+
+---
+
+# 83. User Flow: Community Quiz
+
+Community quiz flow:
+
+Community
+↓
+Discover Quiz
+↓
+View Creator and Metadata
+↓
+Start
+↓
+Complete
+↓
+Receive Result
+↓
+Optional Rating / Feedback
+↓
+Creator Receives Appropriate Metrics / Recognition
+
+---
+
+# 84. User Flow: Personal Task
+
+Task flow:
+
+Workspace
+↓
+Create Task
+↓
+Set metadata
+↓
+Save
+↓
+Task appears in personal workspace
+↓
+Student completes task
+↓
+Completion timestamp recorded
+↓
+Progress / analytics updated
+
+Tasks originating from assignments or exams should preserve their source relationship.
+
+---
+
+# 85. User Flow: Focus Session
+
+Focus flow:
+
+Workspace / Focus
+↓
+Choose timer
+↓
+Optional association with task / quiz / assignment / goal
+↓
+Start
+↓
+Focus Session
+↓
+Pause / Resume if supported
+↓
+Complete / End
+↓
+Session recorded
+↓
+Relevant progress updated
+
+The system should distinguish between completed and interrupted sessions.
+
+---
+
+# 86. User Flow: Feedback
+
+Feedback flow:
+
+User encounters problem or has suggestion
+↓
+Open feedback
+↓
+Choose category
+↓
+Describe issue
+↓
+Optional contextual reference
+↓
+Submit
+↓
+Confirmation
+↓
+Admin review
+
+Where possible, feedback should automatically include useful contextual metadata such as the relevant page or content ID, without exposing unnecessary private information.
+
+---
+
+# 87. User Flow: Admin Content Creation
+
+Administrator flow:
+
+Admin Dashboard
+↓
+Choose Content Type
+↓
+Create
+↓
+Enter Metadata
+↓
+Add Content
+↓
+Preview
+↓
+Publish
+↓
+Content becomes available to students
+↓
+Usage events begin accumulating
+
+---
+
+# 88. User Flow: Admin Analytics
+
+Administrator analytics flow:
+
+Admin Dashboard
+↓
+Analytics
+↓
+Choose analytical domain
+↓
+View summary
+↓
+Inspect detailed metrics
+↓
+Filter by date / content / activity where appropriate
+↓
+Export dataset if required
+
+Analytics should make it possible to move from:
+
+“Something changed”
+
+to:
+
+“Why did it change?”
+
+where the available data supports such analysis.
+
+---
+
+# 89. Error and Empty-State Architecture
+
+Every major page should define what happens when data is unavailable.
+
+Examples:
+
+No assignments
+→ Explain that no assignments are currently available.
+
+No exams
+→ Explain that no upcoming exams are currently recorded.
+
+No quizzes
+→ Explain that no quizzes match the current context.
+
+No personal tasks
+→ Provide an appropriate starting action.
+
+No notes
+→ Provide a simple note creation path.
+
+No analytics
+→ Explain that more activity is required before meaningful analytics can be shown.
+
+Network error
+→ Explain the problem and provide an appropriate retry action.
+
+Permission error
+→ Explain that the user does not have access.
+
+Not found
+→ Explain that the requested object does not exist or is no longer available.
+
+Empty states should not be treated as unfinished UI.
+
+They are part of the product experience.
+
+---
+
+# 90. Loading-State Architecture
+
+Loading behavior should be designed intentionally.
+
+Avoid showing a completely blank screen while data is loading.
+
+Where appropriate, use:
+
+- progressive rendering
+- meaningful loading indicators
+- skeletons
+- placeholder states
+- optimistic updates only where safe
+
+Do not create unnecessary loading animations for actions that complete almost instantly.
+
+---
+
+# 91. Global Application States
+
+The application should have clear handling for:
+
+- authenticated state
+- unauthenticated state
+- loading state
+- offline/network failure
+- server error
+- permission denied
+- not found
+- maintenance
+- session expiration
+
+These states should be handled consistently throughout the application.
+
+---
+
+# 92. Cross-Feature Relationships
+
+The major objects in the system should be connected.
+
+Conceptually:
+
+Student
+→ Tasks
+→ Assignments
+→ Exams
+→ Resources
+→ Quizzes
+→ Attempts
+→ Results
+→ Focus Sessions
+→ Progress
+→ XP
+→ Badges
+→ Community Activity
+
+Assignments may connect to:
+
+- resources
+- quizzes
+- exams
+- tasks
+
+Exams may connect to:
+
+- resources
+- quizzes
+- tasks
+
+Quizzes may connect to:
+
+- resources
+- subjects/topics
+- attempts
+- results
+- creators
+- challenges
+
+Tasks may connect to:
+
+- assignments
+- exams
+- quizzes
+- goals
+
+This relational structure will become important in the database architecture.
+
+---
+
+# 93. Route Authorization Model
+
+Routes should be divided into access classes.
+
+## Public
+
+Examples:
+
+- landing page
+- login
+- registration
+- password recovery
+
+## Authenticated Student
+
+Examples:
+
+- dashboard
+- assignments
+- exams
+- resources
+- quizzes
+- workspace
+- community
+- profile
+
+## Administrator Only
+
+Examples:
+
+- admin dashboard
+- user management
+- content management
+- moderation
+- analytics administration
+- dataset export
+
+Authorization should be enforced at both:
+
+- routing/application layer
+- backend/API layer
+
+Frontend route guards are for user experience.
+
+Backend authorization is the actual security boundary.
+
+---
+
+# 94. Page Development Priority
+
+The pages should not all be implemented simultaneously.
+
+Recommended order:
+
+## Phase A — Foundation
+
+- landing
+- login
+- registration
+- authenticated shell
+- dashboard
+- profile/settings
+
+## Phase B — Learning
+
+- assignments
+- exams
+- resources
+- quiz library
+- quiz detail
+- quiz attempt
+- quiz result
+- quiz review
+
+## Phase C — Workspace
+
+- tasks
+- notes
+- focus
+- progress
+
+## Phase D — Community
+
+- community quizzes
+- quiz creation
+- leaderboard
+- challenges
+- creator area
+
+## Phase E — Administration
+
+- admin dashboard
+- content management
+- users
+- moderation
+- analytics
+- export
+
+This order may change slightly during implementation based on technical dependencies.
+
+---
+
+# 95. Information Architecture Rule
+
+The application should not create a separate page merely because a database table exists.
+
+A database entity and a user-facing page are not the same thing.
+
+The UI should be based on user tasks and mental models.
+
+Similarly, multiple database entities may legitimately appear together on one user-facing page.
+
+The final interface should hide unnecessary technical complexity from students.
+
+---
+
+# 96. Product Navigation Rule
+
+A student should rarely need to ask:
+
+> “Where is this data stored?”
+
+The student should instead think:
+
+> “I need to prepare for my exam.”
+
+and the product should provide a natural path toward:
+
+- exam information
+- resources
+- quizzes
+- tasks
+- focus sessions
+- progress
+
+The architecture should therefore optimize for **task completion**, not database exposure.
+
+---
+
+# 97. Part 2 Completion Criteria
+
+Part 2 is considered complete when the implementation team can answer:
+
+- What are the major product sections?
+- What are the important pages?
+- What are the conceptual routes?
+- Who can access each route?
+- How does a student move through the learning system?
+- How does a student create and take quizzes?
+- How do personal tools connect to academic content?
+- How does community functionality connect to learning?
+- How does the administrator manage the product?
+- How are related entities connected from the user's perspective?
+- What happens in loading, empty, error, and permission states?
+
+If these questions can be answered clearly, the project can proceed to database architecture.
+
+---
+
+# END OF PART 2
+
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### PART 3 — DATABASE ARCHITECTURE & DATA MODEL
+
+---
+
+# 98. Database Architecture Overview
+
+The database is the foundation of AryaHub Learning.
+
+The database must be designed to support:
+
+- authentication
+- authorization
+- users
+- sessions
+- devices
+- academic content
+- assignments
+- exams
+- resources
+- quizzes
+- questions
+- quiz attempts
+- quiz answers
+- results
+- personal tasks
+- notes
+- goals
+- focus sessions
+- XP
+- badges
+- streaks
+- challenges
+- community content
+- feedback
+- analytics events
+- derived analytics
+- dataset export
+
+The database must support the current small-class pilot while remaining structurally capable of scaling beyond the pilot.
+
+The implementation agent must choose the actual database technology based on the selected application stack.
+
+The database choice should prioritize:
+
+1. relational integrity
+2. predictable querying
+3. developer ergonomics
+4. authentication compatibility
+5. transactional consistency
+6. analytics compatibility
+7. reasonable deployment complexity
+8. future scalability
+
+Do not introduce multiple database systems in V1 unless there is a demonstrated technical requirement.
+
+A single primary relational database should be preferred for the initial product.
+
+---
+
+# 99. Database Design Principles
+
+The database should follow these principles:
+
+- clear ownership
+- explicit relationships
+- normalized core data
+- appropriate denormalization only when justified
+- foreign-key integrity where supported
+- timestamps on important entities
+- explicit status fields
+- predictable naming
+- indexes based on actual query patterns
+- server-side validation
+- transactional writes for related state changes
+- separation of security-sensitive data from analytics data where practical
+
+The schema should not be designed around individual pages.
+
+Pages consume data.
+
+The database should represent the underlying domain.
+
+---
+
+# 100. Primary Domain Model
+
+The high-level domain model is:
+
+User
+├── Sessions
+├── Devices
+├── Tasks
+├── Notes
+├── Goals
+├── Focus Sessions
+├── Quiz Attempts
+├── Quiz Answers
+├── XP Events
+├── Badges
+├── Challenges
+├── Feedback
+└── Analytics Events
+
+Academic Content
+├── Subjects / Topics
+├── Assignments
+├── Exams
+├── Resources
+└── Quizzes
+
+Quiz System
+├── Quizzes
+├── Questions
+├── Question Options
+├── Attempts
+└── Answers
+
+Community
+├── Community Quizzes
+├── Creators
+├── Challenges
+├── Ratings / Feedback
+└── Reports
+
+Administration
+├── Users
+├── Content
+├── Moderation
+├── Feedback
+└── Analytics
+
+This is a conceptual domain model.
+
+The final physical schema may split or combine some structures when technically justified.
+
+---
+
+# 101. Identifier Strategy
+
+Every persistent entity should have a stable unique identifier.
+
+The implementation agent should choose an appropriate identifier strategy.
+
+The preferred conceptual properties are:
+
+- unique
+- non-guessable where exposed publicly
+- stable
+- suitable for database indexing
+
+Publicly exposed identifiers should not unnecessarily reveal sequential internal database IDs.
+
+The exact identifier technology may be:
+
+- UUID
+- UUIDv7
+- another appropriate distributed identifier
+
+The final choice should be made based on the selected database and framework.
+
+Do not use a mixture of unrelated identifier strategies without a clear reason.
+
+---
+
+# 102. Timestamp Strategy
+
+Important entities should generally include:
+
+- created_at
+- updated_at
+
+Additional timestamps should be used when they represent meaningful state transitions.
+
+Examples:
+
+- completed_at
+- published_at
+- submitted_at
+- started_at
+- ended_at
+- reviewed_at
+- archived_at
+
+Timestamps should be stored consistently.
+
+The application should define a clear timezone strategy.
+
+For stored timestamps, UTC should generally be preferred.
+
+The user-facing interface can convert timestamps into the user's appropriate local time.
+
+---
+
+# 103. User Table
+
+The users table represents platform accounts.
+
+Conceptual fields:
+
+- id
+- username or display identifier where required
+- email where required
+- password_hash or authentication-provider reference
+- display_name
+- avatar reference where supported
+- role
+- account_status
+- created_at
+- updated_at
+- last_login_at
+
+Potential account statuses:
+
+- active
+- suspended
+- disabled
+- pending
+
+The exact authentication implementation depends on the selected stack.
+
+Passwords must never be stored in plaintext.
+
+If an external authentication provider is used, the database should store the provider identity/reference rather than attempting to reproduce the provider's authentication system.
+
+---
+
+# 104. User Roles
+
+The initial role model should remain simple.
+
+Recommended conceptual roles:
+
+- student
+- admin
+
+A future teacher role may be added later.
+
+Do not create a large role hierarchy before it is needed.
+
+If more granular permissions are required later, the architecture can evolve toward permissions or capabilities.
+
+For V1, role-based access is sufficient if implemented correctly.
+
+---
+
+# 105. User Profile Data
+
+Profile information that is not required for authentication may be separated from core authentication data.
+
+Potential profile information:
+
+- display_name
+- avatar
+- bio where appropriate
+- class/group reference
+- preferences
+- onboarding state
+
+The system should not require unnecessary personal information.
+
+A student should be able to use the platform without providing information that has no product purpose.
+
+---
+
+# 106. Class / Group Structure
+
+Although the initial deployment is for one class, the database should not permanently hard-code a single class.
+
+A conceptual groups structure may contain:
+
+- id
+- name
+- description
+- status
+- created_at
+- updated_at
+
+Membership can be represented through a relationship table such as:
+
+- user_id
+- group_id
+- role within group where needed
+- joined_at
+- status
+
+For the initial pilot, there may be only one group.
+
+However, the database should not require a future rewrite to support multiple groups.
+
+---
+
+# 107. User Preferences
+
+A user preferences structure may contain:
+
+- user_id
+- language
+- timezone
+- notification_preferences
+- appearance_preferences
+- accessibility_preferences
+- updated_at
+
+Do not store large amounts of arbitrary configuration in a single JSON field unless there is a clear reason.
+
+Structured fields should be preferred for important settings that are queried or validated.
+
+Flexible metadata may use JSON where appropriate.
+
+---
+
+# 108. Sessions
+
+Sessions represent authenticated access.
+
+Conceptual fields:
+
+- id
+- user_id
+- device_id
+- created_at
+- last_seen_at
+- expires_at
+- revoked_at
+- status
+
+Potential session states:
+
+- active
+- expired
+- revoked
+
+The session system must support invalidating a session.
+
+The user should eventually be able to understand and manage active sessions where appropriate.
+
+---
+
+# 109. Devices
+
+The devices table should represent registered or observed devices.
+
+Conceptual fields:
+
+- id
+- user_id
+- device_identifier
+- device_type
+- browser_family where appropriate
+- operating_system where appropriate
+- first_seen_at
+- last_seen_at
+- status
+
+The device identifier should be generated and managed according to the authentication/session architecture.
+
+Do not attempt to create an invasive fingerprint containing unnecessary hardware or browser information.
+
+The purpose is account/session management, not surveillance.
+
+---
+
+# 110. Device and Session Separation
+
+A device and a session are not the same object.
+
+One device can have:
+
+- multiple sessions
+- multiple login events
+- sessions at different times
+
+Therefore:
+
+User
+→ Devices
+→ Sessions
+
+should be modeled as separate relationships.
+
+This distinction is important for account-sharing analysis.
+
+---
+
+# 111. Subjects and Topics
+
+Academic content should be organized around subjects and/or topics.
+
+A conceptual subject structure:
+
+- id
+- name
+- description
+- status
+- created_at
+- updated_at
+
+A conceptual topic structure:
+
+- id
+- subject_id
+- name
+- description
+- status
+- created_at
+- updated_at
+
+Topics can optionally support hierarchical relationships later.
+
+Do not implement an unnecessarily complex curriculum tree unless the actual product requires it.
+
+---
+
+# 112. Assignments
+
+The assignments table represents academic tasks published by the platform.
+
+Conceptual fields:
+
+- id
+- title
+- description
+- subject_id
+- topic_id where applicable
+- created_by
+- assigned_at
+- due_at
+- status
+- visibility
+- created_at
+- updated_at
+- archived_at where applicable
+
+Potential assignment statuses:
+
+- draft
+- published
+- archived
+
+The assignment itself represents the platform-level object.
+
+Student-specific completion should not be stored as a single global assignment status.
+
+---
+
+# 113. Assignment Completion
+
+If the platform tracks student completion, a separate relationship should represent:
+
+User
+↔ Assignment
+
+Conceptual fields:
+
+- id
+- user_id
+- assignment_id
+- status
+- started_at
+- completed_at
+- updated_at
+
+Potential student assignment states:
+
+- not_started
+- in_progress
+- completed
+
+This separation allows multiple students to have different completion states for the same assignment.
+
+---
+
+# 114. Exams
+
+The exams table represents academic events.
+
+Conceptual fields:
+
+- id
+- title
+- description
+- subject_id
+- topic_id where applicable
+- exam_at
+- duration_minutes where applicable
+- created_by
+- status
+- visibility
+- created_at
+- updated_at
+
+The exam does not necessarily represent an online assessment.
+
+It may represent a physical or external academic event.
+
+This distinction is important.
+
+---
+
+# 115. Exam Preparation Relationships
+
+An exam may be associated with:
+
+- resources
+- quizzes
+- assignments
+- tasks
+- topics
+
+The implementation should use relationship tables where many-to-many relationships are possible.
+
+For example:
+
+Exam
+↔ Resource
+
+Exam
+↔ Quiz
+
+Exam
+↔ Assignment
+
+This allows an exam to have multiple preparation resources and allows a resource to support multiple academic contexts.
+
+---
+
+# 116. Resources
+
+The resources table represents learning materials.
+
+Conceptual fields:
+
+- id
+- title
+- description
+- resource_type
+- subject_id
+- topic_id
+- created_by
+- visibility
+- status
+- storage_reference or external_url
+- created_at
+- updated_at
+- archived_at
+
+Potential resource types:
+
+- pdf
+- presentation
+- document
+- image
+- link
+- text
+- other
+
+The final type system should remain extensible.
+
+---
+
+# 117. Resource Relationships
+
+Resources may be associated with:
+
+- assignments
+- exams
+- quizzes
+- topics
+
+These relationships should generally be represented explicitly.
+
+For example:
+
+resource_assignments
+
+resource_exams
+
+resource_quizzes
+
+This prevents the resource object from becoming overloaded with multiple unrelated foreign keys.
+
+---
+
+# 118. Resource Access Events
+
+Resource viewing should be tracked through analytics events rather than creating unnecessary permanent counters on the resource itself.
+
+For example:
+
+resource_view
+
+may contain:
+
+- user_id
+- resource_id
+- timestamp
+- session context
+
+Derived metrics such as:
+
+- total views
+- unique viewers
+- views by day
+
+can then be calculated from event data or precomputed analytics.
+
+This prevents the resource table from becoming a mixture of content and analytics.
+
+---
+
+# 119. Quiz Entity
+
+The quiz table is one of the core entities of the system.
+
+Conceptual fields:
+
+- id
+- title
+- description
+- subject_id
+- topic_id
+- created_by
+- quiz_type
+- visibility
+- status
+- difficulty
+- estimated_duration
+- version
+- created_at
+- updated_at
+- published_at
+- archived_at
+
+Potential quiz types:
+
+- official
+- community
+
+Potential visibility states:
+
+- private
+- shared
+- public
+
+Potential publication states:
+
+- draft
+- pending_review
+- published
+- rejected
+- archived
+
+The exact state model may be refined during implementation.
+
+---
+
+# 120. Quiz Ownership
+
+Every quiz should have a clear creator/owner.
+
+The created_by field identifies the user who created the quiz.
+
+For official quizzes, the creator may be the administrator.
+
+Community quizzes should preserve creator attribution.
+
+Ownership and publication authority are separate concepts.
+
+A user may own a quiz but not automatically have authority to publish it publicly.
+
+---
+
+# 121. Quiz Versioning
+
+Quiz content may change after creation.
+
+The database should consider versioning.
+
+At minimum, the quiz should have a version value.
+
+A more advanced implementation may use immutable quiz versions.
+
+Versioning becomes important because quiz attempts should be associated with the exact quiz structure that the student saw.
+
+The system must avoid a situation where:
+
+A student takes Quiz Version 1
+
+and later the quiz is edited into Version 2
+
+but the historical result becomes impossible to interpret.
+
+The final implementation should therefore define how quiz versioning works before production use.
+
+---
+
+# 122. Questions
+
+Questions should belong to a specific quiz version or quiz structure.
+
+Conceptual fields:
+
+- id
+- quiz_id or quiz_version_id
+- question_type
+- prompt
+- explanation
+- position
+- points
+- difficulty
+- topic_id where applicable
+- metadata
+- created_at
+- updated_at
+
+The system should support ordering through an explicit position/order field.
+
+Do not rely on database insertion order.
+
+---
+
+# 123. Question Types
+
+V1 should begin with a manageable number of question types.
+
+The initial quiz engine can prioritize:
+
+- single_choice
+- multiple_choice
+- true_false
+- short_answer where evaluation requirements are clear
+
+Future question types may include:
+
+- matching
+- ordering
+- fill_blank
+- listening
+- image_based
+- interactive
+
+Do not implement every conceivable question type in V1.
+
+The schema should nevertheless avoid making future expansion impossible.
+
+---
+
+# 124. Question Options
+
+For option-based questions, options should be represented separately or through a structured data model.
+
+Conceptual fields:
+
+- id
+- question_id
+- option_text
+- position
+- is_correct where appropriate
+- metadata
+
+However, the system should carefully consider whether storing is_correct directly is appropriate for client-delivered data.
+
+Correct-answer information must not be exposed to the client before submission if the quiz configuration does not allow it.
+
+The backend should remain the authority for correctness.
+
+---
+
+# 125. Quiz Attempts
+
+A quiz attempt represents one student's attempt at one quiz version.
+
+Conceptual fields:
+
+- id
+- quiz_id or quiz_version_id
+- user_id
+- started_at
+- submitted_at
+- status
+- score
+- percentage
+- duration_seconds
+- correct_count
+- incorrect_count
+- unanswered_count
+
+Potential attempt statuses:
+
+- in_progress
+- submitted
+- abandoned
+- expired
+
+The exact scoring model should be defined by the quiz engine.
+
+---
+
+# 126. Quiz Answers
+
+Quiz answers represent the student's response to individual questions.
+
+Conceptual fields:
+
+- id
+- attempt_id
+- question_id
+- selected_option_id where applicable
+- answer_value where applicable
+- is_correct
+- points_earned
+- answered_at
+
+The schema should support different question types.
+
+Do not force every question type into a single string field if doing so makes validation and scoring unreliable.
+
+Flexible answer data may be stored in a structured JSON field when appropriate, while important queryable fields remain normalized.
+
+---
+
+# 127. Quiz Scoring
+
+Quiz scores must be calculated server-side or through a trusted scoring mechanism.
+
+The client must not be the authority for:
+
+- score
+- correct answers
+- XP earned from the attempt
+- leaderboard impact
+
+The frontend may display calculated values for responsiveness, but final persisted results must be validated by trusted application logic.
+
+---
+
+# 128. Quiz Results
+
+A separate result table is not necessarily required if the attempt entity already contains the necessary final result fields.
+
+The implementation agent should avoid duplicating the same score information across multiple tables without a clear purpose.
+
+A quiz attempt can serve as the authoritative historical result if:
+
+- it is immutable after submission or carefully versioned
+- its scoring data is preserved
+- its relationship to the quiz version is stable
+
+If a separate result projection is useful for performance, it should be derived from the authoritative attempt data.
+
+---
+
+# 129. Quiz Ratings and Feedback
+
+Community quizzes may eventually support ratings or feedback.
+
+Conceptual structure:
+
+- id
+- quiz_id
+- user_id
+- rating
+- feedback
+- created_at
+- updated_at
+
+A user should generally not be allowed to create unlimited duplicate ratings for the same quiz.
+
+The database should enforce appropriate uniqueness constraints where applicable.
+
+---
+
+# 130. Quiz Reports
+
+Community content may be reported.
+
+Conceptual fields:
+
+- id
+- quiz_id
+- reporter_user_id
+- reason
+- description
+- status
+- created_at
+- reviewed_at
+- reviewed_by
+
+Potential report states:
+
+- open
+- reviewing
+- resolved
+- dismissed
+
+This is intended to be lightweight in V1.
+
+---
+
+# 131. Personal Tasks
+
+The tasks table represents student-owned tasks.
+
+Conceptual fields:
+
+- id
+- user_id
+- title
+- description
+- status
+- priority
+- due_at
+- completed_at
+- source_type
+- source_id
+- created_at
+- updated_at
+
+Potential statuses:
+
+- pending
+- in_progress
+- completed
+- cancelled
+
+The source relationship allows a task to originate from:
+
+- assignment
+- exam
+- quiz
+- goal
+- manual creation
+
+The system should not require every task to have a source.
+
+---
+
+# 132. Task Ownership
+
+Tasks are private to the user by default.
+
+A user must not be able to access another user's private tasks through predictable IDs or manipulated requests.
+
+Server-side authorization must verify ownership.
+
+---
+
+# 133. Notes
+
+The notes table represents private student notes.
+
+Conceptual fields:
+
+- id
+- user_id
+- title
+- content
+- subject_id where applicable
+- created_at
+- updated_at
+- archived_at
+
+Notes should be private by default.
+
+Optional relationships may connect notes to:
+
+- resources
+- assignments
+- exams
+- quizzes
+- topics
+
+These relationships should not be mandatory.
+
+---
+
+# 134. Goals
+
+The goals table represents personal learning goals.
+
+Conceptual fields:
+
+- id
+- user_id
+- title
+- description
+- target_value
+- current_value
+- unit
+- start_at
+- end_at
+- status
+- created_at
+- updated_at
+
+Potential goal states:
+
+- active
+- completed
+- cancelled
+- expired
+
+The exact goal progression mechanism should be determined during implementation.
+
+---
+
+# 135. Focus Sessions
+
+The focus_sessions table represents intentional study/focus sessions.
+
+Conceptual fields:
+
+- id
+- user_id
+- started_at
+- ended_at
+- duration_seconds
+- timer_type
+- status
+- completed
+- task_id where applicable
+- quiz_id where applicable
+- assignment_id where applicable
+- goal_id where applicable
+- created_at
+
+Potential timer types:
+
+- focus_25
+- focus_50
+- short_break
+- long_break
+- custom
+
+The final timer presets may change.
+
+---
+
+# 136. Focus Session State
+
+Potential focus-session states:
+
+- active
+- paused
+- completed
+- cancelled
+- interrupted
+
+The system should record meaningful transitions where required.
+
+A session that is started and immediately abandoned should not be treated as equivalent to a completed focus session.
+
+---
+
+# 137. XP System
+
+XP should be represented through a system that allows the origin of XP to be understood.
+
+Do not store only:
+
+user.total_xp = 1250
+
+without preserving how that value was generated.
+
+A conceptual XP event structure:
+
+- id
+- user_id
+- amount
+- source_type
+- source_id
+- reason
+- created_at
+
+Examples:
+
+- quiz_completed
+- challenge_completed
+- achievement
+- creator_reward
+- assignment_completion
+
+A user's total XP can be calculated or maintained as a derived aggregate.
+
+The event history is important for auditability.
+
+---
+
+# 138. XP Integrity
+
+The client must never be trusted to award itself XP.
+
+XP should be granted by trusted backend logic.
+
+For example:
+
+The client may request:
+
+“Quiz attempt submitted.”
+
+The server determines:
+
+- whether the attempt is valid
+- whether the quiz was actually completed
+- whether XP should be awarded
+- how much XP should be awarded
+
+The server then records the XP event.
+
+---
+
+# 139. Badges
+
+The badge system should have a badge-definition layer and user-award layer.
+
+Conceptual badge definition:
+
+- id
+- name
+- description
+- icon/reference
+- category
+- criteria
+- status
+- created_at
+
+Conceptual user badge:
+
+- id
+- user_id
+- badge_id
+- awarded_at
+- metadata
+
+Badge criteria may initially be implemented as application logic.
+
+Do not build a fully generic rules engine unless necessary.
+
+---
+
+# 140. Streaks
+
+Streaks should not be stored as the only source of truth.
+
+A streak can be derived from meaningful activity records.
+
+The system may maintain a cached current_streak value for performance, but the underlying activity history should remain available.
+
+The definition of a valid streak day must be explicit.
+
+For example, the system may define meaningful activity as one or more qualifying learning events during a calendar day.
+
+The exact rule must be documented before implementation.
+
+---
+
+# 141. Challenges
+
+Challenges may contain:
+
+- id
+- title
+- description
+- challenge_type
+- target
+- start_at
+- end_at
+- status
+- reward
+- created_by
+- created_at
+- updated_at
+
+Challenge participation may be represented through:
+
+- user_id
+- challenge_id
+- progress
+- status
+- started_at
+- completed_at
+
+The challenge system should avoid arbitrary client-side progress manipulation.
+
+---
+
+# 142. Leaderboard Data
+
+The leaderboard should generally be generated from authoritative data.
+
+Potential ranking dimensions:
+
+- XP
+- challenge points
+- creator score
+- quiz performance
+
+Do not permanently store a single universal leaderboard number unless there is a clear definition.
+
+Leaderboards can often be generated from:
+
+- XP events
+- challenge results
+- quiz results
+- creator metrics
+
+If caching is necessary, cached leaderboard data should be treated as a derived representation rather than the authoritative source.
+
+---
+
+# 143. Feedback
+
+The feedback table should contain:
+
+- id
+- user_id
+- category
+- title
+- message
+- related_type
+- related_id
+- status
+- created_at
+- updated_at
+- reviewed_at
+- reviewed_by
+
+Potential categories:
+
+- bug
+- content
+- quiz
+- design
+- feature_request
+- community
+- other
+
+Potential states:
+
+- open
+- reviewing
+- resolved
+- dismissed
+
+---
+
+# 144. Analytics Event Model
+
+Analytics events should be stored separately from core product entities.
+
+A conceptual event structure is:
+
+- id
+- user_id
+- session_id
+- event_name
+- occurred_at
+- entity_type
+- entity_id
+- metadata
+- source
+- client_version where useful
+
+Examples:
+
+event_name = quiz_started
+entity_type = quiz
+entity_id = quiz_id
+
+or:
+
+event_name = resource_viewed
+entity_type = resource
+entity_id = resource_id
+
+The event table should be designed for high write frequency relative to normal product tables.
+
+---
+
+# 145. Event Metadata
+
+Metadata may contain event-specific structured information.
+
+Examples:
+
+Quiz started:
+
+- attempt_id
+- quiz_version
+
+Question answered:
+
+- question_id
+- question_type
+- elapsed_seconds
+
+Resource viewed:
+
+- resource_type
+
+Focus session:
+
+- timer_type
+- duration
+
+However, do not put every field into an unstructured JSON blob.
+
+Fields that are frequently filtered, grouped, joined, or analyzed should be considered for dedicated columns.
+
+JSON metadata is appropriate for genuinely variable event-specific information.
+
+---
+
+# 146. Event Naming Convention
+
+Event names should use a consistent convention.
+
+Recommended style:
+
+entity_action
+
+Examples:
+
+- login_completed
+- assignment_viewed
+- assignment_completed
+- exam_viewed
+- resource_viewed
+- quiz_started
+- quiz_submitted
+- question_answered
+- task_created
+- task_completed
+- note_created
+- focus_started
+- focus_completed
+- quiz_created
+- quiz_published
+- community_quiz_attempted
+- challenge_started
+- challenge_completed
+
+Do not create multiple names for the same semantic action.
+
+For example, do not simultaneously use:
+
+quiz_start
+quiz_started
+start_quiz
+
+for the same event.
+
+---
+
+# 147. Event Idempotency
+
+Important events should be designed to avoid accidental duplicate recording.
+
+For example, if a client retries a request due to a network problem, the system should not automatically award XP twice.
+
+Where necessary, use:
+
+- idempotency keys
+- unique constraints
+- transaction logic
+- authoritative state transitions
+
+This is especially important for:
+
+- quiz submission
+- XP awards
+- badge awards
+- task completion
+- challenge completion
+
+---
+
+# 148. Analytics and Security Separation
+
+Security/session data and learning analytics data should not be treated as the same dataset.
+
+For example:
+
+Device information may be necessary for account security.
+
+That does not mean every device field should appear in the educational analytics export.
+
+The export layer should intentionally select fields.
+
+Do not simply dump every database table into a research CSV.
+
+---
+
+# 149. Derived Analytics Tables
+
+The platform may eventually create derived analytical tables or materialized views.
+
+Examples:
+
+- daily_user_activity
+- quiz_performance_summary
+- resource_engagement_summary
+- assignment_completion_summary
+- exam_period_activity
+- creator_performance_summary
+
+These should be considered derived data.
+
+They should not replace the underlying raw event and product data.
+
+---
+
+# 150. Data Warehouse / Separate Analytics Database
+
+A separate data warehouse is **not required for V1**.
+
+The initial pilot is too small to justify unnecessary infrastructure.
+
+The recommended approach is:
+
+Primary relational database
+→ raw product data
+→ event data
+→ export / analytical processing
+
+If the platform grows significantly, analytics infrastructure can later evolve toward:
+
+Application Database
+→ Event Pipeline
+→ Analytics Store / Warehouse
+→ Data Science Environment
+
+The V1 architecture should not prematurely implement this entire system.
+
+---
+
+# 151. Database Indexing Strategy
+
+Indexes should be created based on actual access patterns.
+
+Likely indexed fields include:
+
+- users.email
+- users.role
+- users.status
+- sessions.user_id
+- sessions.status
+- devices.user_id
+- assignments.due_at
+- assignments.status
+- exams.exam_at
+- resources.subject_id
+- quizzes.created_by
+- quizzes.status
+- quizzes.visibility
+- quiz_attempts.user_id
+- quiz_attempts.quiz_id
+- quiz_attempts.status
+- tasks.user_id
+- tasks.status
+- tasks.due_at
+- notes.user_id
+- focus_sessions.user_id
+- focus_sessions.started_at
+- analytics_events.user_id
+- analytics_events.event_name
+- analytics_events.occurred_at
+- feedback.status
+
+The final index set should be based on actual queries and database behavior.
+
+Do not create indexes on every column automatically.
+
+Indexes have storage and write-performance costs.
+
+---
+
+# 152. Unique Constraints
+
+Where logically appropriate, use database-level uniqueness constraints.
+
+Examples may include:
+
+- unique user email
+- unique username if usernames are supported
+- unique membership relationship
+- unique active rating per user per quiz where applicable
+- unique badge award per user per badge
+- unique device identifier per appropriate scope
+
+Do not rely exclusively on application-level uniqueness checks.
+
+Race conditions can bypass them.
+
+---
+
+# 153. Foreign Keys
+
+Where supported and appropriate, foreign keys should enforce relational integrity.
+
+For example:
+
+quiz_attempt.user_id
+→ users.id
+
+quiz_attempt.quiz_id
+→ quizzes.id
+
+task.user_id
+→ users.id
+
+resource.subject_id
+→ subjects.id
+
+The implementation should carefully define deletion behavior.
+
+Do not automatically cascade-delete large amounts of historical learning data merely because a parent content object was removed.
+
+Historical analytics and attempt records may need to remain intact.
+
+---
+
+# 154. Soft Delete vs Hard Delete
+
+Not every entity should be physically deleted.
+
+For content such as:
+
+- quizzes
+- assignments
+- resources
+- challenges
+
+an archive or inactive state may be preferable.
+
+For example:
+
+status = archived
+
+This preserves historical relationships.
+
+Hard deletion should be reserved for cases where it is genuinely appropriate.
+
+User deletion must be designed carefully because user records may be connected to historical analytics and educational activity.
+
+---
+
+# 155. Historical Data Integrity
+
+Historical learning records should remain interpretable.
+
+For example:
+
+A quiz attempt from one month ago should still identify:
+
+- which quiz was taken
+- which version was used
+- which questions existed
+- what the student answered
+- how the score was calculated
+
+Therefore, content mutation should not silently destroy historical context.
+
+Versioning, immutable attempt snapshots, or carefully controlled content updates may be required.
+
+---
+
+# 156. Transaction Boundaries
+
+Actions involving multiple related writes should use transactions where appropriate.
+
+Examples:
+
+Quiz submission may involve:
+
+1. validating attempt
+2. calculating score
+3. storing answers
+4. finalizing attempt
+5. awarding XP
+6. updating challenge progress
+7. generating achievements
+
+These operations should not leave the database in a partially updated state.
+
+The exact transaction boundary depends on the framework and database.
+
+---
+
+# 157. Concurrency
+
+The implementation should consider concurrent actions.
+
+Examples:
+
+- user submits a quiz twice
+- two browser tabs modify the same task
+- user completes the same challenge from two sessions
+- admin edits content while a student is viewing it
+
+The system should use appropriate server-side state validation and database constraints.
+
+Do not assume the client is always the only active session.
+
+---
+
+# 158. Data Validation
+
+Validation should exist at multiple layers:
+
+## Client Validation
+
+For immediate user feedback.
+
+## Server Validation
+
+For security and correctness.
+
+## Database Constraints
+
+For fundamental integrity.
+
+No single validation layer should be treated as sufficient.
+
+---
+
+# 159. JSON Fields
+
+JSON/JSONB-style fields may be used for flexible metadata where appropriate.
+
+Good candidates:
+
+- event metadata
+- quiz question metadata
+- user preference extensions
+- challenge configuration
+- future question-type-specific configuration
+
+However, JSON should not become an excuse to avoid designing the relational model.
+
+Frequently queried fields should remain queryable through structured columns.
+
+---
+
+# 160. Recommended Conceptual Entity Map
+
+The major relationships are:
+
+User
+├── belongs to → Group
+├── has many → Sessions
+├── has many → Devices
+├── has many → Tasks
+├── has many → Notes
+├── has many → Goals
+├── has many → Focus Sessions
+├── has many → Quiz Attempts
+├── creates → Quizzes
+├── earns → Badges
+├── generates → XP Events
+├── joins → Challenges
+├── submits → Feedback
+└── generates → Analytics Events
+
+Assignment
+├── belongs to → Subject
+├── may belong to → Topic
+├── has many → Student Assignment States
+├── relates to → Resources
+├── relates to → Quizzes
+└── may create → Personal Tasks
+
+Exam
+├── belongs to → Subject
+├── may belong to → Topic
+├── relates to → Resources
+├── relates to → Quizzes
+└── may create → Personal Tasks
+
+Resource
+├── belongs to → Subject
+├── may belong to → Topic
+├── relates to → Assignments
+├── relates to → Exams
+└── relates to → Quizzes
+
+Quiz
+├── belongs to → Creator
+├── belongs to → Subject
+├── may belong to → Topic
+├── contains → Questions
+├── has many → Versions
+├── has many → Attempts
+├── may have → Ratings
+└── may have → Reports
+
+Quiz Attempt
+├── belongs to → User
+├── belongs to → Quiz Version
+└── contains → Answers
+
+Question
+└── contains → Options where applicable
+
+This conceptual map should guide the implementation.
+
+---
+
+# 161. Database Migration Strategy
+
+The database schema should be created through migrations rather than manual production edits.
+
+Every schema change should be reproducible.
+
+The implementation should maintain a migration history.
+
+The development workflow should support:
+
+- creating migration
+- applying migration locally
+- testing migration
+- applying migration to deployment environment
+- rolling forward safely
+
+Avoid relying on an undocumented manual database state.
+
+---
+
+# 162. Seed Data
+
+The development environment should include controlled seed data where useful.
+
+Seed data may include:
+
+- sample administrator
+- sample student
+- sample subject
+- sample assignment
+- sample exam
+- sample resource
+- sample official quiz
+- sample community quiz
+- sample challenge
+
+Seed data should be clearly separated from real production data.
+
+Do not accidentally deploy development credentials or test users into production.
+
+---
+
+# 163. Development vs Production Data
+
+Development, testing, staging, and production data should be separated.
+
+Never use real student analytics data for arbitrary development experiments if it can be avoided.
+
+If production data must be copied into a development environment, it should be appropriately anonymized or minimized.
+
+---
+
+# 164. Backup Strategy
+
+The production database must have a backup strategy.
+
+At minimum, the implementation should consider:
+
+- automated backups
+- retention period
+- restoration procedure
+- recovery verification
+
+A backup that has never been tested for restoration should not be considered a reliable recovery strategy.
+
+The exact backup configuration depends on the chosen hosting/database provider.
+
+---
+
+# 165. Data Retention
+
+The project should define how long different categories of data are retained.
+
+Potential categories:
+
+- account data
+- session/device security data
+- learning activity
+- analytics events
+- feedback
+- archived content
+- deleted account data
+
+The initial pilot may use a simple retention policy, but it should be intentional.
+
+Do not retain sensitive security information indefinitely without a purpose.
+
+---
+
+# 166. Data Export Model
+
+The export system should not directly expose raw database tables to the administrator without interpretation.
+
+Instead, define logical datasets.
+
+Potential datasets:
+
+## Users Dataset
+
+- pseudonymous user identifier
+- account creation date
+- group
+- relevant non-sensitive profile attributes
+
+## Activity Dataset
+
+- user_id
+- event_type
+- timestamp
+- entity_type
+- entity_id
+- selected metadata
+
+## Quiz Dataset
+
+- quiz metadata
+- attempt metadata
+- score
+- duration
+- question-level performance where appropriate
+
+## Task Dataset
+
+- task metadata
+- creation
+- completion
+- source
+- timing
+
+## Focus Dataset
+
+- session timing
+- duration
+- timer type
+- associated learning object
+
+## Exam Dataset
+
+- exam date
+- subject
+- related activity
+
+The exact export schema will be defined in Part 5.
+
+---
+
+# 167. Database Security
+
+The database must not be directly exposed to the browser.
+
+The normal architecture should be:
+
+Frontend
+↓
+Application / API Layer
+↓
+Database
+
+The browser should not have unrestricted database credentials.
+
+If a backend-as-a-service architecture is selected, its row-level security or equivalent authorization mechanisms must be configured correctly.
+
+Never expose privileged database credentials in client-side code.
+
+---
+
+# 168. Secrets Management
+
+Secrets must be stored through appropriate environment configuration or secret-management mechanisms.
+
+Examples:
+
+- database credentials
+- authentication secrets
+- API keys
+- signing keys
+- service credentials
+
+Do not hard-code secrets into source code.
+
+Do not commit secrets into version control.
+
+Do not expose server-only environment variables to the client.
+
+---
+
+# 169. Database Naming Convention
+
+The project should use one consistent naming convention.
+
+A relational database may use snake_case names such as:
+
+- users
+- quiz_attempts
+- focus_sessions
+- analytics_events
+
+The application layer may use its framework's preferred naming style.
+
+Do not mix naming conventions randomly across tables.
+
+---
+
+# 170. Database Documentation
+
+The final project should contain a database documentation section or schema reference describing:
+
+- tables
+- columns
+- relationships
+- constraints
+- indexes
+- status values
+- important business rules
+
+This documentation should remain synchronized with migrations.
+
+The database should be understandable by another developer without reverse-engineering the entire application.
+
+---
+
+# 171. V1 Database Priority
+
+The first implementation should prioritize these tables/entities:
+
+1. users
+2. groups / memberships if required
+3. sessions
+4. devices
+5. subjects
+6. topics
+7. assignments
+8. assignment_user states
+9. exams
+10. resources
+11. quizzes
+12. quiz_versions if implemented
+13. questions
+14. question_options where applicable
+15. quiz_attempts
+16. quiz_answers
+17. tasks
+18. notes
+19. focus_sessions
+20. analytics_events
+21. xp_events
+22. badges
+23. user_badges
+24. feedback
+
+Community-specific and challenge-specific tables can be introduced in the appropriate development phase.
+
+---
+
+# 172. Database Implementation Rule
+
+Do not implement every table merely because it appears in this document.
+
+The master specification defines the intended architecture.
+
+During implementation, the development agent must:
+
+1. identify dependencies
+2. implement foundational entities
+3. migrate incrementally
+4. test relationships
+5. validate real queries
+6. avoid speculative complexity
+
+The schema may be refined when implementation reveals a better solution, but changes must preserve the product principles and must be explicitly documented.
+
+---
+
+# 173. Database Completion Criteria
+
+The database architecture is considered ready for implementation when the development team can clearly answer:
+
+- What is the authoritative source for each piece of data?
+- Who owns each record?
+- Which records are public?
+- Which records are private?
+- Which relationships are one-to-many?
+- Which are many-to-many?
+- Which states exist?
+- Which actions require transactions?
+- Which data is historical?
+- Which data is derived?
+- Which data is security-sensitive?
+- Which data is exported for analytics?
+- Which records should be archived instead of deleted?
+- How are quiz versions preserved?
+- How are XP and achievements made tamper-resistant?
+- How are analytics events structured?
+- How are user/device/session relationships represented?
+
+Only after these questions are sufficiently resolved should the implementation proceed into full backend construction.
+
+---
+
+# END OF PART 3
+
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### PART 4 — APPLICATION ARCHITECTURE & TECHNICAL ARCHITECTURE
+
+---
+
+# 174. Technical Architecture Overview
+
+AryaHub Learning should be implemented as a real production-oriented web application rather than a collection of disconnected HTML pages.
+
+The architecture should support:
+
+- authentication
+- server-side authorization
+- persistent data
+- reusable UI components
+- reusable quiz engine
+- personal workspace
+- community features
+- analytics
+- administration
+- responsive interfaces
+- future AI integration
+
+The architecture should remain understandable and maintainable for a small development team or solo developer.
+
+Do not introduce enterprise-level complexity without a real requirement.
+
+The core principle is:
+
+Product UI
+→ Application Logic
+→ API / Server Layer
+→ Database
+
+with optional external services where required.
+
+---
+
+# 175. Architecture Principles
+
+The implementation must follow these principles:
+
+1. Separation of concerns
+2. Reusable components
+3. Server-authoritative security
+4. Centralized validation
+5. Predictable state management
+6. Reusable data access patterns
+7. Clear API boundaries
+8. Progressive complexity
+9. Mobile responsiveness
+10. Accessibility
+11. Observability
+12. Testability
+13. Maintainability
+
+The architecture should allow individual features to evolve without requiring unrelated features to be rewritten.
+
+---
+
+# 176. Application Layers
+
+The application should conceptually contain the following layers:
+
+## Presentation Layer
+
+Responsible for:
+
+- pages
+- layouts
+- components
+- forms
+- interactions
+- responsive behavior
+- loading states
+- error states
+- accessibility
+
+## Application Layer
+
+Responsible for:
+
+- business workflows
+- permissions
+- state transitions
+- orchestration
+- validation
+- feature-specific logic
+
+## Data Access Layer
+
+Responsible for:
+
+- database queries
+- repositories
+- persistence
+- transactions
+- database-specific concerns
+
+## Infrastructure Layer
+
+Responsible for:
+
+- authentication provider
+- file storage
+- email/notifications if required
+- external APIs
+- logging
+- deployment infrastructure
+
+The exact implementation may use different terminology depending on the selected framework.
+
+The conceptual separation must remain clear.
+
+---
+
+# 177. Frontend Architecture
+
+The frontend should be component-driven.
+
+Pages should compose reusable components instead of containing large amounts of duplicated markup and logic.
+
+Potential component categories:
+
+## Layout Components
+
+Examples:
+
+- application shell
+- navigation
+- page container
+- content region
+- responsive navigation
+- footer where required
+
+## Learning Components
+
+Examples:
+
+- assignment item
+- exam item
+- resource item
+- quiz card
+- quiz progress
+- question renderer
+- answer option
+- quiz result
+- review item
+
+## Workspace Components
+
+Examples:
+
+- task item
+- task composer
+- note editor
+- goal tracker
+- focus timer
+- progress summary
+
+## Community Components
+
+Examples:
+
+- creator card
+- challenge item
+- leaderboard row
+- community quiz card
+- rating interface
+
+## Feedback Components
+
+Examples:
+
+- feedback form
+- report form
+- moderation state
+
+Components should be designed around reusable behavior and semantics rather than purely visual fragments.
+
+---
+
+# 178. Component Reusability
+
+The same conceptual component should not be implemented independently for every page.
+
+For example:
+
+A quiz card used in:
+
+- quiz library
+- dashboard
+- community
+- recommended content
+
+should share a common component where the interaction model is the same.
+
+However, reuse should not become forced abstraction.
+
+If two interfaces only look similar but have meaningfully different behavior, they may remain separate.
+
+---
+
+# 179. Design System Architecture
+
+The project should have a coherent internal design system.
+
+It should define reusable:
+
+- typography
+- spacing
+- colors
+- borders
+- radii
+- shadows
+- icons
+- buttons
+- inputs
+- states
+- transitions
+- feedback patterns
+
+The exact visual language must be independently designed.
+
+Do not copy the visual identity of existing products.
+
+Do not force the application into a generic SaaS aesthetic.
+
+Do not automatically use:
+
+- excessive cards
+- excessive rounded containers
+- glassmorphism
+- arbitrary gradients
+- generic dashboard patterns
+
+The design system should emerge from the product's educational purpose.
+
+---
+
+# 180. Design Tokens
+
+Visual values should be centralized through design tokens or an equivalent mechanism.
+
+Potential token categories:
+
+- color
+- typography
+- spacing
+- radius
+- elevation
+- motion
+- breakpoints
+- component sizing
+
+The implementation should avoid scattering raw visual constants throughout the codebase.
+
+This makes later visual iteration significantly easier.
+
+---
+
+# 181. Responsive Architecture
+
+Responsive behavior must be designed intentionally.
+
+The application should support:
+
+- mobile
+- tablet
+- desktop
+- wide desktop where appropriate
+
+Responsive design should not simply mean shrinking desktop layouts.
+
+Each major page should define:
+
+- content hierarchy
+- navigation behavior
+- component transformation
+- touch interaction
+- typography adaptation
+- spacing adaptation
+
+---
+
+# 182. Mobile-First Consideration
+
+The product will likely be accessed through mobile devices.
+
+Therefore, mobile interaction should be treated as a first-class experience.
+
+Important areas:
+
+- quiz answering
+- task completion
+- focus timer
+- resource viewing
+- dashboard
+- community browsing
+
+Buttons and interactive controls must remain touch-friendly.
+
+---
+
+# 183. Desktop Experience
+
+Desktop can provide additional information density and multitasking capabilities.
+
+Potential desktop advantages:
+
+- richer workspace layouts
+- simultaneous context
+- focus widget
+- resource + task relationships
+- larger quiz review interface
+- admin analytics
+
+However, desktop should not simply be a stretched mobile interface.
+
+---
+
+# 184. Application Routing
+
+Routes defined in Part 2 are conceptual routes.
+
+The final framework may implement them using its routing conventions.
+
+Routing must support:
+
+- public pages
+- authenticated pages
+- admin pages
+- dynamic resource pages
+- dynamic quiz pages
+- workspace pages
+- community pages
+
+Routes must not be considered security boundaries by themselves.
+
+---
+
+# 185. Authorization Architecture
+
+Authorization must be enforced server-side.
+
+The application should distinguish:
+
+## Public
+
+Accessible without authentication.
+
+Examples:
+
+- landing page
+- login
+- registration
+
+## Authenticated
+
+Requires a valid authenticated session.
+
+Examples:
+
+- dashboard
+- assignments
+- workspace
+- quiz attempts
+
+## Admin
+
+Requires an authenticated administrator.
+
+Examples:
+
+- user management
+- content management
+- moderation
+- analytics
+- exports
+
+Frontend route guards improve UX.
+
+They are not a security mechanism.
+
+The server/API/database authorization layer is the real security boundary.
+
+---
+
+# 186. Ownership Authorization
+
+Every private object must have an ownership rule.
+
+Examples:
+
+A student can access:
+
+- their own tasks
+- their own notes
+- their own goals
+- their own focus sessions
+- their own quiz attempts
+
+A student must not gain access to another student's private data by modifying an identifier in a request.
+
+Authorization checks must therefore validate:
+
+- authenticated user
+- requested resource
+- ownership
+- role
+- resource visibility
+
+---
+
+# 187. Content Authorization
+
+Content should support explicit visibility rules.
+
+Examples:
+
+- private
+- shared
+- group
+- public
+
+The exact visibility model depends on the final community design.
+
+The server must validate visibility before returning content.
+
+---
+
+# 188. API Architecture
+
+If the application uses a separate API layer, APIs should be organized around product domains.
+
+Potential domains:
+
+- auth
+- users
+- assignments
+- exams
+- resources
+- quizzes
+- attempts
+- workspace
+- community
+- gamification
+- analytics
+- administration
+
+Avoid creating arbitrary endpoint structures based only on database tables.
+
+The API should represent useful application operations.
+
+---
+
+# 189. API Design Principles
+
+APIs should:
+
+- validate inputs
+- authenticate requests
+- authorize actions
+- return predictable response structures
+- handle errors consistently
+- avoid leaking sensitive information
+- support pagination where needed
+- support filtering where useful
+- avoid excessive payload sizes
+
+The API should distinguish:
+
+- client errors
+- authentication failures
+- authorization failures
+- validation errors
+- not found
+- conflict
+- rate limiting
+- server errors
+
+---
+
+# 190. Server-Authoritative Operations
+
+The following must be server-authoritative:
+
+- authentication
+- authorization
+- quiz scoring
+- final quiz submission
+- XP awards
+- badge awards
+- leaderboard impact
+- challenge completion
+- publication status
+- moderation actions
+- account/device policy
+
+The client may request these actions.
+
+It must not determine their final outcome.
+
+---
+
+# 191. Quiz Engine Architecture
+
+The quiz engine should be reusable.
+
+The engine should not be tightly coupled to one specific quiz.
+
+Conceptually:
+
+Quiz Data
+→ Quiz Renderer
+→ Question Renderer
+→ Answer State
+→ Validation
+→ Submission
+→ Result
+→ Review
+
+The quiz UI should load structured quiz data.
+
+The engine should support multiple quiz instances using the same implementation.
+
+---
+
+# 192. JSON-Driven Quiz Architecture
+
+Quiz content should be representable through a standardized JSON structure.
+
+A conceptual structure is:
+
+quiz
+├── metadata
+├── settings
+└── questions
+    ├── question
+    ├── type
+    ├── options
+    ├── answer configuration
+    └── explanation
+
+The actual schema must be formally defined and validated.
+
+The quiz engine should not assume that all quizzes contain the same number of questions.
+
+---
+
+# 193. Quiz JSON Validation
+
+Imported quiz JSON must pass validation before becoming a published quiz.
+
+Validation should check:
+
+- required fields
+- data types
+- question types
+- option structure
+- correct-answer references
+- unique question identifiers where required
+- valid ordering
+- supported configuration
+- metadata constraints
+
+Invalid JSON should produce useful validation errors.
+
+Do not silently repair arbitrary malformed quiz data.
+
+---
+
+# 194. Quiz Import Workflow
+
+The intended workflow is:
+
+Generate
+→ Validate
+→ Preview
+→ Edit
+→ Save
+→ Publish
+
+The import system should distinguish between:
+
+## Draft
+
+Content exists but is not public.
+
+## Preview
+
+Content is rendered for inspection.
+
+## Published
+
+Content is available according to visibility rules.
+
+## Rejected
+
+Content failed review or moderation.
+
+The same workflow can support AI-generated and manually authored quizzes.
+
+---
+
+# 195. AI Quiz Generation Architecture
+
+AI should be integrated as a service layer rather than embedded directly inside quiz rendering.
+
+Conceptually:
+
+User Input
+→ AI Generation Service
+→ Quiz JSON
+→ Schema Validation
+→ Preview
+→ Human Review
+→ Persistence
+→ Publication
+
+AI output is untrusted input.
+
+It must pass validation.
+
+The AI should never receive direct database write privileges.
+
+---
+
+# 196. AI Provider Abstraction
+
+The application should avoid tightly coupling the entire product to one AI provider.
+
+Where practical, use a service abstraction such as:
+
+QuizGenerationService
+
+rather than scattering provider-specific API calls throughout UI components.
+
+This allows the provider to be changed later.
+
+---
+
+# 197. AI Failure Handling
+
+AI generation can fail because of:
+
+- provider errors
+- timeout
+- rate limit
+- malformed output
+- incomplete output
+- invalid schema
+- unsupported question type
+
+The UI must provide meaningful error states.
+
+AI failure must not corrupt existing quiz drafts.
+
+---
+
+# 198. File Storage Architecture
+
+Resources may include files.
+
+The application should distinguish:
+
+Database Metadata
+from
+File Storage
+
+The database stores metadata such as:
+
+- title
+- type
+- owner
+- storage reference
+- visibility
+
+The actual file may be stored in object/file storage.
+
+Do not store large binary files directly in relational database fields unless there is a strong technical reason.
+
+---
+
+# 199. File Access Control
+
+Private resources must not become publicly accessible merely because their storage URL is discovered.
+
+The implementation should use appropriate access control.
+
+Depending on the storage provider, this may involve:
+
+- signed URLs
+- authenticated download endpoints
+- private buckets
+- server-side access checks
+
+The database and storage layer must agree on visibility.
+
+---
+
+# 200. Resource Preview Architecture
+
+Where appropriate, resources should support:
+
+- browser preview
+- download
+- external link
+- metadata display
+
+The exact preview mechanism depends on resource type.
+
+Do not attempt to build custom rendering for every possible file format in V1.
+
+---
+
+# 201. Authentication Architecture
+
+Authentication should support:
+
+- registration
+- login
+- logout
+- password reset
+- session management
+
+If an external authentication provider is used, the application should integrate with it rather than recreating secure authentication primitives unnecessarily.
+
+Passwords must be securely hashed when locally managed.
+
+---
+
+# 202. Registration Flow
+
+Registration should validate:
+
+- required fields
+- email format where email is used
+- password requirements
+- uniqueness
+- account status
+- optional invitation/group mechanism
+
+After registration, the system may perform:
+
+- profile initialization
+- default preferences
+- onboarding
+- group membership where applicable
+
+---
+
+# 203. Login Flow
+
+Login should:
+
+1. validate credentials
+2. establish authenticated session
+3. register/update device information
+4. record appropriate authentication event
+5. update last login information
+6. redirect to the appropriate authenticated experience
+
+Failed authentication attempts should not reveal unnecessary information.
+
+---
+
+# 204. Device Registration Flow
+
+When a user logs in from a device:
+
+1. identify whether a recognized device/session exists
+2. register or update the device record
+3. update last_seen_at
+4. establish session
+5. apply account/device policy
+
+The initial product should allow normal use across a small number of recognized devices.
+
+A third or additional unfamiliar device can trigger:
+
+- warning
+- verification
+- review
+- session limitation
+
+Do not immediately create an aggressive lockout system.
+
+---
+
+# 205. Device Policy
+
+The initial policy should conceptually be:
+
+- first recognized device: normal
+- second recognized device: normal
+- additional unfamiliar devices: flagged
+- suspicious repeated device creation: review or verification
+
+This is intended to discourage account sharing rather than guarantee impossible account sharing.
+
+Do not rely on IP address alone.
+
+IP addresses can change and may be shared by multiple users.
+
+---
+
+# 206. Rate Limiting
+
+Rate limiting should be considered for:
+
+- login
+- registration
+- password reset
+- quiz submission
+- AI generation
+- feedback/report submission
+- community creation
+- API-heavy endpoints
+
+The exact limits should be determined from actual usage and security requirements.
+
+---
+
+# 207. Input Sanitization
+
+All user-generated content must be treated as untrusted input.
+
+Examples:
+
+- quiz titles
+- quiz descriptions
+- questions
+- explanations
+- notes
+- task titles
+- community content
+- feedback
+
+The application must prevent:
+
+- script injection
+- malicious HTML
+- unsafe URLs
+- dangerous file uploads
+- injection attacks
+
+Rich text should only be enabled when necessary and should use a trusted sanitization strategy.
+
+---
+
+# 208. File Upload Security
+
+If users can upload files, the system should validate:
+
+- file size
+- MIME type
+- extension
+- storage permissions
+
+Do not trust the file extension alone.
+
+Executable content should not be treated as a normal learning resource.
+
+---
+
+# 209. Error Handling
+
+The application should use a consistent error model.
+
+Users should receive understandable messages.
+
+Developers should receive enough diagnostic information through logs.
+
+Do not expose:
+
+- database errors
+- stack traces
+- secrets
+- internal paths
+- infrastructure details
+
+to normal users.
+
+---
+
+# 210. Logging Architecture
+
+The application should maintain structured logs for important system events.
+
+Potential log categories:
+
+- authentication
+- authorization failure
+- server errors
+- database errors
+- AI provider errors
+- file errors
+- moderation actions
+- administrative actions
+
+Logs should not contain unnecessary personal or sensitive information.
+
+---
+
+# 211. Audit Logging
+
+Important administrative actions should be auditable.
+
+Potential audit events:
+
+- user suspension
+- user role change
+- content publication
+- content rejection
+- content deletion/archive
+- quiz moderation
+- report resolution
+- export generation
+
+Conceptual fields:
+
+- id
+- actor_user_id
+- action
+- entity_type
+- entity_id
+- metadata
+- created_at
+
+Audit logs are distinct from general learning analytics events.
+
+---
+
+# 212. State Management
+
+The frontend should distinguish between:
+
+## Server State
+
+Examples:
+
+- assignments
+- quizzes
+- resources
+- profile
+- leaderboard
+
+## Local UI State
+
+Examples:
+
+- modal open
+- selected tab
+- temporary form state
+- animation state
+
+## Session State
+
+Examples:
+
+- authenticated user
+- current session
+- permissions
+
+The application should avoid putting all state into one global store without justification.
+
+---
+
+# 213. Server State Synchronization
+
+Server data may become stale.
+
+The application should define appropriate strategies for:
+
+- fetching
+- caching
+- refetching
+- invalidation
+- optimistic updates where safe
+
+Optimistic updates should not be used for security-sensitive operations without server confirmation.
+
+---
+
+# 214. Pagination
+
+Large collections should support pagination or another controlled loading strategy.
+
+Likely candidates:
+
+- quizzes
+- community quizzes
+- resources
+- assignments
+- analytics events
+- users
+- feedback
+- reports
+
+Do not load an unbounded dataset into the browser.
+
+---
+
+# 215. Search and Filtering
+
+Search should be introduced where it improves actual workflows.
+
+Potential areas:
+
+- quizzes
+- resources
+- assignments
+- community content
+- users in admin
+
+The implementation should avoid building a complex search infrastructure for tiny datasets.
+
+Simple indexed database search may be sufficient initially.
+
+---
+
+# 216. Notifications
+
+Notifications are optional for the first implementation.
+
+If implemented, the system should distinguish:
+
+- notification definition
+- delivery
+- read state
+
+Potential notification sources:
+
+- upcoming exam
+- assignment deadline
+- quiz feedback
+- challenge
+- achievement
+
+Do not implement a complicated notification system before the core learning loop is functional.
+
+---
+
+# 217. Background Jobs
+
+Background processing may be useful for:
+
+- analytics aggregation
+- export generation
+- notification delivery
+- AI generation
+- file processing
+- scheduled cleanup
+
+However, the initial system should avoid unnecessary job infrastructure.
+
+If the selected platform already provides scheduled/background execution, use that where appropriate.
+
+---
+
+# 218. Scheduled Operations
+
+Potential scheduled operations include:
+
+- reminder generation
+- streak calculation
+- analytics aggregation
+- cleanup of expired sessions
+- archival
+- export preparation
+
+These should be deterministic and observable.
+
+---
+
+# 219. API and Database Security Boundary
+
+The browser should never be trusted for:
+
+- user identity
+- role
+- ownership
+- score
+- XP
+- badge eligibility
+- publication authority
+
+All sensitive decisions must be re-evaluated on the server.
+
+---
+
+# 220. Frontend Security Boundary
+
+Frontend hiding is not authorization.
+
+For example:
+
+If the UI hides the admin page from a student, that does not mean the student is prevented from accessing the admin API.
+
+The backend must reject unauthorized requests.
+
+---
+
+# 221. Quiz Security Boundary
+
+Correct answers should not be unnecessarily exposed to the client.
+
+If a quiz requires secure evaluation:
+
+- store authoritative answer data server-side
+- submit user answers
+- score server-side
+- return result
+
+The exact implementation depends on whether the product requires offline quiz behavior.
+
+---
+
+# 222. Offline Support
+
+Offline functionality is not a V1 requirement unless a concrete educational use case demands it.
+
+Do not introduce offline synchronization complexity prematurely.
+
+If offline support is added later, it must define:
+
+- local persistence
+- synchronization
+- conflict resolution
+- answer integrity
+- expiration
+
+---
+
+# 223. Performance Architecture
+
+The application should prioritize:
+
+- fast initial load
+- efficient queries
+- appropriate caching
+- optimized images
+- lazy loading for heavy content
+- pagination
+- minimized JavaScript where practical
+
+Performance should be measured rather than optimized through speculation.
+
+---
+
+# 224. Performance Priorities
+
+The highest-priority user-facing experiences are:
+
+1. login
+2. dashboard
+3. assignment access
+4. resource access
+5. quiz start
+6. quiz interaction
+7. quiz submission
+8. personal workspace
+9. community browsing
+
+Quiz interaction should remain responsive even on lower-end mobile devices.
+
+---
+
+# 225. Quiz Interaction Performance
+
+During an active quiz:
+
+- answer selection should feel immediate
+- navigation should not unnecessarily reload the entire page
+- progress should update locally
+- temporary answer state should be preserved
+- final submission should be authoritative
+
+If autosave is implemented, it should be designed carefully to avoid excessive requests.
+
+---
+
+# 226. Accessibility Architecture
+
+Accessibility must be considered at component level.
+
+Important requirements include:
+
+- semantic HTML
+- keyboard navigation
+- visible focus states
+- accessible form labels
+- adequate touch targets
+- sufficient contrast
+- meaningful error messages
+- reduced-motion support
+- screen-reader-compatible interactions where appropriate
+
+The existing quiz project already demonstrates attention to responsive behavior and reduced-motion considerations.
+
+The new system should preserve that quality while generalizing it across the platform.
+
+---
+
+# 227. Motion Architecture
+
+Motion should communicate:
+
+- state change
+- progress
+- feedback
+- navigation
+- completion
+
+Do not animate everything.
+
+Animations should be:
+
+- purposeful
+- interruptible where appropriate
+- performant
+- accessible
+
+Users with reduced-motion preferences should receive an appropriate reduced-motion experience.
+
+---
+
+# 228. Progressive Enhancement
+
+Core educational functionality should remain usable without depending on unnecessary visual effects.
+
+For example:
+
+A quiz must remain usable if animations are disabled.
+
+A task must remain usable if advanced transitions fail.
+
+A resource must remain accessible if preview enhancements fail.
+
+---
+
+# 229. Testing Strategy
+
+Testing should exist at multiple levels.
+
+## Unit Tests
+
+For:
+
+- scoring
+- validation
+- utility functions
+- state transitions
+- XP calculations
+
+## Integration Tests
+
+For:
+
+- authentication
+- database interactions
+- quiz submission
+- authorization
+- content workflows
+
+## End-to-End Tests
+
+For critical user journeys.
+
+---
+
+# 230. Critical End-to-End Flows
+
+At minimum, test:
+
+1. registration
+2. login
+3. dashboard access
+4. assignment viewing
+5. quiz start
+6. quiz completion
+7. quiz result
+8. task creation
+9. task completion
+10. focus session
+11. community quiz creation
+12. community quiz attempt
+13. admin login
+14. admin content publication
+15. unauthorized access rejection
+
+---
+
+# 231. Test Data
+
+Tests should use controlled test data.
+
+Tests must not depend on arbitrary production records.
+
+Fixtures/factories should be used where appropriate.
+
+Tests should be deterministic.
+
+---
+
+# 232. Schema Validation Testing
+
+The quiz JSON schema should have explicit tests.
+
+Test:
+
+- valid quiz
+- missing title
+- invalid question type
+- invalid option
+- invalid correct-answer reference
+- duplicate question identifier
+- unsupported field
+- malformed metadata
+- empty quiz where not allowed
+
+---
+
+# 233. Authorization Testing
+
+Authorization tests should explicitly verify:
+
+Student A cannot:
+
+- access Student B's private tasks
+- access Student B's notes
+- access Student B's focus sessions
+- modify another user's quiz attempt
+- access admin APIs
+
+Student can:
+
+- access public/community content according to visibility
+- access their own data
+- perform permitted student actions
+
+Admin can:
+
+- manage permitted content
+- moderate community content
+- view appropriate analytics
+- manage users according to policy
+
+---
+
+# 234. Database Migration Testing
+
+Every important schema migration should be tested.
+
+The team should verify:
+
+- migration applies successfully
+- existing data remains valid
+- indexes are created
+- constraints work
+- rollback strategy is understood where supported
+
+---
+
+# 235. Environment Architecture
+
+The project should conceptually support:
+
+Development
+→ Local development environment
+
+Staging
+→ Pre-production validation
+
+Production
+→ Real users and data
+
+The exact number of environments may be simplified for the initial pilot, but production data must remain isolated from development.
+
+---
+
+# 236. Environment Variables
+
+Configuration should be environment-specific.
+
+Potential configuration categories:
+
+- database connection
+- authentication
+- storage
+- AI provider
+- analytics
+- application URL
+- feature flags
+
+Secrets must remain server-side.
+
+---
+
+# 237. Feature Flags
+
+Feature flags may be useful for controlled rollout.
+
+Potential examples:
+
+- community_quizzes
+- challenges
+- ai_quiz_generation
+- focus_analytics
+- advanced_leaderboard
+
+Feature flags should not become a substitute for proper architecture.
+
+Use them where they provide real rollout value.
+
+---
+
+# 238. Deployment Architecture
+
+The final hosting architecture should be selected based on:
+
+- chosen frontend framework
+- backend architecture
+- database
+- storage requirements
+- expected traffic
+- budget
+- ease of deployment
+- reliability
+
+The project should prioritize simple deployment for the initial pilot.
+
+Do not select infrastructure merely because it is fashionable.
+
+---
+
+# 239. Monitoring
+
+Production monitoring should provide visibility into:
+
+- application errors
+- failed requests
+- authentication failures
+- database errors
+- AI failures
+- storage failures
+- performance issues
+
+The exact monitoring tools are implementation-specific.
+
+---
+
+# 240. Observability
+
+The system should make it possible to answer:
+
+- Is the application working?
+- Which feature is failing?
+- How often does it fail?
+- Which endpoint is slow?
+- Did a quiz submission succeed?
+- Did an XP transaction complete?
+- Did an AI generation fail?
+- Did an export complete?
+
+Observability should focus on actionable information.
+
+---
+
+# 241. Product Analytics vs Technical Monitoring
+
+These are different systems.
+
+Product analytics asks:
+
+- How many students completed quizzes?
+- Which resources are popular?
+- When are students active?
+
+Technical monitoring asks:
+
+- Are requests failing?
+- Is the database slow?
+- Is authentication broken?
+
+Do not mix these concepts.
+
+---
+
+# 242. Privacy Architecture
+
+The system should collect only data with a clear purpose.
+
+Avoid collecting unnecessary:
+
+- exact location
+- invasive device fingerprints
+- unnecessary hardware identifiers
+- private content unrelated to product functionality
+
+Analytics should preferably use pseudonymous user identifiers.
+
+---
+
+# 243. Student Data Protection
+
+Because the initial audience is students, the product should use conservative privacy defaults.
+
+Important principles:
+
+- private by default
+- minimal data collection
+- clear ownership
+- limited admin access
+- controlled exports
+- no unnecessary public exposure
+- careful community visibility
+
+The implementation should also account for applicable legal/privacy requirements based on the actual deployment environment.
+
+---
+
+# 244. Analytics Export Privacy
+
+Before exporting data for Data Science:
+
+1. identify required fields
+2. remove unnecessary personal information
+3. use pseudonymous identifiers
+4. separate security fields
+5. verify that small groups cannot be unintentionally re-identified through unnecessary combinations of attributes
+
+The exported dataset should be designed for analysis, not copied indiscriminately from production.
+
+---
+
+# 245. Architecture Evolution
+
+The architecture should evolve through measurable requirements.
+
+Initial:
+
+Single application
+→ relational database
+→ integrated analytics events
+
+Later, if scale requires:
+
+Application
+→ API/services
+→ event pipeline
+→ analytics warehouse
+→ Data Science environment
+
+Do not build the second architecture before the first one proves necessary.
+
+---
+
+# 246. Technical Debt Policy
+
+Technical debt is acceptable when:
+
+- intentional
+- documented
+- low-risk
+- easy to replace
+
+Technical debt is dangerous when:
+
+- security-related
+- data-integrity-related
+- undocumented
+- duplicated across the entire application
+- blocking future development
+
+Do not sacrifice authentication, authorization, data integrity, or quiz correctness for speed.
+
+---
+
+# 247. Implementation Order
+
+The technical implementation should generally proceed in this order:
+
+## Foundation
+
+1. project setup
+2. environment configuration
+3. database connection
+4. migrations
+5. authentication
+6. authorization
+7. base layout
+8. design tokens
+9. routing
+
+## Core Learning
+
+10. subjects/topics
+11. assignments
+12. exams
+13. resources
+14. quiz schema
+15. quiz engine
+16. quiz attempts
+17. results/review
+
+## Workspace
+
+18. tasks
+19. notes
+20. goals
+21. focus sessions
+22. progress
+
+## Community
+
+23. community quizzes
+24. quiz creation
+25. moderation
+26. challenges
+27. leaderboard
+
+## Gamification
+
+28. XP
+29. badges
+30. streaks
+31. creator rewards
+
+## Analytics
+
+32. event tracking
+33. admin analytics
+34. export system
+35. derived analytics
+
+## AI
+
+36. AI quiz generation
+37. validation pipeline
+38. AI-assisted content workflows
+
+This order may be adjusted when implementation dependencies require it.
+
+---
+
+# 248. Development Philosophy
+
+The implementation should proceed incrementally.
+
+Do not ask an AI coding agent to generate the entire platform in one operation.
+
+Instead:
+
+Plan
+→ Implement one bounded feature
+→ Run
+→ Test
+→ Review
+→ Refactor
+→ Continue
+
+Every major feature should be independently testable.
+
+---
+
+# 249. AI Coding Agent Rules
+
+If an AI coding agent such as Claude is used, it should be treated as an implementation assistant rather than an autonomous product architect.
+
+The coding agent should:
+
+- inspect existing code before changing it
+- preserve working functionality
+- avoid unnecessary rewrites
+- explain major architectural decisions
+- keep changes scoped
+- run available tests
+- identify assumptions
+- avoid inventing dependencies unnecessarily
+- avoid deleting working code without justification
+
+The human product owner remains responsible for approving major architectural decisions.
+
+---
+
+# 250. Existing Quiz Asset Integration
+
+The existing interactive quiz HTML should be treated as a valuable prototype and interaction reference.
+
+Its useful characteristics include:
+
+- structured quiz interaction
+- progress indication
+- answer options
+- feedback
+- navigation
+- result presentation
+- review mode
+- responsive behavior
+- reduced-motion considerations
+
+However, it should not be copied blindly into the new architecture.
+
+The new quiz engine should extract the underlying interaction principles and generalize them into reusable components.
+
+---
+
+# 251. Existing Portfolio Integration
+
+The personal AryaHub identity may inform:
+
+- creator identity
+- visual confidence
+- product credibility
+- author attribution
+
+However, AryaHub Learning should remain a learning product.
+
+It should not become a portfolio website containing unrelated personal projects.
+
+---
+
+# 252. API Versioning
+
+Formal API versioning is not necessarily required for an internal V1 application.
+
+If a public API is later exposed to external clients, versioning should be introduced deliberately.
+
+Do not add `/v1`, `/v2`, etc. everywhere merely for appearance.
+
+---
+
+# 253. Backward Compatibility
+
+When changing database or API structures:
+
+- preserve existing users
+- preserve historical quiz attempts
+- preserve published content
+- preserve analytics integrity
+- migrate data safely
+
+Breaking changes should be deliberate.
+
+---
+
+# 254. Documentation Requirements
+
+The implementation should maintain documentation for:
+
+- setup
+- environment variables
+- database migrations
+- architecture
+- authentication
+- authorization
+- quiz JSON schema
+- event taxonomy
+- deployment
+- testing
+- backup/recovery
+- major architectural decisions
+
+A README alone may not be enough.
+
+---
+
+# 255. Architecture Decision Records
+
+For major technical decisions, maintain short Architecture Decision Records where useful.
+
+Examples:
+
+- database choice
+- authentication strategy
+- file storage strategy
+- quiz versioning model
+- analytics architecture
+- AI provider abstraction
+- deployment architecture
+
+Each decision should record:
+
+- context
+- decision
+- alternatives considered
+- consequences
+
+This prevents future confusion.
+
+---
+
+# 256. Definition of Technical Readiness
+
+The architecture is ready for implementation when:
+
+- frontend and backend responsibilities are clear
+- authentication boundaries are clear
+- authorization is server-enforced
+- database ownership is clear
+- quiz scoring is authoritative
+- content visibility is defined
+- event collection has a stable structure
+- file storage strategy is defined
+- error handling exists
+- testing strategy exists
+- deployment approach is understood
+- privacy boundaries are understood
+
+---
+
+# END OF PART 4
+
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### PART 5 — ANALYTICS, LEARNING ANALYTICS & DATA SCIENCE ARCHITECTURE
+
+---
+
+# 257. Analytics Architecture Overview
+
+Analytics is a core architectural capability of AryaHub Learning.
+
+The platform should not collect data merely because it can.
+
+Every tracked event should have a clear purpose.
+
+The analytics system has three major purposes:
+
+1. Product Analytics
+2. Learning Analytics
+3. Data Science / Research Exploration
+
+These purposes overlap but must not be treated as identical.
+
+---
+
+# 258. Product Analytics
+
+Product analytics answers questions about how the platform itself is being used.
+
+Examples:
+
+- How many students log in?
+- How often do students return?
+- Which features are used?
+- Which quizzes are popular?
+- Which resources are viewed?
+- How many tasks are completed?
+- Which community features generate activity?
+- Which pages are rarely used?
+- Where do users stop using a workflow?
+
+Product analytics is primarily used to improve the product.
+
+---
+
+# 259. Learning Analytics
+
+Learning analytics focuses on learning-related behavior and outcomes.
+
+Examples:
+
+- Do students complete assignments?
+- Do quiz attempts correlate with improvement?
+- Which topics produce more errors?
+- Which resources are associated with stronger performance?
+- Does activity increase before exams?
+- Which study patterns are associated with better quiz outcomes?
+- Do students use focus sessions before completing tasks?
+- Do repeated quiz attempts improve performance?
+
+Learning analytics should remain exploratory, especially during the initial pilot.
+
+---
+
+# 260. Data Science Layer
+
+The data science layer uses collected data to perform:
+
+- exploratory data analysis
+- descriptive statistics
+- correlation analysis
+- hypothesis testing
+- feature engineering
+- predictive modeling
+- clustering
+- classification
+- regression
+- time-series analysis where appropriate
+- anomaly detection
+- model comparison
+- visualization
+
+The project should not automatically apply machine learning to every available variable.
+
+The analysis should begin with a well-defined question.
+
+---
+
+# 261. Core Analytics Principle
+
+The data pipeline should follow:
+
+Real Product
+→ Real Users
+→ Structured Events
+→ Clean Dataset
+→ Exploratory Analysis
+→ Statistical Analysis
+→ Feature Engineering
+→ Modeling
+→ Evaluation
+→ Product Insight
+→ Product Improvement
+
+The objective is not simply to produce a machine-learning model.
+
+The objective is to use data to understand and improve learning behavior and the product.
+
+---
+
+# 262. Analytics Data Sources
+
+Potential data sources include:
+
+- authentication events
+- session data
+- device records
+- assignment activity
+- exam activity
+- resource views
+- quiz attempts
+- question-level answers
+- task activity
+- notes activity where appropriate
+- focus sessions
+- XP events
+- badges
+- challenges
+- community quiz activity
+- feedback
+- creator activity
+
+Not all sources must be exported for every analysis.
+
+---
+
+# 263. Event Tracking Philosophy
+
+Track meaningful events.
+
+Do not track every mouse movement, pixel interaction, or unnecessary browser event.
+
+Good events describe meaningful user actions.
+
+Examples:
+
+- login_completed
+- assignment_viewed
+- assignment_completed
+- exam_viewed
+- resource_viewed
+- quiz_started
+- question_answered
+- quiz_submitted
+- task_created
+- task_completed
+- focus_started
+- focus_completed
+- quiz_created
+- quiz_published
+- challenge_completed
+
+---
+
+# 264. Event Schema
+
+The canonical analytics event should conceptually contain:
+
+- event_id
+- user_id
+- session_id
+- event_name
+- occurred_at
+- entity_type
+- entity_id
+- metadata
+- source
+- application_version
+
+The exact schema may evolve.
+
+The important requirement is consistency.
+
+---
+
+# 265. Anonymous vs Authenticated Events
+
+The initial platform is primarily authenticated.
+
+Therefore, the most valuable analytics should generally be connected to a pseudonymous user identifier.
+
+If anonymous events are collected later, they must have a defined identity-merging strategy.
+
+Do not casually merge anonymous and authenticated histories without considering duplicate activity.
+
+---
+
+# 266. User Identifier for Analytics
+
+Analytics exports should preferably use a pseudonymous identifier.
+
+For example:
+
+analytics_user_id
+
+rather than exposing:
+
+- email
+- password information
+- unnecessary personal identifiers
+
+The mapping between pseudonymous ID and real account identity should remain controlled.
+
+---
+
+# 267. Session Analytics
+
+Session-level metrics may include:
+
+- session_start
+- session_end
+- session_duration
+- device_type
+- platform
+- feature activity
+- number of meaningful events
+
+However:
+
+time with a browser tab open must not automatically be interpreted as study time.
+
+---
+
+# 268. Focus Time vs Session Time
+
+The platform must distinguish:
+
+Session Duration
+from
+Focus Duration
+
+For example:
+
+A user may keep the website open for 90 minutes.
+
+They may complete only a 25-minute focus session.
+
+These are different measurements.
+
+The dataset should preserve both.
+
+---
+
+# 269. Focus Analytics
+
+Focus-session data may include:
+
+- timer type
+- planned duration
+- actual duration
+- completion state
+- associated task
+- associated quiz
+- associated assignment
+- start time
+- end time
+
+Potential questions:
+
+- Do completed focus sessions correlate with task completion?
+- Which timer length is most frequently completed?
+- Do students prefer shorter or longer sessions?
+- Does focus activity increase near exams?
+
+These are exploratory questions, not predetermined conclusions.
+
+---
+
+# 270. Assignment Analytics
+
+Potential assignment metrics:
+
+- number published
+- number viewed
+- number started
+- number completed
+- completion rate
+- average completion delay
+- time from publication to completion
+- overdue rate
+
+Student-level analysis may include:
+
+- assignments assigned
+- assignments completed
+- completion percentage
+- average completion delay
+
+Do not infer motivation or ability directly from assignment completion alone.
+
+---
+
+# 271. Exam Analytics
+
+Exam-related analytics may include:
+
+- exam date
+- time remaining until exam
+- activity before exam
+- quiz activity before exam
+- resource views before exam
+- assignment completion before exam
+- focus sessions before exam
+
+Potential analytical window definitions should be explicit.
+
+Examples:
+
+- 24 hours before exam
+- 3 days before exam
+- 7 days before exam
+
+Do not compare activity windows without documenting their definitions.
+
+---
+
+# 272. Quiz Analytics
+
+Quiz analytics are among the most important datasets.
+
+Potential metrics:
+
+- attempts
+- unique participants
+- completion rate
+- average score
+- median score
+- score distribution
+- average duration
+- question accuracy
+- question difficulty
+- abandonment rate
+- retry rate
+- improvement between attempts
+
+---
+
+# 273. Question-Level Analytics
+
+Question-level data can identify:
+
+- easy questions
+- difficult questions
+- questions with high abandonment
+- questions with unusual response patterns
+- distractors selected frequently
+- topics associated with errors
+
+Potential fields:
+
+- question_id
+- quiz_id
+- quiz_version
+- attempt_id
+- user_id
+- selected answer
+- correctness
+- response time where reliably measured
+- timestamp
+
+Question-level data should be interpreted carefully when sample sizes are small.
+
+---
+
+# 274. Difficulty Analysis
+
+Difficulty should not be defined only by a manually assigned label.
+
+The platform can later estimate empirical difficulty.
+
+For example:
+
+difficulty estimate
+=
+proportion of attempts answered incorrectly
+
+However, this is only a simple descriptive measure.
+
+More advanced item analysis may be explored later.
+
+---
+
+# 275. Quiz Improvement Analysis
+
+If students take the same quiz multiple times, the dataset may support:
+
+- first-attempt score
+- second-attempt score
+- best score
+- score improvement
+- time improvement
+- repeated-error analysis
+
+The system should preserve attempt history rather than overwriting previous attempts.
+
+---
+
+# 276. Resource Analytics
+
+Resource analytics may include:
+
+- views
+- unique viewers
+- repeat viewers
+- related quiz attempts
+- related assignment completion
+
+Potential research question:
+
+Do students who access a specific resource show different quiz performance afterward?
+
+This is an observational relationship.
+
+It should not automatically be described as causation.
+
+---
+
+# 277. Creator Analytics
+
+For student-created quizzes, track:
+
+- quizzes created
+- quizzes published
+- attempts received
+- average rating
+- completion rate
+- feedback
+- creator XP
+- reports
+
+This allows analysis of the creator ecosystem.
+
+Potential research questions:
+
+- What types of community quizzes attract the most attempts?
+- Do creators become more active after receiving feedback?
+- Does creator activity correlate with their own learning engagement?
+
+---
+
+# 278. Community Analytics
+
+Community analytics may include:
+
+- community quizzes created
+- community quiz attempts
+- challenge participation
+- leaderboard participation
+- feedback activity
+- creator interactions
+
+Do not optimize the community solely around raw activity.
+
+Healthy educational engagement is more important than maximizing clicks.
+
+---
+
+# 279. Gamification Analytics
+
+Gamification metrics may include:
+
+- XP earned
+- XP source
+- badge awards
+- streak length
+- challenge participation
+- challenge completion
+- leaderboard views
+- creator rewards
+
+Potential questions:
+
+- Does gamification increase return visits?
+- Which rewards produce meaningful engagement?
+- Does gamification correlate with learning activity?
+
+Correlation should not automatically be interpreted as causation.
+
+---
+
+# 280. Retention Analytics
+
+Retention can be measured through return activity.
+
+Potential metrics:
+
+- next-day return
+- 7-day return
+- 14-day return
+- 30-day return
+
+The exact retention definition should be documented.
+
+For example:
+
+A user is retained on Day 7 if they perform a qualifying event during the seventh-day window after initial activation.
+
+Do not mix multiple retention definitions without labeling them.
+
+---
+
+# 281. Activation
+
+Activation represents meaningful initial product use.
+
+A possible activation definition:
+
+A new student is activated after completing a meaningful combination of actions such as:
+
+- viewing the dashboard
+- opening a learning resource
+- completing a quiz
+- creating or completing a task
+
+The final definition should be based on observed product behavior.
+
+Do not arbitrarily define activation as merely “registered.”
+
+---
+
+# 282. Daily and Weekly Activity
+
+Potential aggregate metrics:
+
+- DAU
+- WAU
+- MAU where the dataset is large enough
+- sessions per user
+- quizzes per user
+- tasks completed per user
+- resources viewed per user
+
+For a 12–15 student pilot, raw counts and longitudinal patterns may be more informative than sophisticated growth metrics.
+
+---
+
+# 283. Time-of-Day Analysis
+
+The system may analyze:
+
+- hour of day
+- day of week
+- activity before school
+- activity after school
+- evening activity
+- weekend activity
+
+Timestamp normalization must be performed carefully.
+
+The analysis should use a clearly defined timezone.
+
+---
+
+# 284. Exam-Period Behavior
+
+Exam dates enable longitudinal analysis.
+
+For each student and exam, potentially calculate:
+
+- activity 7 days before exam
+- activity 3 days before exam
+- activity 24 hours before exam
+- activity on exam day where appropriate
+
+Potential features:
+
+- quiz attempts
+- resource views
+- assignments completed
+- focus minutes
+- tasks completed
+- logins
+
+This allows analysis of behavioral changes around academic deadlines.
+
+---
+
+# 285. Behavioral Feature Engineering
+
+Potential user-level features include:
+
+- login_frequency
+- quiz_frequency
+- average_quiz_score
+- quiz_score_variance
+- assignment_completion_rate
+- resource_view_frequency
+- focus_completion_rate
+- average_focus_duration
+- task_completion_rate
+- average_task_delay
+- exam_proximity_activity
+- community_participation
+- creator_activity
+- streak_length
+
+Feature definitions must be documented.
+
+---
+
+# 286. Feature Windows
+
+Features should specify their observation window.
+
+Examples:
+
+- last_7_days_quiz_attempts
+- last_30_days_focus_minutes
+- lifetime_assignment_completion_rate
+- pre_exam_3_day_activity
+
+Never mix features with different temporal definitions without documenting them.
+
+---
+
+# 287. Target Variables
+
+Before training a model, define the target.
+
+Potential targets:
+
+- next quiz score
+- quiz completion probability
+- assignment completion probability
+- return probability
+- task completion
+- improvement between attempts
+
+The target should be measurable and temporally valid.
+
+---
+
+# 288. Prediction Leakage
+
+The Data Science pipeline must explicitly guard against leakage.
+
+Example:
+
+If predicting whether a student will complete a quiz tomorrow, do not use information recorded after the prediction point.
+
+Similarly:
+
+If predicting final performance before an exam, do not include post-exam activity.
+
+Temporal ordering must be preserved.
+
+---
+
+# 289. Train/Test Splitting
+
+Because educational activity is temporal, random row-level splitting may create leakage.
+
+Where appropriate, evaluate:
+
+- temporal split
+- user-level split
+- hybrid split
+
+The chosen strategy must reflect the actual prediction task.
+
+---
+
+# 290. Small-Sample Warning
+
+The initial class may contain approximately 12–15 students.
+
+This is useful for:
+
+- exploratory analysis
+- longitudinal observation
+- product feedback
+- descriptive statistics
+- small pilot experiments
+
+It is not sufficient for making strong generalizable claims about students in general.
+
+Machine-learning results from such a small population should be treated as exploratory.
+
+Avoid presenting high accuracy from a tiny dataset as proof of a reliable educational prediction system.
+
+---
+
+# 291. Repeated Measurements
+
+The same student may generate many records over time.
+
+Therefore, rows are not necessarily independent observations.
+
+Statistical analysis should account for repeated measurements when appropriate.
+
+Possible methods may later include:
+
+- grouped analysis
+- repeated-measures methods
+- mixed-effects models
+- longitudinal analysis
+
+The method should depend on the actual research question and dataset size.
+
+---
+
+# 292. Descriptive Statistics First
+
+Every analysis should begin with descriptive statistics.
+
+Examples:
+
+- count
+- mean
+- median
+- standard deviation
+- minimum
+- maximum
+- quartiles
+- distribution
+- missingness
+
+Then visualize the data.
+
+Only after understanding the dataset should more advanced modeling begin.
+
+---
+
+# 293. Data Quality Pipeline
+
+Before analysis:
+
+Raw Data
+→ Validation
+→ Deduplication
+→ Missing-value analysis
+→ Type normalization
+→ Timestamp normalization
+→ Outlier inspection
+→ Feature engineering
+→ Analytical Dataset
+
+The raw data should remain preserved.
+
+Cleaning should produce a derived analytical dataset rather than destroying the source.
+
+---
+
+# 294. Missing Data
+
+Missing values should be analyzed rather than blindly filled.
+
+Possible reasons:
+
+- event not applicable
+- user did not perform action
+- technical failure
+- migration issue
+- incomplete profile
+- optional field
+
+The treatment depends on the cause.
+
+Do not automatically replace all missing values with zero.
+
+---
+
+# 295. Outlier Analysis
+
+Potential outliers include:
+
+- unusually long sessions
+- extremely short quiz durations
+- impossible negative durations
+- duplicate events
+- suspicious repeated submissions
+
+Some outliers may be legitimate.
+
+The pipeline should distinguish:
+
+technical anomaly
+from
+genuine unusual behavior.
+
+---
+
+# 296. Data Quality Checks
+
+The analytics pipeline should validate:
+
+- timestamps
+- foreign-key references
+- duplicate events
+- impossible durations
+- impossible scores
+- invalid status combinations
+- missing required fields
+
+Example:
+
+A quiz percentage should not exceed 100%.
+
+A focus duration should not be negative.
+
+A submitted attempt should not have a null submission time unless explicitly modeled.
+
+---
+
+# 297. Statistical Analysis
+
+Potential statistical methods include:
+
+- Pearson correlation
+- Spearman correlation
+- t-test where assumptions are appropriate
+- Mann-Whitney U
+- paired tests
+- chi-square
+- ANOVA where appropriate
+- regression
+- confidence intervals
+
+The method should be chosen based on:
+
+- variable types
+- distribution
+- sample size
+- research question
+- independence assumptions
+
+Do not select statistical tests merely because they are available.
+
+---
+
+# 298. Effect Size
+
+Where statistical comparisons are performed, consider reporting effect size rather than relying only on p-values.
+
+Possible measures include:
+
+- Cohen's d
+- rank-biserial correlation
+- odds ratio
+- correlation coefficient
+- standardized regression coefficients
+
+Again, the appropriate metric depends on the analysis.
+
+---
+
+# 299. Multiple Comparisons
+
+If many hypotheses are tested, the analysis should recognize the multiple-comparison problem.
+
+Avoid producing dozens of p-values and selecting only the significant ones.
+
+Exploratory analyses should clearly distinguish:
+
+- planned hypothesis
+- exploratory finding
+- post-hoc observation
+
+---
+
+# 300. Correlation vs Causation
+
+The platform is primarily observational.
+
+If:
+
+quiz attempts
+correlate with
+higher scores
+
+this does not prove:
+
+quiz attempts caused higher scores.
+
+Possible confounders include:
+
+- prior ability
+- motivation
+- available time
+- exam proximity
+- topic difficulty
+
+The project should use cautious language when interpreting observational data.
+
+---
+
+# 301. Experimental Features
+
+The platform may later support controlled experiments.
+
+Examples:
+
+- different quiz feedback styles
+- different reminder timing
+- different focus presets
+- different dashboard arrangements
+
+If experiments are introduced, the experiment design must be defined before collecting results.
+
+Potential requirements:
+
+- experiment identifier
+- treatment/control assignment
+- exposure event
+- outcome metric
+
+Do not run experiments involving students without appropriate consideration of consent, privacy, fairness, and the actual deployment context.
+
+---
+
+# 302. Recommendation System
+
+A future recommendation system may suggest:
+
+- quizzes
+- resources
+- tasks
+- study actions
+
+Possible inputs:
+
+- recent activity
+- topic performance
+- quiz history
+- exam proximity
+- unfinished assignments
+
+However, recommendation should initially be rule-based.
+
+Example:
+
+Exam in 3 days
++
+low quiz performance on topic
+→ recommend relevant resource + quiz
+
+Machine-learning recommendations should only be introduced after enough data exists.
+
+---
+
+# 303. Personalized Learning
+
+Personalization should be conservative.
+
+The system should not make strong claims such as:
+
+“You are a weak student.”
+
+Instead, use actionable statements:
+
+“You have recently missed several questions in this topic. Reviewing this resource may help.”
+
+The platform should focus on learning behavior and support rather than labeling students.
+
+---
+
+# 304. Risk Prediction
+
+A future model may estimate:
+
+- likelihood of assignment non-completion
+- likelihood of quiz abandonment
+- likelihood of inactivity
+
+These models should be treated carefully.
+
+Predictions should not become punitive labels.
+
+Do not automatically:
+
+- lower a student's status
+- publicly rank risk
+- restrict access
+- make high-impact decisions
+
+based solely on a predictive model.
+
+---
+
+# 305. Explainability
+
+If ML models are eventually used for student-facing recommendations, their outputs should be understandable.
+
+For example:
+
+“Your recent quiz results suggest reviewing Topic A.”
+
+is preferable to:
+
+“Model risk score = 0.82.”
+
+The internal model may be complex, but the student-facing explanation should remain human-readable.
+
+---
+
+# 306. Data Science Notebook Structure
+
+The project may maintain a separate analytics/data-science workspace.
+
+Suggested structure:
+
+analytics/
+├── raw/
+├── processed/
+├── notebooks/
+├── reports/
+├── models/
+├── figures/
+└── README
+
+Do not commit sensitive raw production datasets to a public repository.
+
+---
+
+# 307. Dataset Versioning
+
+Analytical datasets should have version identifiers.
+
+Example conceptual naming:
+
+learning_analytics_v1
+
+learning_analytics_v2
+
+A dataset version should document:
+
+- source date
+- included users
+- included events
+- feature definitions
+- cleaning rules
+- exclusions
+
+This makes analyses reproducible.
+
+---
+
+# 308. Reproducibility
+
+A Data Science analysis should be reproducible.
+
+The analysis should preserve:
+
+- dataset version
+- code
+- feature definitions
+- preprocessing
+- model parameters
+- evaluation metrics
+- random seeds where relevant
+- environment/dependency information
+
+A final number should be traceable back to its dataset and methodology.
+
+---
+
+# 309. Model Evaluation
+
+If machine learning is used, evaluation should include more than one metric where appropriate.
+
+For classification:
+
+- accuracy
+- precision
+- recall
+- F1
+- ROC-AUC where appropriate
+- confusion matrix
+
+For regression:
+
+- MAE
+- MSE
+- RMSE
+- R²
+
+The metric must match the problem.
+
+---
+
+# 310. Baselines
+
+Every predictive model should have a baseline.
+
+Examples:
+
+Classification baseline:
+- majority class
+
+Regression baseline:
+- mean predictor
+
+A complex model should demonstrate improvement over a simple baseline.
+
+---
+
+# 311. Model Comparison
+
+If multiple models are trained, compare them consistently.
+
+Potential models:
+
+- logistic regression
+- linear regression
+- decision tree
+- random forest
+- gradient boosting
+- XGBoost/LightGBM/CatBoost where justified
+- neural networks where justified
+
+The project should not train many models merely to produce a large number.
+
+Model selection should be based on:
+
+- performance
+- generalization
+- interpretability
+- computational cost
+- data size
+
+---
+
+# 312. Deep Learning Rule
+
+Deep learning should only be introduced when the dataset and problem justify it.
+
+A 12–15 student pilot is generally not a strong foundation for complex deep-learning claims.
+
+The project may still use deep learning as an educational experiment, but it must clearly distinguish:
+
+educational experimentation
+from
+production-quality predictive modeling.
+
+---
+
+# 313. Data Visualization
+
+Important analytical visualizations may include:
+
+- activity over time
+- quiz score distributions
+- question accuracy
+- assignment completion
+- focus duration
+- exam-period activity
+- retention
+- feature relationships
+- model performance
+
+Visualizations should prioritize interpretation over decoration.
+
+---
+
+# 314. Admin Analytics Dashboard
+
+The admin analytics dashboard may expose:
+
+## Overview
+
+- active users
+- recent activity
+- quiz attempts
+- assignment completion
+- resource views
+
+## Learning
+
+- average quiz performance
+- difficult topics
+- assignment completion
+- exam-period activity
+
+## Engagement
+
+- retention
+- sessions
+- focus activity
+- community activity
+
+## Content
+
+- popular quizzes
+- popular resources
+- creator activity
+
+## Data
+
+- event counts
+- dataset status
+- export controls
+
+---
+
+# 315. Student Analytics Dashboard
+
+The student-facing progress area should be simpler.
+
+Potential information:
+
+- completed assignments
+- quiz performance
+- learning activity
+- focus sessions
+- goals
+- streaks
+- achievements
+
+Avoid exposing overly technical statistical information to normal students.
+
+---
+
+# 316. Student Progress Language
+
+The product should frame analytics constructively.
+
+Prefer:
+
+“Your quiz accuracy in networking has improved.”
+
+over:
+
+“You are performing poorly in networking.”
+
+Prefer:
+
+“You have completed 4 of 5 tasks.”
+
+over:
+
+“You failed to complete 1 task.”
+
+Analytics should support action.
+
+---
+
+# 317. Privacy in Leaderboards
+
+Leaderboards should use only information appropriate for public/community visibility.
+
+Potentially public:
+
+- display name
+- avatar
+- XP
+- badges
+- creator score
+
+Potentially private:
+
+- detailed quiz history
+- private notes
+- focus history
+- task details
+- exact learning weaknesses
+
+The final public profile schema should be explicitly defined.
+
+---
+
+# 318. Admin Access to Student Data
+
+Administrator access should be limited to data required for platform operation and legitimate analytics.
+
+Not every admin screen should expose every user field.
+
+For example:
+
+The user-management screen may not need detailed focus-session history.
+
+Data minimization should apply internally as well as externally.
+
+---
+
+# 319. Export Authorization
+
+Dataset exports should be admin-only.
+
+The export process should:
+
+- verify administrator role
+- define dataset
+- apply privacy transformations
+- generate export
+- record export event
+- avoid exposing unrelated security data
+
+Export activity itself should be auditable.
+
+---
+
+# 320. Analytics Retention
+
+Raw events may eventually become large.
+
+For the initial pilot, retaining them is reasonable for longitudinal analysis.
+
+At larger scale, the system may introduce:
+
+- event retention policies
+- aggregation
+- archival
+- warehouse migration
+
+The retention policy should be explicit.
+
+---
+
+# 321. Research Interpretation
+
+The project may produce interesting findings.
+
+However, findings should be classified as:
+
+- descriptive
+- exploratory
+- correlational
+- predictive
+- experimental
+
+Do not present an observational pilot finding as a universal educational law.
+
+---
+
+# 322. Pilot Dataset Philosophy
+
+The first 1–2 months should be treated as a pilot data-collection period.
+
+The goal is to learn:
+
+- what students actually do
+- which features are used
+- what data is reliable
+- what behaviors repeat
+- which questions are worth modeling
+
+Do not decide the final ML problem before seeing the actual dataset.
+
+---
+
+# 323. Suggested First Research Questions
+
+After sufficient data has accumulated, begin with questions such as:
+
+1. Does activity increase as an exam approaches?
+2. Do repeated quiz attempts correlate with score improvement?
+3. Which resource types are associated with higher quiz performance?
+4. Which times of day generate the most meaningful learning activity?
+5. Does focus-session completion correlate with task completion?
+6. What behaviors are associated with returning to the platform?
+7. Which topics generate the highest question-level error rates?
+8. Do students who create quizzes also show higher learning engagement?
+9. Which gamification features correlate with sustained usage?
+10. Can early activity predict near-term engagement?
+
+These are starting hypotheses, not predetermined conclusions.
+
+---
+
+# 324. Data Science Development Loop
+
+The recommended workflow is:
+
+Question
+→ Data Definition
+→ Data Extraction
+→ Data Cleaning
+→ EDA
+→ Statistical Analysis
+→ Feature Engineering
+→ Baseline
+→ Model Training
+→ Evaluation
+→ Interpretation
+→ Product Decision
+
+Do not skip directly from raw data to model training.
+
+---
+
+# 325. Product Feedback Loop
+
+Analytics should eventually feed back into the product.
+
+Example:
+
+Data shows:
+Students frequently open a resource but rarely complete the associated quiz.
+
+Possible investigation:
+
+- Is the quiz too difficult?
+- Is the resource unclear?
+- Is the connection between resource and quiz weak?
+- Is the quiz placement poor?
+
+Then:
+
+Hypothesis
+→ Product change
+→ Observe
+→ Measure
+→ Iterate
+
+This is the core product-learning loop.
+
+---
+
+# 326. Analytics Event Taxonomy — V1
+
+The initial event taxonomy should remain intentionally small.
+
+## Authentication
+
+- signup_completed
+- login_completed
+- logout_completed
+
+## Learning
+
+- assignment_viewed
+- assignment_started
+- assignment_completed
+- exam_viewed
+- resource_viewed
+
+## Quiz
+
+- quiz_viewed
+- quiz_started
+- question_answered
+- quiz_submitted
+- quiz_abandoned
+- quiz_reviewed
+
+## Workspace
+
+- task_created
+- task_completed
+- note_created
+- goal_created
+- focus_started
+- focus_completed
+
+## Community
+
+- community_quiz_created
+- community_quiz_published
+- community_quiz_attempted
+- challenge_started
+- challenge_completed
+
+## Gamification
+
+- badge_awarded
+- xp_awarded
+- streak_updated
+
+## Feedback
+
+- feedback_submitted
+- content_reported
+
+This taxonomy may expand only when a real product requirement appears.
+
+---
+
+# 327. Event Naming Stability
+
+Once an event becomes part of the analytics pipeline, its meaning should remain stable.
+
+If the semantic meaning changes substantially:
+
+- create a new event
+or
+- version the event definition
+
+Do not silently redefine an existing event.
+
+Otherwise historical data becomes difficult to interpret.
+
+---
+
+# 328. Analytics Documentation
+
+Each important event should eventually have documentation containing:
+
+- event name
+- purpose
+- trigger
+- required fields
+- optional fields
+- entity relationship
+- expected frequency
+- privacy classification
+
+Example:
+
+event_name:
+quiz_submitted
+
+purpose:
+Records final submission of a quiz attempt.
+
+trigger:
+Server confirms successful quiz submission.
+
+required:
+user_id
+attempt_id
+quiz_id
+timestamp
+
+The exact documentation format may be chosen by the implementation team.
+
+---
+
+# 329. Analytics Testing
+
+Analytics events should be tested.
+
+For important flows, verify:
+
+- event fires exactly when intended
+- event does not fire multiple times accidentally
+- required identifiers are correct
+- timestamps are valid
+- unauthorized actions do not create misleading events
+- server-side events are authoritative where required
+
+Analytics bugs can corrupt an entire research dataset.
+
+---
+
+# 330. Analytics Completion Criteria
+
+The analytics architecture is considered ready when:
+
+- meaningful events are defined
+- event storage is implemented
+- product and learning analytics are separated conceptually
+- pseudonymous identifiers are available
+- session and focus time are distinct
+- quiz attempts are historically preserved
+- exam dates can be connected to activity
+- export datasets are defined
+- privacy boundaries are defined
+- data-quality checks exist
+- the initial research questions are documented
+- the Data Science workflow is reproducible
+
+---
+
+# END OF PART 5
+
+# MASTER PRODUCT SPECIFICATION
+
+## AryaHub Learning
+
+### PART 6 — IMPLEMENTATION ROADMAP, ENGINEERING WORKFLOW & DELIVERY SPECIFICATION
+
+---
+
+# 331. Purpose of This Part
+
+This part converts the previous product, information architecture, database, technical architecture, and analytics specifications into an executable development strategy.
+
+The implementation must proceed incrementally.
+
+The goal is not to generate the entire platform in one operation.
+
+The goal is to create a stable product through controlled iterations.
+
+The preferred loop is:
+
+Plan
+→ Implement
+→ Run
+→ Test
+→ Review
+→ Refactor
+→ Continue
+
+Every major milestone must produce a working state.
+
+---
+
+# 332. Implementation Philosophy
+
+AryaHub Learning should be built as a real product.
+
+The implementation must prioritize:
+
+- correctness
+- maintainability
+- security
+- usability
+- responsiveness
+- accessibility
+- data integrity
+- observability
+- incremental delivery
+
+Do not prioritize feature count over product quality.
+
+A smaller system that works reliably is preferable to a large system containing unstable or disconnected features.
+
+---
+
+# 333. AI Coding Agent Workflow
+
+An AI coding agent such as Claude may be used as the primary implementation assistant.
+
+However, the coding agent should work in bounded tasks.
+
+The recommended workflow is:
+
+1. provide the relevant specification
+2. ask the agent to inspect the existing project
+3. ask for a short implementation plan
+4. approve the plan
+5. implement one bounded feature
+6. run the application
+7. run tests
+8. inspect the result
+9. review the code
+10. fix issues
+11. commit/checkpoint the stable state
+12. continue
+
+Do not ask the coding agent to implement Parts 1–6 simultaneously.
+
+---
+
+# 334. Existing Project Inspection
+
+Before making major changes, the implementation agent must inspect:
+
+- current repository structure
+- existing package configuration
+- framework
+- dependencies
+- entry points
+- existing pages
+- existing components
+- existing styles
+- existing assets
+- existing database configuration
+- existing authentication
+- existing quiz implementation
+- environment configuration
+
+The agent must not assume that the project is empty.
+
+---
+
+# 335. Preserve Working Functionality
+
+If the repository already contains working functionality, the implementation agent should preserve it unless there is a documented reason to replace it.
+
+Before replacing a component:
+
+1. understand its purpose
+2. identify dependencies
+3. determine whether it can be reused
+4. determine whether it can be migrated
+5. replace only when necessary
+
+Do not perform large destructive rewrites merely for stylistic reasons.
+
+---
+
+# 336. Incremental Architecture
+
+The project should be built in layers.
+
+Recommended sequence:
+
+Foundation
+→ Authentication
+→ Application Shell
+→ Learning
+→ Quiz Engine
+→ Workspace
+→ Community
+→ Gamification
+→ Analytics
+→ AI
+
+A later feature must not destabilize earlier functionality.
+
+---
+
+# 337. Phase 0 — Specification Lock
+
+Before coding the full application:
+
+- finalize product scope
+- finalize primary user roles
+- finalize information architecture
+- finalize database model
+- finalize technical architecture
+- finalize analytics philosophy
+- define V1 boundaries
+
+The implementation agent should identify contradictions or ambiguities in the specification before coding.
+
+It must not silently make major product decisions without documenting them.
+
+---
+
+# 338. Phase 1 — Repository and Foundation
+
+Implement:
+
+- project structure
+- environment configuration
+- base application entry
+- routing
+- design-token foundation
+- database connection
+- migration system
+- basic logging
+- error handling
+- development configuration
+
+Deliverable:
+
+A clean application that starts successfully and has a stable foundation.
+
+---
+
+# 339. Phase 1 Completion Criteria
+
+The foundation is complete when:
+
+- application runs locally
+- database connects
+- migrations run
+- environment configuration works
+- routing works
+- basic error handling exists
+- source structure is understandable
+- no unnecessary dependencies have been introduced
+
+---
+
+# 340. Phase 2 — Authentication
+
+Implement:
+
+- registration
+- login
+- logout
+- password handling
+- password reset where required
+- session management
+- device registration
+- basic account status
+- role handling
+
+Security must be implemented before large amounts of user data are added.
+
+---
+
+# 341. Authentication Completion Criteria
+
+Authentication is complete when:
+
+- users can register
+- users can log in
+- users can log out
+- sessions are persisted correctly
+- invalid credentials are handled safely
+- protected routes require authentication
+- admin routes require authorization
+- passwords are never exposed
+- sessions can be invalidated
+- device/session records behave predictably
+
+---
+
+# 342. Phase 3 — Application Shell
+
+Implement:
+
+- global layout
+- navigation
+- responsive shell
+- user menu
+- page containers
+- loading states
+- global error states
+- empty states
+- notification surface if required
+
+Do not finalize every page at this stage.
+
+The goal is a stable application shell.
+
+---
+
+# 343. Design Exploration Requirement
+
+Before implementing the complete interface, the design should go through:
+
+Exploration
+→ Visual Language
+→ Interaction Model
+→ Component System
+→ Responsive Strategy
+→ Prototype
+→ Review
+→ Implementation
+
+The implementation agent should not blindly invent every page independently.
+
+The product should feel like one coherent environment.
+
+---
+
+# 344. Design Independence
+
+The implementation must not intentionally imitate:
+
+- Notion
+- Linear
+- Discord
+- Duolingo
+- generic SaaS dashboards
+- generic AI dashboards
+- generic LMS interfaces
+- glassmorphism-heavy interfaces
+- arbitrary template aesthetics
+
+The final design must have its own visual and interaction identity.
+
+References may be used to understand usability patterns, but not to reproduce another product's identity.
+
+---
+
+# 345. Phase 4 — Dashboard
+
+Implement the first meaningful authenticated experience.
+
+The dashboard should prioritize:
+
+1. urgent academic items
+2. today's tasks
+3. current learning activity
+4. progress
+5. upcoming exams
+6. relevant quizzes
+7. secondary engagement information
+
+Do not turn the dashboard into a wall of statistics.
+
+---
+
+# 346. Dashboard Completion Criteria
+
+A student should be able to understand quickly:
+
+- what needs attention
+- what is due
+- what is upcoming
+- what they can study now
+- what they recently completed
+- what progress they have made
+
+The dashboard must remain useful on mobile.
+
+---
+
+# 347. Phase 5 — Academic Content
+
+Implement:
+
+- subjects
+- topics
+- assignments
+- exams
+- resources
+- relationships between them
+
+The initial content can be created by the administrator.
+
+Teachers do not need accounts for V1.
+
+---
+
+# 348. Academic Content Completion Criteria
+
+Students can:
+
+- view assignments
+- understand deadlines
+- view exams
+- open related resources
+- access relevant quizzes
+- track assignment completion
+
+Admins can:
+
+- create
+- edit
+- publish
+- archive
+
+the corresponding content.
+
+---
+
+# 349. Phase 6 — Quiz Engine
+
+The quiz engine is a critical milestone.
+
+Implement:
+
+- reusable quiz renderer
+- quiz data schema
+- question rendering
+- answer state
+- progress
+- navigation
+- submission
+- server-side scoring
+- result
+- review
+- attempt history
+
+The engine must support multiple quizzes through the same implementation.
+
+---
+
+# 350. Quiz Engine Completion Criteria
+
+The quiz system must support:
+
+- starting a quiz
+- answering questions
+- navigating questions
+- preserving temporary answer state
+- submitting
+- calculating a trusted result
+- showing score
+- showing review
+- storing attempt history
+- handling abandonment
+- handling invalid submissions
+
+---
+
+# 351. Quiz JSON Schema
+
+The quiz JSON schema should be explicitly documented.
+
+It should define:
+
+- metadata
+- title
+- description
+- subject
+- topic
+- difficulty
+- estimated duration
+- questions
+- question types
+- options
+- answer configuration
+- explanations
+- scoring configuration where required
+
+The schema should be versioned.
+
+---
+
+# 352. Quiz Importer
+
+Implement a quiz importer after the basic quiz engine is stable.
+
+Workflow:
+
+Paste JSON
+→ Parse
+→ Validate
+→ Show validation errors
+→ Preview
+→ Edit
+→ Save Draft
+
+Publishing remains a separate action.
+
+---
+
+# 353. AI-Generated Quiz Workflow
+
+After the manual JSON importer works reliably:
+
+AI Generator
+→ JSON Output
+→ Schema Validation
+→ Preview
+→ Human Review
+→ Save
+→ Publish
+
+Do not build AI generation before the underlying quiz schema is stable.
+
+The AI layer should consume the existing schema.
+
+---
+
+# 354. Phase 7 — Workspace
+
+Implement:
+
+- personal tasks
+- notes
+- goals
+- focus
+- progress
+
+The workspace should feel integrated with learning content.
+
+---
+
+# 355. Workspace Integration
+
+Users should be able to transform academic information into personal actions.
+
+Examples:
+
+Exam
+→ Add preparation task
+
+Assignment
+→ Add to personal task list
+
+Quiz
+→ Start focus session
+
+Resource
+→ Add note
+
+Goal
+→ Track related activity
+
+This integration is more important than simply having isolated workspace pages.
+
+---
+
+# 356. Phase 8 — Focus System
+
+Implement:
+
+- focus timer
+- timer presets
+- custom timer
+- pause
+- resume
+- finish
+- cancel
+- optional task association
+- optional quiz association
+- optional assignment association
+- focus history
+
+Potential presets:
+
+- 25 minutes
+- 50 minutes
+- short break
+- long break
+- custom
+
+The exact presets may be adjusted after testing.
+
+---
+
+# 357. Focus System Completion Criteria
+
+The system must distinguish:
+
+- session duration
+- focus duration
+- completed focus session
+- cancelled session
+
+The UI should not claim that all time spent on the website is study time.
+
+---
+
+# 358. Phase 9 — Community Quizzes
+
+Implement:
+
+- create quiz
+- save draft
+- preview
+- edit
+- publish/share
+- community discovery
+- creator attribution
+- attempt
+- rating/feedback where enabled
+- reporting
+- moderation
+
+Community content must remain separate from official content.
+
+---
+
+# 359. Community Moderation
+
+The initial moderation model should be simple.
+
+Content states:
+
+- draft
+- pending_review
+- published
+- rejected
+- archived
+
+Reports should be reviewable by the administrator.
+
+Do not create a complex moderator hierarchy unless the product grows enough to require it.
+
+---
+
+# 360. Phase 10 — Gamification
+
+Implement:
+
+- XP
+- badges
+- streaks
+- challenges
+- leaderboard
+- creator rewards
+
+Gamification must reinforce meaningful learning behavior.
+
+Avoid rewarding meaningless activity spam.
+
+---
+
+# 361. XP Rules
+
+Potential XP sources:
+
+- completing a quiz
+- completing an assignment
+- completing a focus session
+- completing a challenge
+- creating a useful community quiz
+- earning an achievement
+
+The exact values must be configurable.
+
+Do not hard-code XP values throughout the application.
+
+---
+
+# 362. Anti-Abuse Gamification
+
+The system should prevent obvious abuse.
+
+Examples:
+
+- repeated identical quiz submissions generating unlimited XP
+- creating empty quizzes for creator XP
+- rapidly creating low-quality content
+- manipulating challenge progress
+- exploiting duplicate requests
+
+Server-side validation and idempotency should protect important reward operations.
+
+---
+
+# 363. Leaderboard Philosophy
+
+Leaderboards should be optional and constructive.
+
+Avoid designing the system so that students feel permanently ranked as:
+
+“good” or “bad.”
+
+Potential approaches:
+
+- weekly ranking
+- challenge-specific ranking
+- creator ranking
+- XP ranking
+- achievement-based ranking
+
+The exact leaderboard model should be validated with real users.
+
+---
+
+# 364. Phase 11 — Analytics Instrumentation
+
+After the core product works, implement event tracking.
+
+Start with the defined V1 taxonomy.
+
+Do not attempt to track every interaction immediately.
+
+Verify each event.
+
+---
+
+# 365. Analytics Validation
+
+For every major workflow:
+
+Action
+→ Expected Event
+→ Stored Event
+→ Correct User
+→ Correct Entity
+→ Correct Timestamp
+
+Example:
+
+Student submits quiz
+→ quiz_submitted
+→ user_id correct
+→ attempt_id correct
+→ quiz_id correct
+→ timestamp valid
+
+---
+
+# 366. Phase 12 — Admin Dashboard
+
+Implement:
+
+- overview
+- user management
+- assignment management
+- exam management
+- resource management
+- quiz management
+- community moderation
+- feedback
+- analytics
+- export
+
+The admin interface should be designed around administrator tasks.
+
+Do not simply display raw database tables.
+
+---
+
+# 367. Admin Dashboard Completion Criteria
+
+An administrator should be able to:
+
+- manage core academic content
+- manage quizzes
+- moderate community content
+- inspect feedback
+- view useful analytics
+- export approved datasets
+- manage relevant user/account states
+
+All actions must respect authorization.
+
+---
+
+# 368. Phase 13 — Analytics and Export
+
+Implement:
+
+- event queries
+- daily activity
+- quiz summaries
+- assignment summaries
+- resource engagement
+- focus summaries
+- exam-period activity
+- export generation
+
+Exports should be controlled and privacy-aware.
+
+---
+
+# 369. Export Formats
+
+Potential formats:
+
+- CSV
+- JSON
+- XLSX where useful
+
+CSV should generally be sufficient for the initial Data Science workflow.
+
+The implementation should not create multiple export formats unless they provide real value.
+
+---
+
+# 370. Data Science Workflow
+
+Once enough data exists:
+
+1. export dataset
+2. validate schema
+3. inspect missingness
+4. inspect duplicates
+5. normalize timestamps
+6. create analytical tables
+7. perform EDA
+8. calculate descriptive statistics
+9. visualize patterns
+10. formulate hypotheses
+11. perform statistical analysis
+12. engineer features
+13. establish baseline
+14. train models where justified
+15. evaluate
+16. interpret
+17. document
+18. feed insights back into product decisions
+
+---
+
+# 371. Initial Data Collection Period
+
+The first approximately 1–2 months should primarily be used to collect reliable behavioral data.
+
+Do not rush into complex ML during the first days of deployment.
+
+The first objective is:
+
+Reliable Product
++
+Reliable Data
+
+not:
+
+Maximum Model Complexity
+
+---
+
+# 372. Phase 14 — AI Features
+
+AI features should be added after:
+
+- authentication is stable
+- quiz engine is stable
+- quiz schema is stable
+- data validation exists
+- core learning loop works
+
+Potential AI features:
+
+- quiz generation
+- quiz improvement
+- question explanation assistance
+- resource summarization
+- study-plan suggestions
+- personalized recommendations
+
+The exact AI roadmap depends on user feedback.
+
+---
+
+# 373. AI Feature Safety
+
+AI-generated educational content must be reviewable.
+
+The system should not assume that AI output is automatically correct.
+
+Potential failure modes:
+
+- factual errors
+- incorrect answer keys
+- ambiguous questions
+- duplicate questions
+- poor difficulty calibration
+- unsupported question types
+
+Human review remains important.
+
+---
+
+# 374. Feature Priority Model
+
+Features should be prioritized using:
+
+User Value
+×
+Product Learning Value
+×
+Implementation Feasibility
+
+A feature that sounds impressive but has little actual user value should not automatically receive priority.
+
+---
+
+# 375. V1 Must-Have Features
+
+V1 should prioritize:
+
+- authentication
+- dashboard
+- assignments
+- exams
+- resources
+- reusable quizzes
+- quiz attempts/results
+- personal tasks
+- focus timer
+- basic profile/settings
+- basic analytics
+- admin content management
+
+---
+
+# 376. V1.1 Candidates
+
+Potential V1.1 features:
+
+- community quizzes
+- quiz creation
+- XP
+- badges
+- streaks
+- leaderboard
+- challenges
+- notes
+- goals
+- creator system
+- richer analytics
+
+These features should be prioritized based on pilot feedback.
+
+---
+
+# 377. V2 Candidates
+
+Potential later features:
+
+- AI quiz generation
+- personalized recommendations
+- advanced learning analytics
+- advanced creator analytics
+- richer challenge systems
+- advanced notifications
+- experimental features
+- broader multi-class support
+- larger-scale analytics infrastructure
+
+---
+
+# 378. Features Explicitly Not Required Initially
+
+Do not implement without evidence:
+
+- complex messaging
+- real-time chat
+- video conferencing
+- complicated teacher portals
+- enterprise organization management
+- advanced social networking
+- full calendar replacement
+- complex payment infrastructure
+- sophisticated recommendation engines
+- large-scale microservice architecture
+
+These may be considered later if the product actually needs them.
+
+---
+
+# 379. Pilot Strategy
+
+The first pilot should target approximately one class.
+
+The pilot should provide:
+
+- real students
+- real learning tasks
+- real quizzes
+- real feedback
+- real usage data
+
+The objective is product validation.
+
+Do not attempt to maximize user count before validating the core experience.
+
+---
+
+# 380. Pilot Success Criteria
+
+The pilot should measure:
+
+## Product
+
+- students return voluntarily
+- students complete quizzes
+- students use assignments/resources
+- students use workspace features
+
+## Engagement
+
+- repeat sessions
+- meaningful feature usage
+- community participation where available
+
+## Learning
+
+- quiz performance
+- repeated attempts
+- assignment completion
+
+## Quality
+
+- bugs
+- confusion points
+- performance problems
+- accessibility problems
+
+---
+
+# 381. User Feedback Loop
+
+Feedback should be collected continuously.
+
+Possible methods:
+
+- in-app feedback
+- simple surveys
+- direct class feedback
+- issue reporting
+- feature requests
+
+The product owner should avoid interpreting one user's request as proof that a feature is universally needed.
+
+Look for repeated patterns.
+
+---
+
+# 382. Product Iteration Loop
+
+Recommended loop:
+
+Observe
+→ Identify Problem
+→ Form Hypothesis
+→ Design Change
+→ Implement
+→ Measure
+→ Compare
+→ Keep / Revert / Iterate
+
+This should become the normal product-development cycle.
+
+---
+
+# 383. Code Quality Rules
+
+The codebase should prioritize:
+
+- readable naming
+- small cohesive functions
+- reusable components
+- clear domain boundaries
+- predictable state management
+- explicit error handling
+- minimal duplication
+- comments only where they add meaningful context
+
+Avoid clever code that is difficult to maintain.
+
+---
+
+# 384. Dependency Policy
+
+Before adding a dependency, ask:
+
+- Is it actually required?
+- Is there already an existing solution?
+- Is it maintained?
+- Does it introduce significant bundle size?
+- Does it create security concerns?
+- Does it lock the project into a provider?
+- Is the functionality simple enough to implement internally?
+
+Do not install libraries merely because they are popular.
+
+---
+
+# 385. Commit / Checkpoint Strategy
+
+Development should create stable checkpoints.
+
+A checkpoint should represent a state where:
+
+- application builds
+- critical flows work
+- tests pass where available
+- no obvious regressions exist
+
+Examples:
+
+foundation-complete
+auth-complete
+quiz-engine-complete
+workspace-complete
+analytics-complete
+
+The exact version-control convention is implementation-specific.
+
+---
+
+# 386. Code Review Checklist
+
+Before accepting a major implementation:
+
+## Product
+
+- Does the feature solve the intended problem?
+- Is the workflow understandable?
+- Does it fit the product model?
+
+## Architecture
+
+- Is the feature placed in the correct layer?
+- Is duplication introduced?
+- Are boundaries clear?
+
+## Security
+
+- Is authorization server-side?
+- Can users access another user's data?
+- Can the client manipulate trusted values?
+
+## Data
+
+- Are writes consistent?
+- Are historical records preserved?
+- Are relationships correct?
+
+## UX
+
+- Does it work on mobile?
+- Are loading/error/empty states present?
+- Is the interaction understandable?
+
+## Accessibility
+
+- Keyboard support?
+- Focus states?
+- Labels?
+- Reduced motion?
+- Contrast?
+
+## Analytics
+
+- Are required events tracked?
+- Are events duplicated?
+- Is the event meaning clear?
+
+---
+
+# 387. Performance Review Checklist
+
+For important pages:
+
+- initial load
+- database query count
+- payload size
+- image optimization
+- unnecessary rerenders
+- pagination
+- caching
+- mobile performance
+
+Do not optimize prematurely.
+
+Measure real bottlenecks.
+
+---
+
+# 388. Security Review Checklist
+
+Before pilot:
+
+- authentication tested
+- authorization tested
+- admin routes protected
+- private data protected
+- file access protected
+- secrets excluded from client
+- input sanitized
+- rate limiting considered
+- quiz scoring server-authoritative
+- XP server-authoritative
+- exports restricted
+- logs reviewed for sensitive data
+
+---
+
+# 389. Data Integrity Review Checklist
+
+Verify:
+
+- foreign keys
+- unique constraints
+- transaction boundaries
+- quiz attempt history
+- version preservation
+- XP idempotency
+- challenge integrity
+- assignment completion integrity
+- event duplication handling
+
+---
+
+# 390. Accessibility Review Checklist
+
+Verify:
+
+- keyboard navigation
+- visible focus
+- semantic structure
+- form labels
+- error messaging
+- mobile touch targets
+- contrast
+- reduced motion
+- readable typography
+
+---
+
+# 391. Responsive Review Checklist
+
+Test:
+
+- small mobile
+- large mobile
+- tablet
+- laptop
+- desktop
+- wide desktop
+
+Test important workflows rather than only static pages.
+
+---
+
+# 392. Browser Compatibility
+
+The application should support current major browsers appropriate to the target audience.
+
+At minimum, validate the primary experience on:
+
+- Chromium-based browser
+- Firefox
+- Safari where relevant
+
+Do not support obsolete browsers unless the product specifically requires them.
+
+---
+
+# 393. Launch Checklist
+
+Before the first real users:
+
+## Product
+
+- core flows complete
+- content available
+- quiz engine tested
+- workspace functional
+
+## Security
+
+- authentication tested
+- authorization tested
+- secrets protected
+
+## Data
+
+- migrations stable
+- backups configured
+- analytics events verified
+- export tested
+
+## UX
+
+- mobile tested
+- desktop tested
+- empty states
+- loading states
+- error states
+
+## Operations
+
+- deployment tested
+- logs available
+- monitoring available
+- rollback/recovery understood
+
+---
+
+# 394. Soft Launch
+
+The first release should be a soft launch.
+
+Recommended sequence:
+
+Internal testing
+→ Small pilot
+→ Fix critical issues
+→ Expand within class
+→ Measure
+→ Iterate
+
+Do not immediately expose every feature.
+
+---
+
+# 395. First 7 Days After Launch
+
+Prioritize:
+
+- bug discovery
+- authentication reliability
+- quiz reliability
+- mobile issues
+- confusing workflows
+- database errors
+- analytics correctness
+
+Do not spend the first week building unrelated features.
+
+---
+
+# 396. First 30 Days
+
+Focus on:
+
+- retention
+- quiz usage
+- assignment usage
+- resource usage
+- workspace adoption
+- feedback
+- technical reliability
+
+Identify which features students actually use.
+
+---
+
+# 397. First 60 Days
+
+Potentially introduce:
+
+- community quizzes
+- gamification
+- richer analytics
+- improved focus system
+- creator features
+
+Only if the core product is stable.
+
+---
+
+# 398. First 90 Days
+
+Potentially evaluate:
+
+- AI features
+- broader rollout
+- additional classes
+- monetization
+- advanced analytics
+- recommendation systems
+
+These decisions should be based on actual product data.
+
+---
+
+# 399. Monetization Architecture
+
+Monetization is not required for the first technical version.
+
+If monetization is later introduced, the architecture should separate:
+
+Product Access
+from
+Payment Processing
+
+Do not build a custom payment system.
+
+Potential future models include:
+
+- student subscription
+- premium feature access
+- class/group plan
+- creator-related premium features
+
+The exact pricing model should be validated independently.
+
+---
+
+# 400. Monetization Rule
+
+The product should provide meaningful value before asking users to pay.
+
+The initial class pilot may be free.
+
+After product validation, monetization can be tested.
+
+Do not design the core architecture around hypothetical revenue before real product usage is established.
+
+---
+
+# 401. Scaling Strategy
+
+If the product grows from:
+
+15 students
+→ 50
+→ 100
+→ 500
+→ 1,000+
+
+the architecture should be evaluated at each stage.
+
+Do not assume that scaling requires a complete rewrite.
+
+Potential future improvements:
+
+- caching
+- database optimization
+- background jobs
+- event pipelines
+- CDN
+- object storage optimization
+- analytics warehouse
+
+Introduce them when actual load justifies them.
+
+---
+
+# 402. Multi-Class Expansion
+
+If the pilot succeeds, the platform may expand to multiple classes.
+
+The existing group/membership architecture should support this.
+
+Future model:
+
+Platform
+├── Groups
+│   ├── Class A
+│   ├── Class B
+│   └── Class C
+├── Shared Content
+└── Group-Specific Content
+
+Content visibility should determine whether content is:
+
+- personal
+- group-specific
+- platform-wide
+- community/public
+
+---
+
+# 403. Teacher Expansion
+
+Teachers are not required for V1.
+
+If teachers are later introduced, the system can add:
+
+- teacher role
+- class management
+- assignment creation
+- grading
+- resource management
+- analytics access
+
+Teacher access should be scoped.
+
+A teacher should not automatically gain unrestricted access to all platform data.
+
+---
+
+# 404. Product Expansion Beyond School
+
+The long-term platform may support students beyond the initial class.
+
+Potential expansion:
+
+Class
+→ School
+→ Multiple schools
+→ General student platform
+
+However, this should not influence V1 toward unnecessary enterprise complexity.
+
+---
+
+# 405. Portfolio Value
+
+The project should be technically presentable as a serious product.
+
+Potential portfolio components:
+
+- product architecture
+- database design
+- reusable quiz engine
+- real-user deployment
+- analytics pipeline
+- learning analytics
+- Data Science analysis
+- AI integration
+- responsive UX
+- security architecture
+
+The portfolio presentation should focus on actual engineering and measurable outcomes.
+
+---
+
+# 406. Data Science Portfolio Value
+
+If enough real data is collected, the project can later demonstrate:
+
+- real-world data collection
+- event modeling
+- data cleaning
+- EDA
+- statistical testing
+- feature engineering
+- predictive modeling
+- model evaluation
+- visualization
+- product experimentation
+
+This is significantly different from simply training models on public benchmark datasets.
+
+---
+
+# 407. Product Portfolio Narrative
+
+The project can eventually be described conceptually as:
+
+A student-built learning platform that evolved into a real-world learning analytics system.
+
+The important narrative is:
+
+Problem
+→ Product
+→ Real Users
+→ Data
+→ Analysis
+→ Improvement
+
+The final presentation should use real metrics and real outcomes rather than exaggerated claims.
+
+---
+
+# 408. Engineering Documentation
+
+The final repository should ideally contain:
+
+README
+Architecture Documentation
+Database Documentation
+Quiz JSON Schema
+Analytics Event Taxonomy
+Environment Documentation
+Deployment Documentation
+Testing Documentation
+Data Science Documentation
+
+The exact file structure may differ.
+
+---
+
+# 409. Recommended Documentation Structure
+
+A possible documentation organization:
+
+docs/
+├── product/
+├── architecture/
+├── database/
+├── quiz/
+├── analytics/
+├── deployment/
+├── testing/
+└── decisions/
+
+This is a recommendation, not a mandatory directory structure.
+
+---
+
+# 410. Final Product Quality Standard
+
+The product should feel:
+
+- coherent
+- intentional
+- reliable
+- responsive
+- educational
+- modern
+- technically credible
+- visually distinct
+- maintainable
+
+It should not feel like:
+
+- a school administration portal
+- a collection of disconnected templates
+- a generic SaaS dashboard
+- a demo containing many unfinished features
+
+---
+
+# 411. Final Development Principle
+
+The most important development principle is:
+
+Build less, but build it properly.
+
+A stable:
+
+Authentication
++
+Learning Content
++
+Quiz Engine
++
+Workspace
++
+Analytics
+
+system is more valuable than a huge collection of unfinished features.
+
+---
+
+# 412. Final Product Loop
+
+The core learning loop is:
+
+Content
+→ Quiz
+→ Attempt
+→ Result
+→ Progress
+
+The personal learning loop is:
+
+Task
+→ Focus
+→ Study
+→ Completion
+→ Progress
+
+The community loop is:
+
+Create Quiz
+→ Share
+→ Friend Attempts
+→ Feedback
+→ Creator Reward
+
+The analytics loop is:
+
+Usage
+→ Events
+→ Dataset
+→ Analysis
+→ Insight
+→ Product Improvement
+
+The complete product loop is:
+
+Learning
+→ Engagement
+→ Data
+→ Insight
+→ Improvement
+→ Better Learning
+
+---
+
+# 413. Final Architecture Summary
+
+The intended architecture is:
+
+AryaHub Learning
+│
+├── Presentation
+│   ├── Learning
+│   ├── Workspace
+│   ├── Community
+│   ├── Profile
+│   └── Administration
+│
+├── Application Logic
+│   ├── Authentication
+│   ├── Authorization
+│   ├── Learning
+│   ├── Quiz Engine
+│   ├── Workspace
+│   ├── Community
+│   ├── Gamification
+│   └── Analytics
+│
+├── Data Layer
+│   ├── Relational Product Data
+│   ├── Quiz Data
+│   ├── User Data
+│   └── Event Data
+│
+├── Infrastructure
+│   ├── Authentication
+│   ├── File Storage
+│   ├── AI Services
+│   ├── Logging
+│   └── Deployment
+│
+└── Data Science
+    ├── Export
+    ├── Cleaning
+    ├── EDA
+    ├── Statistics
+    ├── Feature Engineering
+    ├── ML
+    ├── Evaluation
+    └── Product Insight
+
+---
+
+# 414. Master Implementation Rule
+
+When implementing any feature, the development agent must answer:
+
+1. What user problem does this solve?
+2. Which part of the product architecture owns it?
+3. Which database entities are involved?
+4. Which permissions apply?
+5. What is the authoritative source of truth?
+6. What events should be tracked?
+7. What happens on failure?
+8. How does it behave on mobile?
+9. How is it tested?
+10. How does it affect existing features?
+
+If these questions cannot be answered, the feature is not sufficiently specified for implementation.
+
+---
+
+# 415. Final Definition of Done
+
+A feature is not considered complete merely because its UI exists.
+
+A feature is complete when:
+
+- UI exists
+- responsive behavior works
+- loading state exists
+- empty state exists where applicable
+- error state exists
+- backend logic works
+- authorization works
+- database persistence works
+- validation works
+- analytics events work where required
+- tests cover critical behavior
+- accessibility has been considered
+- security has been considered
+- existing functionality remains stable
+
+---
+
+# 416. Master Project Completion Definition
+
+AryaHub Learning can be considered a successful first production version when:
+
+- students can authenticate
+- students can access learning content
+- assignments and exams are centralized
+- resources are accessible
+- quizzes work through a reusable engine
+- quiz attempts and results are persisted
+- students have a personal workspace
+- focus sessions work
+- community features can be introduced safely
+- gamification is trustworthy
+- analytics events are reliable
+- administrators can manage content
+- administrators can inspect meaningful analytics
+- datasets can be exported safely
+- the system is responsive
+- the system is secure
+- the architecture is documented
+- real students use the product
+- product decisions are informed by real feedback and data
+
+---
+
+# 417. Final Product Philosophy
+
+AryaHub Learning is not simply:
+
+a website
++
+a quiz system
++
+a task manager
++
+a leaderboard
++
+an AI generator.
+
+It is intended to be a coherent learning environment.
+
+The components should reinforce one another:
+
+Academic Content
+→ Personal Planning
+→ Learning Activity
+→ Quiz Practice
+→ Progress
+→ Community
+→ Motivation
+→ Analytics
+→ Product Improvement
+
+Every feature should strengthen this system.
+
+If a proposed feature does not meaningfully improve learning, engagement, personalization, community, administration, analytics, or product quality, it should be questioned before implementation.
+
+---
+
+# 418. Final Instruction to the Implementation Agent
+
+Use Parts 1–6 of this Master Product Specification as the product and architecture reference.
+
+Do not attempt to implement the entire specification in one operation.
+
+First inspect the existing repository.
+
+Then propose the implementation sequence.
+
+Then implement the smallest meaningful milestone.
+
+After each milestone:
+
+- run the application
+- run relevant tests
+- inspect the implementation
+- identify technical debt
+- fix critical issues
+- preserve stable functionality
+- proceed to the next milestone
+
+When a requirement is ambiguous:
+
+- identify the ambiguity
+- explain the technical/product consequence
+- propose the smallest reasonable decision
+- document the decision
+- continue only after the decision is clear
+
+Do not silently invent major product behavior.
+
+Do not introduce unnecessary dependencies.
+
+Do not replace working architecture without justification.
+
+Do not sacrifice security or data integrity for implementation speed.
+
+The objective is to build AryaHub Learning as a coherent, maintainable, real-world educational product that can begin with one small class and evolve based on actual usage.
+
+---
+
+# END OF PART 6
+
+# END OF MASTER PRODUCT SPECIFICATION

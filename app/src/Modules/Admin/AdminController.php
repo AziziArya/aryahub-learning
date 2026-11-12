@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+namespace AryaHub\Modules\Admin;
+
+use AryaHub\Core\Clock;
+use AryaHub\Database\Database;
+use AryaHub\Http\HttpException;
+use AryaHub\Http\Request;
+use AryaHub\Http\Response;
+use AryaHub\Http\Validator;
+use AryaHub\Modules\Audit\AuditLog;
+use AryaHub\Modules\Auth\AuthService;
+
+/** Routes are registered with auth=admin, so the Kernel enforces the role before any method here runs. */
+final class AdminController
+{
+    public function __construct(private readonly Database $db, private readonly AuthService $auth, private readonly AuditLog $audit) {}
+
+    private static function id(array $p): string
+    {
+        Validator::validate(['id' => $p['id'] ?? ''], ['id' => ['type' => 'string', 'uuid' => true, 'required' => true]]);
+        return $p['id'];
+    }
+
+    public function users(Request $req): Response
+    {
+        $q = Validator::query($req->query, [
+            'q' => ['type' => 'string', 'trim' => true, 'max' => 100],
+            'page' => ['type' => 'int', 'min' => 1], 'pageSize' => ['type' => 'int', 'min' => 1, 'max' => 100],
+        ]);
+        $page = $q['page'] ?? 1;
+        $size = $q['pageSize'] ?? 25;
+        $where = '';
+        $params = [];
+        if (($q['q'] ?? '') !== '') {
+            $like = '%' . preg_replace('/[|%_]/', '|$0', $q['q']) . '%';   // '|' is the LIKE escape character
+            $where = "WHERE (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|')";
+            $params = [$like, $like];
+        }
+        $total = (int) $this->db->value("SELECT COUNT(*) FROM users u $where", $params);
+        $rows = $this->db->all(
+            "SELECT u.id, u.email, u.display_name, u.role, u.account_status, u.created_at, u.last_login_at,
+                    (SELECT COUNT(*) FROM devices d WHERE d.user_id = u.id) AS device_count,
+                    (SELECT COUNT(*) FROM devices d WHERE d.user_id = u.id AND d.status = 'flagged') AS flagged_device_count
+               FROM users u $where ORDER BY u.created_at DESC, u.id DESC LIMIT ? OFFSET ?", [...$params, $size, ($page - 1) * $size]);
+        return Response::json(['total' => $total, 'page' => $page, 'pageSize' => $size, 'users' => array_map(static fn(array $r): array => [
+            'id' => $r['id'], 'email' => $r['email'], 'displayName' => $r['display_name'], 'role' => $r['role'], 'accountStatus' => $r['account_status'],
+            'createdAt' => Clock::iso($r['created_at']), 'lastLoginAt' => Clock::iso($r['last_login_at']),
+            'deviceCount' => $r['device_count'], 'flaggedDeviceCount' => $r['flagged_device_count'],
+        ], $rows)]);
+    }
+
+    /** @param array<string, string> $p */
+    public function patchUser(Request $req, array $p): Response
+    {
+        $actor = $req->principal ?? throw HttpException::unauthorized();
+        $id = self::id($p);
+        $patch = Validator::validate($req->json(), ['role' => ['type' => 'string', 'enum' => ['student', 'admin']], 'accountStatus' => ['type' => 'string', 'enum' => ['active', 'suspended', 'disabled']]]);
+        if ($patch === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
+        // Prevents the last admin from locking themselves (and everyone) out by accident.
+        if ($id === $actor->userId) {
+            throw new HttpException(403, 'CANNOT_MODIFY_SELF', 'Ask another administrator to change your own role or status.');
+        }
+        $before = $this->db->one('SELECT role, account_status FROM users WHERE id = ?', [$id]);
+        if ($before === null) { throw HttpException::notFound('User not found.'); }
+
+        $this->db->transaction(function () use ($patch, $before, $id, $actor): void {
+            $now = Clock::db();
+            if (isset($patch['role']) && $patch['role'] !== $before['role']) {
+                $this->db->exec('UPDATE users SET role = ?, updated_at = ? WHERE id = ?', [$patch['role'], $now, $id]);
+                $this->audit->audit($actor->userId, 'user.role_changed', 'user', $id, ['from' => $before['role'], 'to' => $patch['role']]);
+            }
+            if (isset($patch['accountStatus']) && $patch['accountStatus'] !== $before['account_status']) {
+                $this->db->exec('UPDATE users SET account_status = ?, updated_at = ? WHERE id = ?', [$patch['accountStatus'], $now, $id]);
+                if ($patch['accountStatus'] !== 'active') { $this->auth->revokeSessions($id); }
+                $this->audit->audit($actor->userId, 'user.status_changed', 'user', $id, ['from' => $before['account_status'], 'to' => $patch['accountStatus']]);
+            }
+        });
+        $u = $this->db->one('SELECT id, email, display_name, role, account_status FROM users WHERE id = ?', [$id]);
+        return Response::json(['user' => ['id' => $u['id'], 'email' => $u['email'], 'displayName' => $u['display_name'], 'role' => $u['role'], 'accountStatus' => $u['account_status']]]);
+    }
+
+    public function devices(Request $req): Response
+    {
+        $q = Validator::query($req->query, ['status' => ['type' => 'string', 'enum' => ['recognized', 'flagged', 'revoked']]]);
+        $status = $q['status'] ?? null;
+        $rows = $this->db->all(
+            'SELECT d.id, d.status, d.device_type, d.browser_family, d.operating_system, d.first_seen_at, d.last_seen_at, u.id AS user_id, u.email, u.display_name
+               FROM devices d JOIN users u ON u.id = d.user_id WHERE (? IS NULL OR d.status = ?) ORDER BY d.last_seen_at DESC LIMIT 200', [$status, $status]);
+        return Response::json(['devices' => array_map(static fn(array $r): array => [
+            'id' => $r['id'], 'status' => $r['status'], 'type' => $r['device_type'], 'browser' => $r['browser_family'], 'os' => $r['operating_system'],
+            'firstSeenAt' => Clock::iso($r['first_seen_at']), 'lastSeenAt' => Clock::iso($r['last_seen_at']),
+            'user' => ['id' => $r['user_id'], 'email' => $r['email'], 'displayName' => $r['display_name']],
+        ], $rows)]);
+    }
+
+    /** @param array<string, string> $p */
+    public function patchDevice(Request $req, array $p): Response
+    {
+        $actor = $req->principal ?? throw HttpException::unauthorized();
+        $id = self::id($p);
+        $in = Validator::validate($req->json(), ['status' => ['type' => 'string', 'required' => true, 'enum' => ['recognized', 'revoked']]]);
+        $dev = $this->db->one('SELECT user_id, status FROM devices WHERE id = ?', [$id]);
+        if ($dev === null) { throw HttpException::notFound('Device not found.'); }
+        $this->db->transaction(function () use ($in, $id, $dev, $actor): void {
+            $this->db->exec('UPDATE devices SET status = ? WHERE id = ?', [$in['status'], $id]);
+            if ($in['status'] === 'revoked') {
+                $this->db->exec('UPDATE sessions SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL', [Clock::db(), $id]);
+            }
+            $this->audit->security($dev['user_id'], $in['status'] === 'revoked' ? 'device_revoked' : 'device_restored', $id);
+            $this->audit->audit($actor->userId, 'device.' . $in['status'], 'device', $id, ['from' => $dev['status']]);
+        });
+        return Response::json(['device' => ['id' => $id, 'status' => $in['status']]]);
+    }
+}
