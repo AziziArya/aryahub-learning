@@ -104,11 +104,11 @@ final class CommunityService
             if ($q['pending_review_version'] !== null) { throw HttpException::conflict('ALREADY_PENDING', 'This quiz is already waiting for review.'); }
             $v = $this->db->one('SELECT id, version_number, published_at FROM quiz_versions WHERE quiz_id = ? ORDER BY version_number DESC LIMIT 1', [$quizId]);
             if ($v === null || $v['published_at'] !== null) { throw HttpException::conflict('NOTHING_TO_SUBMIT', 'There is no unpublished draft. Save your changes first.'); }
+            if ((int) $this->db->value("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND pending_review_version IS NOT NULL", [$u->userId]) >= $this->lim['max_pending']) { throw HttpException::conflict('TOO_MANY_PENDING', 'Wait for your other quizzes to be reviewed first.'); }
             $def = $this->quizzes->loadDefinition($v['id']);
             $issues = QuizSchema::validate($def);
             if ($issues !== []) { throw HttpException::validation(array_map(static fn(array $i): array => ['field' => $i['path'], 'message' => $i['message']], $issues)); }
             if (count($def['questions']) < $this->lim['min_questions']) { throw HttpException::validation([['field' => 'questions', 'message' => 'A community quiz needs at least ' . $this->lim['min_questions'] . ' questions.']]); }
-            if ((int) $this->db->value("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND pending_review_version IS NOT NULL", [$u->userId]) >= $this->lim['max_pending']) { throw HttpException::conflict('TOO_MANY_PENDING', 'Wait for your other quizzes to be reviewed first.'); }
             $this->db->exec('UPDATE quizzes SET pending_review_version = ?, review_note = NULL, status = ?, updated_at = ? WHERE id = ?', [(int) $v['version_number'], $q['current_version_id'] === null ? 'pending_review' : $q['status'], Clock::db(), $quizId]);
         });
         return $this->show($u->userId, $quizId);
@@ -201,7 +201,7 @@ final class CommunityService
             $this->audit->audit($admin->userId, 'quiz.approved', 'quiz', $quizId, ['version' => $version, 'creator' => $q['created_by']]);
             $this->events->record((string) $q['created_by'], 'community_quiz_published', null, 'quiz', $quizId, ['version' => $version], 'community_quiz_published:' . $quizId . ':' . $version);
             $this->gam->onQuizApproved((string) $q['created_by'], $quizId);
-            return ['quizId' => $quizId, 'versionNumber' => $version, 'status' => 'published'];
+            return ['status' => 'published', 'versionNumber' => $version, 'quizId' => $quizId];
         });
     }
 
