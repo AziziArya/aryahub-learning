@@ -1,0 +1,82 @@
+name: PHP Test Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }} / MariaDB ${{ matrix.mariadb }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            mariadb: '10.11'
+          - php: '8.4'
+            mariadb: '11.4'
+
+    services:
+      mariadb:
+        image: mariadb:${{ matrix.mariadb }}
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: aryahub_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, mysqli
+          coverage: none
+
+      - name: Install MariaDB client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client
+
+      - name: Verify runtime
+        run: |
+          php -v
+          php -m | grep -E '^(mbstring|mysqli)$'
+          mariadb --version
+
+      - name: Prepare isolated test databases
+        env:
+          MYSQL_PWD: root
+        run: |
+          mariadb --protocol=tcp -h 127.0.0.1 -P 3306 -u root <<'SQL'
+          CREATE DATABASE IF NOT EXISTS aryahub_dump_test;
+          CREATE USER IF NOT EXISTS 'arya_ci'@'%' IDENTIFIED BY 'arya_ci_test_password';
+          GRANT ALL PRIVILEGES ON aryahub_test.* TO 'arya_ci'@'%';
+          GRANT ALL PRIVILEGES ON aryahub_dump_test.* TO 'arya_ci'@'%';
+          FLUSH PRIVILEGES;
+          SQL
+
+      - name: Run PHP test suite
+        env:
+          TEST_DB_HOST: 127.0.0.1
+          TEST_DB_PORT: 3306
+          TEST_DB_NAME: aryahub_test
+          TEST_SCRATCH_DB: aryahub_dump_test
+          TEST_DB_USER: arya_ci
+          TEST_DB_PASS: arya_ci_test_password
+        run: php tests/run.php
