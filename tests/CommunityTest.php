@@ -40,7 +40,7 @@ final class CommunityTest extends ApiTestCase
         $officialRow = array_values(array_filter($officialList, static fn(array $q): bool => $q['id'] === $official))[0] ?? null;
         $this->assertTrue($officialRow !== null);
         $this->assertSame('official', $officialRow['type']);
-        $this->assertNull($officialRow['creator']);
+        $this->assertTrue(!array_key_exists('creator', $officialRow));
         $this->assertSame([[], 20], [$this->json($adm->get('/api/admin/moderation/queue'))['queue'], $this->xpOf('cr@example.test')], 'queue empties and the creator earns the approval reward');
         $this->assertSame(1, $this->count("SELECT COUNT(*) FROM analytics_events WHERE event_name = 'community_quiz_published'"));
         $this->assertSame(1, $this->count("SELECT COUNT(*) FROM analytics_events WHERE event_name = 'community_quiz_created'"));
