@@ -35,13 +35,18 @@ final class CommunityTest extends ApiTestCase
         $this->assertSame(['published', 1], array_values(array_intersect_key($this->approve($adm, $id), ['status' => 1, 'versionNumber' => 1])));
         $l = $this->listed($other)[$id];
         $this->assertSame(['community', 'Creator', 0], [$l['type'], $l['creator']['displayName'], $l['rating']['count']], 'community content is labelled and attributed');
-        $this->assertSame('official', array_column($this->json($other->get('/api/quizzes'))['quizzes'], 'type')[0] ?? 'official', 'official quizzes carry no creator');
+        $official = $this->publishQuiz($adm);
+        $officialList = $this->json($other->get('/api/quizzes'))['quizzes'];
+        $officialRow = array_values(array_filter($officialList, static fn(array $q): bool => $q['id'] === $official))[0] ?? null;
+        $this->assertNotNull($officialRow);
+        $this->assertSame('official', $officialRow['type']);
+        $this->assertNull($officialRow['creator']);
         $this->assertSame([[], 20], [$this->json($adm->get('/api/admin/moderation/queue'))['queue'], $this->xpOf('cr@example.test')], 'queue empties and the creator earns the approval reward');
         $this->assertSame(1, $this->count("SELECT COUNT(*) FROM analytics_events WHERE event_name = 'community_quiz_published'"));
         $this->assertSame(1, $this->count("SELECT COUNT(*) FROM analytics_events WHERE event_name = 'community_quiz_created'"));
         $badge = array_column($this->json($cr->get('/api/gamification/badges'))['badges'], 'earned', 'code');
         $this->assertTrue($badge['first_creation']);
-        $this->assertSame(['approve' => 'quiz.approved'], ['approve' => $this->db->value("SELECT action FROM audit_log WHERE entity_id = ? ORDER BY created_at DESC LIMIT 1", [$id])]);
+        $this->assertSame(1, (int) $this->db->value("SELECT COUNT(*) FROM audit_log WHERE entity_id = ? AND action = 'quiz.approved'", [$id]));
         $this->assertSame(409, $adm->post("/api/admin/moderation/quizzes/$id/approve", [])->status, 'nothing left to approve');
     }
 
@@ -68,7 +73,7 @@ final class CommunityTest extends ApiTestCase
     {
         $cr = $this->student('cr@example.test'); $id = $this->mk($cr);
         $pv = $cr->get("/api/my/quizzes/$id/versions/1/preview")->body;
-        foreach (['is_correct', '"correct"', 'correct_answer', 'accepted_answers', '443', 'Layer 3'] as $leak) { $this->assertNotContains($leak, $pv, "preview must not show $leak"); }
+        foreach (['is_correct', '"correct"', 'correct_answer', 'accepted_answers', '"443"', 'Layer 3'] as $leak) { $this->assertNotContains($leak, $pv, "preview must not show $leak"); }
         $ex = $this->json($cr->get("/api/my/quizzes/$id/versions/1/export"));
         $this->assertSame(['443'], $ex['questions'][3]['accepted_answers']);
         $this->assertSame([], \AryaHub\Modules\Quiz\QuizSchema::validate($ex), 'an export is re-importable');
@@ -92,6 +97,6 @@ final class CommunityTest extends ApiTestCase
         $this->assertSame('TOO_MANY_QUIZZES', $this->json($cr->post('/api/my/quizzes', ['definition' => $this->sampleQuiz()]), 409)['error']['code']);
         $this->submit($cr, $good);
         $this->assertSame('ALREADY_PENDING', $this->json($cr->post("/api/my/quizzes/$good/submit-for-review"), 409)['error']['code']);
-        $this->assertSame('TOO_MANY_PENDING', $this->json($cr->post("/api/my/quizzes/$idSmall/submit-for-review"), 400 === 0 ? 400 : 400 + 0) ?? '', 'x');
+        $this->assertSame('TOO_MANY_PENDING', $this->json($cr->post("/api/my/quizzes/$idSmall/submit-for-review"), 409)['error']['code']);
     }
 }

@@ -104,6 +104,7 @@ final class MigrationTest extends TestCase
         file_put_contents($file, (new Migrator($db, Env::migrationsDir()))->dump());
         $cmd = sprintf('%s -h%s -P%d -u%s %s < %s 2>&1', escapeshellarg($bin), escapeshellarg($cfg['host']), $cfg['port'], escapeshellarg($cfg['user']), escapeshellarg($cfg['name']), escapeshellarg($file));
         $out = shell_exec('MYSQL_PWD=' . escapeshellarg($cfg['pass']) . ' ' . $cmd);
+        $out = preg_replace('/WARNING: option --ssl-verify-server-cert is disabled, because of an insecure passwordless login\.\s*/', '', (string) $out);
         $this->assertSame('', trim((string) $out), 'import produced errors: ' . $out);
         $r = (new Migrator($db, Env::migrationsDir()))->run();
         $this->assertSame([], $r['applied'], 'runner must see every migration as already applied after a phpMyAdmin-style import');
