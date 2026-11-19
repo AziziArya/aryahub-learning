@@ -90,7 +90,7 @@ final class QuizEngineTest extends ApiTestCase
         }
         $q4 = $this->q($this->json($attempt, 201)['attempt'], 'Default');
         $this->assertSame([], $q4['options'], 'short-answer accepted answers are never sent');
-        $this->assertNotContains('443', json_encode($this->json($attempt, 201)['attempt']['questions']));
+        $this->assertNotContains('"443"', json_encode($this->json($attempt, 201)['attempt']['questions']));   // quoted: a bare 443 can occur inside a random hex UUID
     }
 
     public function testStartingTwiceResumesTheSameAttemptWithSavedAnswers(): void
@@ -202,7 +202,7 @@ final class QuizEngineTest extends ApiTestCase
         $this->assertSame('TIME_EXPIRED', $this->json($stu->put("/api/attempts/$id/answers/{$this->q($a, 'Default')['id']}", ['answer' => ['text' => '443']]), 409)['error']['code']);
         $res = $this->json($stu->get("/api/attempts/$id/result"))['result'];
         $this->assertSame([true, 60, 2, 0, 2], [$res['timedOut'], $res['durationSeconds'], $res['correct'], $res['incorrect'], $res['unanswered']], 'saved answers were scored; the late answer was not');
-        $this->assertSame(0, $this->count("SELECT COUNT(*) FROM quiz_answers WHERE attempt_id = ? AND answer_value LIKE '%443%'", [$id]));
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quiz_answers WHERE attempt_id = ? AND question_id = ?', [$id, $this->q($a, 'Default')['id']]), 'the late answer was not stored');
     }
 
     public function testSubmittingAfterTheDeadlineIgnoresLateAnswers(): void
