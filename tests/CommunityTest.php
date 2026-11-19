@@ -456,4 +456,71 @@ final class CommunityTest extends ApiTestCase
         $this->assertSame([2, 24], [$paid(), $this->xpOf('cr@example.test')], 'a different student pays once, even with wrong answers');
         $this->assertSame(7, $this->count("SELECT COUNT(*) FROM analytics_events WHERE event_name = 'community_quiz_attempted'"), 'every submitted attempt is recorded once');
     }
+
+    public function testAdminCannotDirectlyPublishACommunityQuiz(): void
+    {
+        $this->freezeAt('2026-05-01 10:00:00');
+
+        $adm = $this->admin();
+        $cr = $this->student('cr@example.test', 'Creator');
+
+        $id = $this->mk($cr);
+
+        $res = $adm->post("/api/admin/quizzes/$id/publish", [
+            'versionNumber' => 1,
+        ]);
+
+        $this->assertSame(409, $res->status);
+
+        $body = $this->json($res);
+        $this->assertSame('COMMUNITY_MODERATION_REQUIRED', $body['error']['code']);
+        $this->assertTrue(
+            str_contains(
+                strtolower((string) ($body['error']['message'] ?? '')),
+                'moderation'
+            ),
+            'The error should direct administrators to the moderation workflow.'
+        );
+
+        $q = $this->quizRow($cr, $id);
+        $this->assertSame('draft', $q['status']);
+        $this->assertSame(null, $q['pendingReviewVersion']);
+    }
+
+    public function testAdminArchivingACommunityQuizClearsPendingReview(): void
+    {
+        $this->freezeAt('2026-05-01 10:00:00');
+
+        $adm = $this->admin();
+        $cr = $this->student('cr@example.test', 'Creator');
+
+        $id = $this->live($adm, $cr);
+
+        $v2 = $this->sampleQuiz();
+        $v2['title'] = 'Revised';
+
+        $this->json(
+            $cr->put("/api/my/quizzes/$id/draft", ['definition' => $v2])
+        );
+
+        $this->submit($cr, $id);
+
+        $this->assertSame([$id], $this->queueIds($adm));
+
+        $this->assertSame(
+            204,
+            $adm->post("/api/admin/quizzes/$id/archive")->status
+        );
+
+        $q = $this->quizRow($cr, $id);
+
+        $this->assertSame('archived', $q['status']);
+        $this->assertSame(null, $q['pendingReviewVersion']);
+
+        $this->assertSame(
+            [],
+            $this->queueIds($adm),
+            'An archived community quiz must leave the moderation queue.'
+        );
+    }
 }
