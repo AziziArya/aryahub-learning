@@ -92,6 +92,16 @@ final class QuizAdminController
     public function publish(Request $r, array $p): Response
     {
         $in = Validator::validate($r->json(), ['versionNumber' => ['type' => 'int', 'min' => 1]]);
+
+        $quiz = $this->quizzes->find(self::id($p)) ?? throw HttpException::notFound('Quiz not found.');
+
+        if ($quiz['quiz_type'] === 'community') {
+            throw HttpException::conflict(
+                'COMMUNITY_MODERATION_REQUIRED',
+                'Community quizzes must be published through the moderation workflow.'
+            );
+        }
+
         return Response::json($this->quizzes->publish(self::id($p), $this->me($r), $in['versionNumber'] ?? null));
     }
 

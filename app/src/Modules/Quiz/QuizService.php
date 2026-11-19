@@ -79,13 +79,6 @@ final class QuizService
             $quiz = $this->lockQuiz($quizId);
             $this->assertCanManage($quiz, $actor);
 
-            if ($actor->isAdmin() && $quiz['quiz_type'] === 'community') {
-                throw HttpException::conflict(
-                    'COMMUNITY_MODERATION_REQUIRED',
-                    'Community quizzes must be published through the moderation workflow.'
-                );
-            }
-
             $v = $versionNumber === null
                 ? $this->db->one('SELECT * FROM quiz_versions WHERE quiz_id = ? ORDER BY version_number DESC LIMIT 1', [$quizId])
                 : $this->db->one('SELECT * FROM quiz_versions WHERE quiz_id = ? AND version_number = ?', [$quizId, $versionNumber]);
