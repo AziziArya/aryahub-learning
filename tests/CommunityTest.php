@@ -472,7 +472,7 @@ final class CommunityTest extends ApiTestCase
 
         $this->assertSame(409, $res->status);
 
-        $body = $this->json($res);
+        $body = $this->json($res, 409);
         $this->assertSame('COMMUNITY_MODERATION_REQUIRED', $body['error']['code']);
         $this->assertTrue(
             str_contains(
