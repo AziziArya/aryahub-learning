@@ -78,6 +78,14 @@ final class QuizService
         return $this->db->transaction(function () use ($quizId, $actor, $versionNumber): array {
             $quiz = $this->lockQuiz($quizId);
             $this->assertCanManage($quiz, $actor);
+
+            if ($actor->isAdmin() && $quiz['quiz_type'] === 'community') {
+                throw HttpException::conflict(
+                    'COMMUNITY_MODERATION_REQUIRED',
+                    'Community quizzes must be published through the moderation workflow.'
+                );
+            }
+
             $v = $versionNumber === null
                 ? $this->db->one('SELECT * FROM quiz_versions WHERE quiz_id = ? ORDER BY version_number DESC LIMIT 1', [$quizId])
                 : $this->db->one('SELECT * FROM quiz_versions WHERE quiz_id = ? AND version_number = ?', [$quizId, $versionNumber]);
@@ -103,7 +111,15 @@ final class QuizService
         $this->db->transaction(function () use ($quizId, $actor): void {
             $quiz = $this->lockQuiz($quizId);
             $this->assertCanManage($quiz, $actor);
-            $this->db->exec("UPDATE quizzes SET status = 'archived', archived_at = ?, updated_at = ? WHERE id = ?", [Clock::db(), Clock::db(), $quizId]);
+            $this->db->exec(
+                "UPDATE quizzes
+                 SET status = 'archived',
+                     archived_at = ?,
+                     pending_review_version = NULL,
+                     updated_at = ?
+                 WHERE id = ?",
+                [Clock::db(), Clock::db(), $quizId]
+            );
             $this->audit->audit($actor->userId, 'quiz.archived', 'quiz', $quizId);
         });
     }
