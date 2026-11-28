@@ -17,7 +17,10 @@ use AryaHub\Modules\Academic\AcademicController;
 use AryaHub\Modules\Academic\AcademicService;
 use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
+use AryaHub\Modules\Admin\LogsController;
+use AryaHub\Modules\Analytics\AnalyticsController;
 use AryaHub\Modules\Analytics\EventRecorder;
+use AryaHub\Modules\Analytics\OverviewService;
 use AryaHub\Modules\Audit\AuditLog;
 use AryaHub\Modules\Auth\AuthController;
 use AryaHub\Modules\Auth\AuthService;
@@ -102,6 +105,8 @@ final class App
         $setupC = new SetupController($setup, $view, $auth);
         $authC = new AuthController($auth, $cookies, $config->sessionIdleDays() * 86400);
         $adminC = new AdminController($db, $auth, $audit);
+        $logsC = new LogsController($db);
+        $analyticsC = new AnalyticsController(new OverviewService($db));
         $quizC = new QuizController($attempts);
         $quizAdminC = new QuizAdminController($db, $quizzes);
         $acadC = new AcademicController($academic);
@@ -214,6 +219,9 @@ final class App
         $r->add('PATCH', '/api/admin/users/{id}', $adminC->patchUser(...), $admin);
         $r->add('GET', '/api/admin/devices', $adminC->devices(...), $admin);
         $r->add('PATCH', '/api/admin/devices/{id}', $adminC->patchDevice(...), $admin);
+        $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);
+        $r->add('GET', '/api/admin/security-events', $logsC->securityEvents(...), $admin);
+        $r->add('GET', '/api/admin/analytics/overview', $analyticsC->overview(...), $admin + ['rateLimit' => [30, 60]]);
         foreach (['subjects', 'topics', 'assignments', 'exams', 'resources'] as $entity) {
             $c = new ContentAdminController($db, $audit, $entity);
             $r->add('GET', "/api/admin/$entity", $c->list(...), $admin);
