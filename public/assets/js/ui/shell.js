@@ -18,6 +18,16 @@ export function mountShell(root, { onLogout }) {
   auth.subscribe(renderUser);
   renderUser(auth.get());
 
+  const navLinks = () => [...root.querySelectorAll('[data-nav]')];
+  const updateNav = () => {
+    const path = (window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
+    for (const link of navLinks()) {
+      const target = link.getAttribute('data-nav');
+      const active = target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`);
+      if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    }
+  };
+  window.addEventListener('hashchange', updateNav);
   const setOffline = (offline) => { banner.hidden = !offline; announce(offline ? fa.states.offline : fa.states.online); };
   window.addEventListener('offline', () => setOffline(true));
   window.addEventListener('online', () => setOffline(false));
@@ -25,7 +35,17 @@ export function mountShell(root, { onLogout }) {
 
   root.replaceChildren(skip, h('div', { class: 'shell' },
     h('header', { class: 'site-header' }, banner, h('div', { class: 'container site-header__bar' },
-      h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark' }, '◆ '), fa.app.name), h('nav', { class: 'site-nav', 'aria-label': 'ناوبری اصلی' }, userMenu))),
+      h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark' }, '◆ '), fa.app.name),
+      h('nav', { class: 'site-nav', 'aria-label': 'ناوبری اصلی' },
+        h('div', { class: 'site-nav__links' },
+          h('a', { href: '#/', 'data-nav': '/' }, fa.nav.home),
+          h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.subjects),
+          h('a', { href: '#/assignments', 'data-nav': '/assignments' }, fa.nav.assignments),
+          h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
+          h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
+        ),
+        userMenu))),
     main, h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, fa.app.footer))));
+  updateNav();
   return { main };
 }

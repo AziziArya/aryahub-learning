@@ -9,7 +9,14 @@ import { mountShell } from './ui/shell.js';
 import { skeleton, errorState, infoDialog } from './ui/feedback.js';
 
 const routes = [
-  { path: '/', access: 'auth', load: () => import('./pages/home.js') },
+  { path: '/', access: 'auth', load: () => import('./pages/student/dashboard.js') },
+  { path: '/subjects', access: 'auth', load: () => import('./pages/student/subjects.js') },
+  { path: '/assignments', access: 'auth', load: () => import('./pages/student/assignments.js') },
+  { path: '/assignments/:id', access: 'auth', load: () => import('./pages/student/assignment.js') },
+  { path: '/exams', access: 'auth', load: () => import('./pages/student/exams.js') },
+  { path: '/exams/:id', access: 'auth', load: () => import('./pages/student/exam.js') },
+  { path: '/resources', access: 'auth', load: () => import('./pages/student/resources.js') },
+  { path: '/resources/:id', access: 'auth', load: () => import('./pages/student/resource.js') },
   { path: '/login', access: 'anon', load: () => import('./pages/auth/login.js') },
   { path: '/register', access: 'anon', load: () => import('./pages/auth/register.js') },
   { path: '/forgot', access: 'anon', load: () => import('./pages/auth/forgot.js') },
