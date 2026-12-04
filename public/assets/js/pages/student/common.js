@@ -63,3 +63,11 @@ export function resourceCard(resource, go) {
     resource.externalUrl ? h('a', { class: 'btn btn--quiet', href: resource.externalUrl, target: '_blank', rel: 'noopener noreferrer' }, fa.academic.openResource) : null,
   ], 'resource-card');
 }
+
+export function quizLink(quiz, go) {
+  if (!quiz?.id) return h('span', {}, quiz?.title ?? fa.academic.unknown);
+  return h('a', {
+    href: `#/quizzes/${encodeURIComponent(quiz.id)}`,
+    onClick: (event) => { event.preventDefault(); go(`/quizzes/${quiz.id}`); },
+  }, quiz.title);
+}

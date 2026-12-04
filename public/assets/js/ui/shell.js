@@ -42,6 +42,7 @@ export function mountShell(root, { onLogout }) {
           h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.subjects),
           h('a', { href: '#/assignments', 'data-nav': '/assignments' }, fa.nav.assignments),
           h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
+          h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quizzes),
           h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
         ),
         userMenu))),

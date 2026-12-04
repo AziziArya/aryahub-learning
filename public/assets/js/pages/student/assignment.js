@@ -2,7 +2,7 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { formatDateTime } from '../../core/format.js';
 import { academicApi } from '../../api/academic.js';
-import { pageHeader, card, statusBadge, assignmentState, resourceCard } from './common.js';
+import { pageHeader, card, statusBadge, assignmentState, resourceCard, quizLink } from './common.js';
 
 export const title = fa.academic.detail;
 
@@ -11,7 +11,7 @@ export async function render({ params, go }) {
   const [label, kind] = assignmentState(assignment.state);
   const related = [];
   if (assignment.resources?.length) related.push(h('section', { class: 'section' }, h('h2', {}, fa.academic.resourcesTitle), h('div', { class: 'card-grid' }, assignment.resources.map((x) => resourceCard(x, go)))));
-  if (assignment.quizzes?.length) related.push(h('section', { class: 'section' }, h('h2', {}, fa.academic.relatedQuizzes), h('ul', { class: 'plain-list' }, assignment.quizzes.map((x) => h('li', {}, x.title)))));
+  if (assignment.quizzes?.length) related.push(h('section', { class: 'section' }, h('h2', {}, fa.academic.relatedQuizzes), h('ul', { class: 'plain-list' }, assignment.quizzes.map((x) => h('li', {}, quizLink(x, go))))));
   if (assignment.exams?.length) related.push(h('section', { class: 'section' }, h('h2', {}, fa.academic.relatedExams), h('ul', { class: 'plain-list' }, assignment.exams.map((x) => h('li', {}, x.title)))));
   return h('div', { class: 'student-page stack' },
     h('button', { type: 'button', class: 'link-button', onClick: () => go('/assignments') }, `‹ ${fa.academic.assignmentsTitle}`),
