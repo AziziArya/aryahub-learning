@@ -44,6 +44,7 @@ export function mountShell(root, { onLogout }) {
           h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
           h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quizzes),
           h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
+          auth.get().user?.role === 'admin' ? h('a', { href: '#/admin', 'data-nav': '/admin' }, 'مدیریت') : null,
           h('a', { href: '#/community', 'data-nav': '/community' }, 'جامعه'),
           h('a', { href: '#/gamification', 'data-nav': '/gamification' }, 'امتیاز'),
         ),

@@ -1,7 +1,7 @@
 // Entry point: mount the shell, find out who is signed in, then route by the part of the address after "#".
 import { replaceChildrenOf } from './core/dom.js';
 import { fa } from './core/fa.js';
-import { auth, loadMe, logout, markExpired } from './core/auth.js';
+import { auth, loadMe, logout, markExpired, isAdmin } from './core/auth.js';
 import { setUnauthorizedHandler } from './core/api.js';
 import { createRouter, matchRoute, parseHash } from './core/router.js';
 import { announce, setTitle, focusHeading, setupLiveRegion } from './core/a11y.js';
@@ -17,6 +17,15 @@ const routes = [
   { path: '/exams/:id', access: 'auth', load: () => import('./pages/student/exam.js') },
   { path: '/resources', access: 'auth', load: () => import('./pages/student/resources.js') },
   { path: '/resources/:id', access: 'auth', load: () => import('./pages/student/resource.js') },
+  { path: '/admin', access: 'admin', load: () => import('./pages/admin/dashboard.js') },
+  { path: '/admin/users', access: 'admin', load: () => import('./pages/admin/users.js') },
+  { path: '/admin/content', access: 'admin', load: () => import('./pages/admin/content.js') },
+  { path: '/admin/quizzes', access: 'admin', load: () => import('./pages/admin/quizzes.js') },
+  { path: '/admin/moderation', access: 'admin', load: () => import('./pages/admin/moderation.js') },
+  { path: '/admin/analytics', access: 'admin', load: () => import('./pages/admin/analytics.js') },
+  { path: '/admin/logs', access: 'admin', load: () => import('./pages/admin/logs.js') },
+  { path: '/admin/feedback', access: 'admin', load: () => import('./pages/admin/feedback.js') },
+  { path: '/admin/challenges', access: 'admin', load: () => import('./pages/admin/challenges.js') },
   { path: '/community', access: 'auth', load: () => import('./pages/student/community.js') },
   { path: '/gamification', access: 'auth', load: () => import('./pages/student/gamification.js') },
   { path: '/quizzes', access: 'auth', load: () => import('./pages/student/quizzes.js') },
@@ -44,6 +53,8 @@ async function show({ path, query }) {
   const found = matchRoute(routes, path);
   const status = auth.get().status;
   if (found?.route.access === 'auth' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
+  if (found?.route.access === 'admin' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
+  if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }
   if (found?.route.access === 'anon' && status === 'authenticated') { router.go('/'); return; }
   replaceChildrenOf(main, skeleton());
   try {

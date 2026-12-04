@@ -110,3 +110,15 @@ dialog::backdrop { background: rgb(20 23 28 / .6); }
 .leaderboard li { display: grid; grid-template-columns: 3rem 1fr auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--paper-2); }
 .leaderboard__me { border-color: var(--brand) !important; }
 .badge-card { min-block-size: 12rem; }
+
+.admin-tabs { display:flex; flex-wrap:wrap; gap:var(--s-2); margin-block-end:var(--s-5); padding-block-end:var(--s-3); border-block-end:1px solid var(--line); }
+.admin-tabs a { padding:var(--s-2) var(--s-3); border-radius:var(--r-2); text-decoration:none; color:var(--ink); }
+.admin-tabs a:hover, .admin-tabs__active { background:var(--brand); color:var(--on-brand) !important; font-weight:700; }
+.table-wrap { overflow:auto; border:1px solid var(--line); border-radius:var(--r-3); background:var(--paper-2); }
+.table-wrap table { width:100%; min-width:42rem; border-collapse:collapse; }
+.table-wrap th, .table-wrap td { padding:var(--s-3); border-block-end:1px solid var(--line); text-align:start; vertical-align:middle; }
+.table-wrap th { background:var(--paper); font-weight:800; }
+.table-wrap tr:last-child td { border-block-end:0; }
+.button-row { display:flex; flex-wrap:wrap; gap:var(--s-2); align-items:center; }
+.button-row .field { min-inline-size:9rem; }
+@media (max-width:639px){ .admin-tabs{overflow-x:auto;flex-wrap:nowrap}.admin-tabs a{white-space:nowrap}.table-wrap table{min-width:36rem}.button-row{display:grid} }
