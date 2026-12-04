@@ -101,3 +101,12 @@ dialog::backdrop { background: rgb(20 23 28 / .6); }
   .quiz-actions { display: grid; grid-template-columns: 1fr; }
   .quiz-actions .btn { inline-size: 100%; }
 }
+
+.workspace-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-start: var(--s-3); }
+.progress-bar { position: relative; overflow: hidden; min-block-size: 2rem; display: flex; align-items: center; padding-inline: var(--s-3); border: 1px solid var(--edge); border-radius: 999px; background: var(--paper); }
+.progress-bar::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--progress, 0%); background: var(--brand); opacity: .18; }
+.progress-bar span { position: relative; z-index: 1; font-weight: 700; font-size: var(--fs-0); }
+.leaderboard { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); }
+.leaderboard li { display: grid; grid-template-columns: 3rem 1fr auto; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--paper-2); }
+.leaderboard__me { border-color: var(--brand) !important; }
+.badge-card { min-block-size: 12rem; }
