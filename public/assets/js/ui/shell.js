@@ -37,7 +37,7 @@ export function mountShell(root, { onLogout }) {
     h('header', { class: 'site-header' }, banner, h('div', { class: 'container site-header__bar' },
       h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark' }, '◆ '), fa.app.name),
       h('nav', { class: 'site-nav', 'aria-label': 'ناوبری اصلی' },
-        h('div', { class: 'site-nav__links' },
+        h('div', { class: 'site-nav__links', role: 'list' },
           h('a', { href: '#/', 'data-nav': '/' }, fa.nav.home),
           h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.subjects),
           h('a', { href: '#/assignments', 'data-nav': '/assignments' }, fa.nav.assignments),

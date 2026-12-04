@@ -16,3 +16,11 @@
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
 @media (min-width: 640px) { .main { padding-block: var(--s-7); } .sheet { padding: var(--s-6); } }
 @media (min-width: 900px) { .site-header__bar { min-block-size: 4rem; } }
+
+/* B4.7 layout hardening */
+html { scroll-behavior: smooth; }
+[id] { scroll-margin-block-start: 5rem; }
+.site-nav__links { min-inline-size: 0; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

@@ -4,7 +4,7 @@ import { fa } from './core/fa.js';
 import { auth, loadMe, logout, markExpired, isAdmin } from './core/auth.js';
 import { setUnauthorizedHandler } from './core/api.js';
 import { createRouter, matchRoute, parseHash } from './core/router.js';
-import { announce, setTitle, focusHeading, setupLiveRegion } from './core/a11y.js';
+import { announce, setTitle, focusHeading, setupLiveRegion, setBusy } from './core/a11y.js';
 import { mountShell } from './ui/shell.js';
 import { skeleton, errorState, infoDialog } from './ui/feedback.js';
 
@@ -56,6 +56,7 @@ async function show({ path, query }) {
   if (found?.route.access === 'admin' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
   if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }
   if (found?.route.access === 'anon' && status === 'authenticated') { router.go('/'); return; }
+  setBusy(main, true);
   replaceChildrenOf(main, skeleton());
   try {
     const page = found ? await found.route.load() : (await import('./pages/errors.js')).notFound;
@@ -67,6 +68,8 @@ async function show({ path, query }) {
   } catch (error) {
     if (id !== renderId) { return; }
     replaceChildrenOf(main, errorState({ error, onRetry: () => show({ path, query }) }));
+  } finally {
+    setBusy(main, false);
   }
 }
 
@@ -79,6 +82,7 @@ setUnauthorizedHandler((path) => {
 });
 
 async function boot() {
+  setBusy(main, true);
   replaceChildrenOf(main, skeleton());
   try { await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
   router.start();
