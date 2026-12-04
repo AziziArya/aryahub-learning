@@ -64,7 +64,7 @@ final class App
 {
     /** Routes that are allowed to be public. Adding one here is a deliberate, reviewed act (a test pins this list). */
     public const PUBLIC_ROUTES = [
-        'GET /', 'GET /api/health', 'GET /setup', 'POST /setup', 'POST /setup/admin',
+        'GET /', 'GET /reset-password', 'GET /api/health', 'GET /setup', 'POST /setup', 'POST /setup/admin',
         'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot-password', 'POST /api/auth/reset-password',
     ];
 
@@ -115,7 +115,10 @@ final class App
         $none = ['auth' => 'none'];
         $admin = ['auth' => 'admin'];
         // auth => 'none' is an explicit opt-out (and pinned by a test). Everything else needs a session; admin routes need the admin role.
-        $r->add('GET', '/', static fn(Request $q): Response => Response::html($view->render('home', ['title' => 'AryaHub Learning'])), $none);
+        // The single-page app: the browser routes by the part after "#", so the server only ever serves this one shell.
+        $shell = static fn(Request $q): Response => Response::html($view->render('shell', ['title' => 'آریاهاب | AryaHub Learning', 'version' => Version::APP], null));
+        $r->add('GET', '/', $shell, $none);
+        $r->add('GET', '/reset-password', $shell, $none);   // target of the reset email link; the browser reads ?token= and removes it from the address bar
         $r->add('GET', '/api/health', static function () use ($db): Response { $db->value('SELECT 1'); return Response::json(['status' => 'ok']); }, $none);
         $r->add('GET', '/setup', $setupC->show(...), $none);
         $r->add('POST', '/setup', $setupC->run(...), $none + ['rateLimit' => [20, 60]]);

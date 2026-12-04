@@ -1,0 +1,29 @@
+/* Design tokens. Light by default; dark follows the system (prefers-color-scheme), no manual switch yet.
+   Contrast (computed, WCAG): ink on paper 14.7:1, ink-2 on paper 7.1:1, brand on paper 7.9:1, edge on paper 4.5:1 (controls need 3:1). */
+:root {
+  color-scheme: light dark;
+  --paper: #FBF7F0; --paper-2: #F3ECE0; --ink: #1B2430; --ink-2: #4A5565;
+  --line: #CBBFA9;
+  --edge: #7D705A;
+  --brand: #2A4A94; --on-brand: #FFFFFF; --accent: #B83A22;
+  --ok: #2B7A4B; --warn: #8A5A00; --bad: #B3261E; --focus: #2A4A94;
+  --font: "Vazirmatn", Tahoma, system-ui, sans-serif;
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4rem;
+  --r-1: 2px; --r-2: 4px; --r-3: 8px;
+  --fs-0: .875rem; --fs-1: 1rem; --fs-2: 1.125rem; --fs-3: 1.25rem;
+  --fs-4: clamp(1.375rem, 1.2rem + .8vw, 1.5rem); --fs-5: clamp(1.5rem, 1.3rem + 1vw, 2rem); --fs-6: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --lh-body: 1.8; --lh-head: 1.4; --measure: 42rem; --target: 2.75rem;
+  --z-header: 10; --z-drawer: 20; --z-dialog: 30; --z-toast: 40;
+  --dur: 150ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14171C; --paper-2: #1D2128; --ink: #ECE7DD; --ink-2: #B4BBC6; --line: #3A404B; --edge: #7B8494;
+    --brand: #8FAEF0; --on-brand: #0F1722; --accent: #F08A72; --ok: #6FCB93; --warn: #E3B14F; --bad: #F2877F; --focus: #8FAEF0;
+  }
+}
+/* Breakpoints (media queries cannot read custom properties): 480 / 640 / 900 / 1200 / 1600 px. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

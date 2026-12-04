@@ -1,0 +1,66 @@
+// Entry point: mount the shell, find out who is signed in, then route by the part of the address after "#".
+import { replaceChildrenOf } from './core/dom.js';
+import { fa } from './core/fa.js';
+import { auth, loadMe, logout, markExpired } from './core/auth.js';
+import { setUnauthorizedHandler } from './core/api.js';
+import { createRouter, matchRoute, parseHash } from './core/router.js';
+import { announce, setTitle, focusHeading, setupLiveRegion } from './core/a11y.js';
+import { mountShell } from './ui/shell.js';
+import { skeleton, errorState, infoDialog } from './ui/feedback.js';
+
+const routes = [
+  { path: '/', access: 'auth', load: () => import('./pages/home.js') },
+  { path: '/login', access: 'anon', load: () => import('./pages/auth/login.js') },
+  { path: '/register', access: 'anon', load: () => import('./pages/auth/register.js') },
+  { path: '/forgot', access: 'anon', load: () => import('./pages/auth/forgot.js') },
+  { path: '/reset-password', access: 'any', load: () => import('./pages/auth/reset.js') },
+];
+
+// The emailed reset link is a real address (/reset-password?token=...). Keep the token in memory only and clean the address bar.
+let resetToken = null;
+if (window.location.pathname === '/reset-password') {
+  resetToken = new URLSearchParams(window.location.search).get('token');
+  window.history.replaceState(null, '', '/#/reset-password');
+}
+
+let main; let router; let renderId = 0;
+
+async function show({ path, query }) {
+  const id = ++renderId;
+  const found = matchRoute(routes, path);
+  const status = auth.get().status;
+  if (found?.route.access === 'auth' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
+  if (found?.route.access === 'anon' && status === 'authenticated') { router.go('/'); return; }
+  replaceChildrenOf(main, skeleton());
+  try {
+    const page = found ? await found.route.load() : (await import('./pages/errors.js')).notFound;
+    if (id !== renderId) { return; }
+    const view = await page.render({ params: found?.params ?? {}, query, resetToken, go: (p, q) => router.go(p, q) });
+    if (id !== renderId) { return; }
+    replaceChildrenOf(main, view);
+    setTitle(page.title, fa.app.product); announce(page.title ?? fa.app.name); focusHeading(main);
+  } catch (error) {
+    if (id !== renderId) { return; }
+    replaceChildrenOf(main, errorState({ error, onRetry: () => show({ path, query }) }));
+  }
+}
+
+async function onLogout() { try { await logout(); } finally { router.go('/login'); } }
+
+setUnauthorizedHandler((path) => {
+  if (auth.get().status !== 'authenticated' || path.startsWith('/api/auth/')) { return; }
+  markExpired();
+  infoDialog({ title: fa.states.sessionTitle, text: fa.states.sessionText, button: fa.states.sessionButton, onClose: () => router.go('/login', { next: parseHash(window.location.hash).path }) });
+});
+
+async function boot() {
+  replaceChildrenOf(main, skeleton());
+  try { await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
+  router.start();
+}
+
+const root = document.getElementById('app');
+({ main } = mountShell(root, { onLogout }));
+setupLiveRegion(root);
+router = createRouter(show);
+boot();
