@@ -42,7 +42,7 @@
 
 ## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
 - فایل فونت `public/assets/fonts/Vazirmatn-Variable.woff2` و `OFL.txt` در ریپو نیست. مالک آن را جدا تهیه می‌کند. `fonts.css` آدرس نسبی دارد و تا آن موقع فونت سیستم استفاده می‌شود.
-- Export دیتاست (B5.1) در working tree پیاده شده: `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. هنوز commit و مستقر نشده؛ نتیجهٔ CI: UNKNOWN.
+- Export دیتاست (B5.1): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. در `2bedeed` مستقر شده است؛ یک خروجی واقعی روی هاست هنوز گزارش نشده.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
 - آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
 - آمار پیشرفتهٔ ادمین (retention، فعالیت دورهٔ آزمون) فقط تا `analytics/overview`.
@@ -75,7 +75,7 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - بعد از آنکه مالک استقرار را تأیید کرد، «آخرین commit مستقرشده» پایین همین بخش به‌روز شود.
 
 ### قانون «اسنپ‌شات هاست» (دائمی)
-وقتی مالک بگوید «آماده آپلود» یا «اسنپ‌شات را به‌روز کن»، این دو پوشه را به‌روز کن تا مالک فقط آن‌ها را zip و آپلود کند (ساختار تودرتو عوض نشود):
+وقتی مالک بگوید «آماده آپلود» یا «اسنپ‌شات را به‌روز کن»، این دو پوشه را به‌روز کن و از آن‌ها دو zip بساز (ساختار تودرتو عوض نشود):
 - `C:\Users\Administrator\Downloads\host-snapshot\learning\learning`: وب‌روت، از `public/`.
 - `C:\Users\Administrator\Downloads\host-snapshot\AryaHubPrivate\AryaHubPrivate`: پوشهٔ خصوصی، از `app/`، `templates/`، `bin/`، `database/` و `.htaccess` ریشه.
 
@@ -86,13 +86,18 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - `config/config.php` و `storage/` را دست نزن، نخوان و چاپ نکن. `learning/root.php` روی هاست هست و باید بماند.
 - این‌ها را وارد اسنپ‌شات نکن: `tests/`، `docs/`، `CLAUDE.md`، `.gitignore`، `*.bak`، `*.zip`، `root.php.example`، `B*-MANIFEST*` و هر چیز داخل `.git`.
 - بعد از کپی، `git hash-object` هر فایل مدیریت‌شده را با blob در HEAD مقایسه کن و نتیجه را گزارش کن.
-- zip نساز. گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، به‌علاوهٔ این خط: «حالا هر دو پوشهٔ داخلی را zip کن و در public_html آپلود و Extract کن».
+- zip را فقط بعد از «آماده آپلود» و سبز بودن CI بساز، در `C:\Users\Administrator\Downloads\ready-to-upload\` با دو فایل `learning.zip` و `AryaHubPrivate.zip`:
+  - ریشهٔ هر zip همان پوشهٔ داخلی است (`learning/...` و `AryaHubPrivate/...`) تا Extract در `public_html` درست بنشیند.
+  - مسیرها با `/` باشند (با Python `zipfile`، نه `Compress-Archive`). `.htaccess` داخل zip باشد.
+  - **فایل‌های مخصوص هاست وارد zip نشوند:** `AryaHubPrivate/config/`، `AryaHubPrivate/storage/` و `learning/root.php`. Extract نباید نسخهٔ روی هاست را بازنویسی کند.
+  - zip قدیمی را بازنویسی نکن؛ اگر هست، اول از مالک بپرس.
+  - بعد از ساخت، hash هر entry را با blob در HEAD مقایسه کن و تعداد را گزارش کن.
+- گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر دو zip، و این خط: «حالا هر دو zip را در public_html آپلود و Extract کن».
 - hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
 
-**آخرین commit مستقرشده:** `52bf220` (B4.8، مستقر و تأییدشده توسط مالک در ۲۰۲۶-۱۲-۰۶).
-مالک روی هاست این‌ها را بررسی کرد: health، سایت، لاگین ادمین، ۴۰۳ برای `root.php` و `config.php`، و نمایش رسپانسیو روی گوشی.
-هاست حالا دقیقاً برابر این commit است و هیچ فایلی روی آن دستی ویرایش نشده. تنها فایل‌های مخصوص هاست `learning/root.php` و `config/config.php` هستند.
-مبنای لیست آپلود بعدی: `git diff --name-status 52bf220..HEAD`.
+**آخرین commit مستقرشده:** `2bedeed` (B5.1، ناوبری بدون اسکرول افقی و `no-cache` برای js/css، نسخهٔ 0.3.1؛ مستقر و تأییدشده توسط مالک در ۲۰۲۶-۱۲-۰۶).
+قبلی: `52bf220` (B4.8). هاست حالا دقیقاً برابر این commit است و هیچ فایلی روی آن دستی ویرایش نشده. تنها فایل‌های مخصوص هاست `learning/root.php` و `config/config.php` هستند.
+مبنای لیست آپلود بعدی: `git diff --name-status 2bedeed..HEAD`.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،
