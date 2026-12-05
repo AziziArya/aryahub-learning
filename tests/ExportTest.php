@@ -175,13 +175,15 @@ final class ExportTest extends ApiTestCase
     public function testTheWindowIsHalfOpenInUtc(): void
     {
         $this->freezeAt('2026-04-20 09:00:00');
-        $adm = $this->admin(); $this->student('w@example.test');
+        $this->student('w@example.test');
         $uid = $this->userId('w@example.test');
         $this->db->exec('DELETE FROM analytics_events');
         foreach (['2026-04-30 23:59:59.999' => 'goal_created', '2026-05-01 00:00:00' => 'task_created', '2026-05-10 23:59:59.999' => 'note_created', '2026-05-11 00:00:00' => 'focus_started'] as $at => $name) {
             $this->freezeAt($at); $this->app['events']->record($uid, $name);
         }
         $this->freezeAt('2026-05-12 08:00:00');
+        // Sign in only now: a session idle for more than 14 days has expired. The admin's login_completed (2026-05-12) is outside the window and admins are never exported.
+        $adm = $this->admin();
         $names = array_column(array_slice($this->csv($this->export($adm, 'events')), 1), 2);
         $this->assertSame(['task_created', 'note_created'], $names, 'from is included, to is excluded, rows are in time order');
         $this->assertSame(['task_created'], array_column(array_slice($this->csv($this->export($adm, 'events', 'from=2026-05-01T00:00:00Z&to=2026-05-01T00:00:00.001Z')), 1), 2));
