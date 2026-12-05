@@ -10,7 +10,11 @@ export function mountShell(root, { onLogout }) {
   const userMenu = h('div', { class: 'user-menu' });
   const skip = h('a', { class: 'skip-link', href: '#main', onClick: (event) => { event.preventDefault(); main.focus(); } }, fa.app.skip);
 
+  // Built once and shown or hidden with the signed-in role: the shell is mounted before loadMe() knows who is signed in.
+  const adminLink = h('a', { href: '#/admin', 'data-nav': '/admin', hidden: true }, fa.nav.admin);
+
   const renderUser = (state) => {
+    adminLink.hidden = !(state.status === 'authenticated' && state.user?.role === 'admin');
     userMenu.replaceChildren();
     if (state.status !== 'authenticated') { return; }
     userMenu.append(h('span', {}, h('bdi', {}, state.user.displayName)), h('button', { type: 'button', class: 'btn btn--quiet', onClick: onLogout }, fa.nav.logout));
@@ -44,7 +48,7 @@ export function mountShell(root, { onLogout }) {
           h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
           h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quizzes),
           h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
-          auth.get().user?.role === 'admin' ? h('a', { href: '#/admin', 'data-nav': '/admin' }, 'مدیریت') : null,
+          adminLink,
           h('a', { href: '#/community', 'data-nav': '/community' }, 'جامعه'),
           h('a', { href: '#/gamification', 'data-nav': '/gamification' }, 'امتیاز'),
         ),

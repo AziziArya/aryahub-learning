@@ -1,7 +1,7 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
   app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب' },
-  nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'آزمون‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', workspace: 'فضای شخصی', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
+  nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای شخصی', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   roles: { student: 'دانش‌آموز', admin: 'مدیر' },
   academic: {
     dashboardTitle: 'داشبورد',
@@ -10,7 +10,7 @@ export const fa = {
     subjectsIntro: 'درس‌ها و موضوع‌های فعال شما.',
     assignmentsTitle: 'تکالیف',
     assignmentsIntro: 'تکالیف و مهلت‌های پیش رو.',
-    examsTitle: 'آزمون‌ها',
+    examsTitle: 'امتحان‌ها',
     examsIntro: 'آزمون‌های پیش رو و آزمون‌های گذشته.',
     resourcesTitle: 'منابع آموزشی',
     resourcesIntro: 'منابعی که برای یادگیری شما در دسترس هستند.',
