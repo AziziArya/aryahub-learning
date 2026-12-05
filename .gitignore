@@ -32,9 +32,12 @@ config/config.*.php
 /database/*.sql
 /backups/
 /_backup_extras/
+# per-checkpoint hand-off manifests (local notes, not project files)
+/B[0-9]*-MANIFEST.json
 
 # --- temporary / generated ---
 *.bak
+*.bak[0-9]*
 *.orig
 *.rej
 *.swp

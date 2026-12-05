@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/ApiTestCase.php';
 
 use AryaHub\Core\Clock;
+use AryaHub\Http\Request;
 use AryaHub\Security\Passwords;
 
 /** Business rules ported from the Node prototype's auth suite, plus PHP/MariaDB specifics. */
@@ -262,5 +263,26 @@ final class AuthTest extends ApiTestCase
         $this->assertSame('admin', $this->db->value("SELECT role FROM users WHERE email = 'first@example.test'"));
         $this->assertSame(409, $post(['email' => 'second@example.test'] + $good)->status, 'only while no administrator exists');
         $this->assertSame(200, $this->client()->login('first@example.test', 'a long first passphrase')->status);
+    }
+
+    public function testResetLinkKeepsTheInstallFolderAndTheConfiguredHost(): void
+    {
+        $this->student('base@example.test');
+        $send = function (string $base): string {
+            $before = count($this->mailer->sent);
+            $req = new Request('POST', '/api/auth/forgot-password', [],
+                ['content-type' => 'application/json', 'origin' => Env::config()->appUrl(), 'host' => 'evil.example', 'user-agent' => 'Mozilla/5.0'],
+                [], (string) json_encode(['email' => 'base@example.test']), '203.0.113.20', $base);
+            $this->assertSame(202, $this->app['kernel']->handle($req)->status, 'same-origin POST is accepted under the base');
+            $this->assertSame($before + 1, count($this->mailer->sent));
+            return $this->mailer->sent[$before]['link'];
+        };
+        $sub = $send('/learning');
+        $this->assertTrue(str_starts_with($sub, Env::config()->appUrl() . '/learning/reset-password?token='), "link under /learning: $sub");
+        $this->assertNotContains('evil.example', $sub, 'the host comes from config, never from the request');
+        $top = $send('');
+        $this->assertTrue(str_starts_with($top, Env::config()->appUrl() . '/reset-password?token='), "link at the root: $top");
+        $this->app['auth']->requestPasswordReset('base@example.test', '/x"><script>');
+        $this->assertTrue(str_starts_with(end($this->mailer->sent)['link'], Env::config()->appUrl() . '/reset-password?token='), 'an invalid base is dropped');
     }
 }

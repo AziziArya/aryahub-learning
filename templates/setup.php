@@ -23,7 +23,7 @@
 <?php else: ?>
 <h2>Database</h2>
 <p>Pending migrations: <?= $e($v['pending'] ? implode(', ', $v['pending']) : 'none') ?></p>
-<form method="post" action="/setup">
+<form method="post" action="<?= $e($v['base'] ?? '') ?>/setup">
 <label for="token">Setup token (from config/config.php)</label>
 <input id="token" name="token" type="password" autocomplete="off" required>
 <button type="submit">Run migrations</button>
@@ -31,7 +31,7 @@
 <?php endif; ?>
 <?php if (!empty($v['needsAdmin'])): ?>
 <h2>First administrator</h2>
-<form method="post" action="/setup/admin">
+<form method="post" action="<?= $e($v['base'] ?? '') ?>/setup/admin">
 <label for="a_token">Setup token</label>
 <input id="a_token" name="token" type="password" autocomplete="off" required>
 <label for="a_email">Email</label>

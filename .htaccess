@@ -1,0 +1,9 @@
+# Project root (app/, bin/, config/, database/, storage/, templates/ ...). Nothing here is meant for the web.
+# On the host this file goes to AryaHubPrivate/.htaccess: a second line of defence while that folder sits inside public_html.
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>

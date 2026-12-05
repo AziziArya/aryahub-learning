@@ -1,8 +1,8 @@
-/* Vazirmatn (SIL Open Font License). The font file and its licence text must be placed in /assets/fonts/ and checked before release;
-   until then the fallback stack from tokens.css is used. */
+/* Vazirmatn (SIL Open Font License). The font file and its licence text (OFL.txt) go in assets/fonts/ and are checked before release;
+   until then the fallback stack from tokens.css is used. The URL is relative to this file, so it works at the domain root and under /learning. */
 @font-face {
   font-family: "Vazirmatn";
-  src: url("/assets/fonts/Vazirmatn-Variable.woff2") format("woff2");
+  src: url("../fonts/Vazirmatn-Variable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;

@@ -3,6 +3,7 @@ import { replaceChildrenOf } from './core/dom.js';
 import { fa } from './core/fa.js';
 import { auth, loadMe, logout, markExpired, isAdmin } from './core/auth.js';
 import { setUnauthorizedHandler } from './core/api.js';
+import { BASE } from './core/base.js';
 import { createRouter, matchRoute, parseHash } from './core/router.js';
 import { announce, setTitle, focusHeading, setupLiveRegion, setBusy } from './core/a11y.js';
 import { mountShell } from './ui/shell.js';
@@ -41,9 +42,9 @@ const routes = [
 
 // The emailed reset link is a real address (/reset-password?token=...). Keep the token in memory only and clean the address bar.
 let resetToken = null;
-if (window.location.pathname === '/reset-password') {
+if (window.location.pathname === `${BASE}/reset-password`) {
   resetToken = new URLSearchParams(window.location.search).get('token');
-  window.history.replaceState(null, '', '/#/reset-password');
+  window.history.replaceState(null, '', `${BASE}/#/reset-password`);
 }
 
 let main; let router; let renderId = 0;

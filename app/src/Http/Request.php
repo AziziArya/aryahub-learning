@@ -20,7 +20,29 @@ final class Request
         public readonly array $cookies = [],
         public readonly string $rawBody = '',
         public readonly string $ip = '0.0.0.0',
+        /** URL prefix the app is installed under: '' at the domain root, '/learning' in a sub-folder. $path never contains it. */
+        public readonly string $basePath = '',
     ) {}
+
+    /**
+     * The install prefix, taken from the front controller's own URL (SCRIPT_NAME is set by the web server, not the client):
+     * '/index.php' gives '', '/learning/index.php' gives '/learning'. Anything with unexpected characters gives ''.
+     */
+    public static function basePathFrom(string $scriptName): string
+    {
+        $script = (string) (parse_url($scriptName, PHP_URL_PATH) ?: '');
+        $base = rtrim(str_replace('\\', '/', dirname($script)), '/');
+        return preg_match('#^(/[A-Za-z0-9._~-]+)+$#', $base) === 1 && !preg_match('#/\.\.?(/|$)#', $base) ? $base : '';
+    }
+
+    /** Removes the install prefix from a URL path: ('/learning/api/x', '/learning') gives '/api/x'. Paths outside the prefix stay as they are. */
+    public static function stripBasePath(string $path, string $base): string
+    {
+        if ($base === '' || ($path !== $base && !str_starts_with($path, $base . '/'))) {
+            return $path;
+        }
+        return substr($path, strlen($base)) ?: '/';
+    }
 
     public static function fromGlobals(Config $config): self
     {
@@ -40,9 +62,11 @@ final class Request
             }
         }
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+        $base = self::basePathFrom((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+        $path = self::stripBasePath($path, $base);
         // Reading is capped one byte past the limit so oversized bodies are detected without buffering them all.
         $body = (string) file_get_contents('php://input', false, null, 0, 1_048_577);
-        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), rawurldecode($path), array_map('strval', $_GET), $headers, array_map('strval', $_COOKIE), $body, $ip);
+        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), rawurldecode($path), array_map('strval', $_GET), $headers, array_map('strval', $_COOKIE), $body, $ip, $base);
     }
 
     public function header(string $name): ?string { return $this->headers[strtolower($name)] ?? null; }

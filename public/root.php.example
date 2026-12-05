@@ -1,0 +1,10 @@
+<?php
+// Copy to root.php (next to index.php) when the private project folder is NOT the parent of this web folder.
+// It must return the absolute path of the private folder (the one holding app/, config/, storage/ ...). No secrets here.
+// root.php is ignored by git and denied by .htaccess.
+//
+// Current host layout: public_html/learning (this folder) and public_html/AryaHubPrivate:
+return dirname(__DIR__) . '/AryaHubPrivate';
+//
+// After moving the private folder out of public_html (planned next step), use the absolute path instead, for example:
+// return '/home/CPANEL_USER/AryaHubPrivate';

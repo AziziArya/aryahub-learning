@@ -72,7 +72,7 @@ final class AuthController
     public function forgotPassword(Request $req): Response
     {
         $in = Validator::validate($req->json(), ['email' => self::email()]);
-        $this->auth->requestPasswordReset($in['email']);
+        $this->auth->requestPasswordReset($in['email'], $req->basePath);
         return Response::json(['message' => 'If an account exists for that email, a reset link has been sent.'], 202);
     }
 

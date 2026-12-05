@@ -1,0 +1,84 @@
+# AryaHub Learning — راهنمای Claude Code
+
+این یک پروژهٔ **موجود** است. از صفر نساز، چیزی را بازنویسی نکن، فایل موجود را دوباره نساز.
+با مالک پروژه **فارسی** صحبت کن. کد، نام فایل‌ها و identifierها انگلیسی بمانند.
+
+## اولویت منابع (هنگام تضاد)
+1. کد واقعی در همین ریپو و `git log`
+2. `docs/spec/platform.txt` (محصول مورد نظر)
+3. `docs/spec/BUILD_INSTRUCTIONS.md` (تاریخی؛ عبارت «از صفر بساز» منسوخ است)
+4. `HANDOFF.md`, `CURRENT_STATUS.md`, `README.md`, `BACKUP_MANIFEST.md`, `PROJECT_TREE.txt`:
+   **قدیمی‌اند** (مربوط به پایان Wave 1، «۱۶۵ تست»، «فرانت‌اند نیست»). به آن‌ها اعتماد نکن.
+
+## تکنولوژی
+- PHP ساده، mysqli، MariaDB، autoloader PSR-4 سفارشی. **بدون Composer، framework، Node در runtime، Redis.**
+- هدف استقرار: cPanel اشتراکی، PHP 8.4.x، MariaDB 11.4.x، بدون SSH.
+- فرانت‌اند: vanilla JS با ES module، hash routing، فارسی و RTL، فونت Vazirmatn.
+  CSP اجازهٔ inline script و style نمی‌دهد: JS و CSS فقط فایل جدا زیر `public/assets/`.
+- سمت سرور مرجع است: امتیازدهی، XP، نقش‌ها و مالکیت داده فقط در سرور.
+
+## قوانین سخت (نقض‌ناپذیر)
+- دیتابیس `aryahubi_comments` را **هرگز** لمس نکن (migrate، reset، drop، seed، query).
+  `Config` و test runner هم آن را رد می‌کنند.
+- هیچ secret، رمز، توکن یا `config/config.php` واقعی وارد ریپو یا خروجی نشود.
+  فایل‌های `.env*`, `*.zip`, `*.bak` در `.gitignore` هستند.
+- هیچ چیز را «تمام»، «تست‌شده» یا «production-ready» نگو مگر با خروجی واقعی.
+  عدد test را فقط از اجرای واقعی یا CI گزارش کن؛ در غیر این صورت بنویس **UNKNOWN**.
+- **بدون تأیید صریح مالک:** commit، push، migration جدید، تغییر CI، تغییر `.htaccess`، تغییر config، ZIP.
+- migration اعمال‌شده را ویرایش نکن؛ فایل شمارهٔ بعدی بساز. بعد از هر تغییر migration:
+  `php bin/build-schema-dump.php` (تست stale بودن dump وجود دارد).
+- تست را برای سبز شدن CI ضعیف یا حذف نکن. اگر failure از tooling است، با باگ محصول قاطی نکن.
+- قرارداد API (route، status code، شکل پاسخ) را بی‌دلیل عوض نکن؛ اول callerها و تست‌ها را بخوان.
+- سیاست کار: بررسی ← کوچک‌ترین scope ← پیاده‌سازی ← تست ← گزارش دقیق ← **توقف** (checkpoint به checkpoint).
+
+## وضعیت (از `git log`؛ آخرین HEAD شناخته‌شده `123bf64` = B4.7)
+- B1 تا B3: تست و سخت‌سازی Community/Feedback/QuizEngine، moderation، `GET /api/admin/{audit,security-events,analytics/overview}`. مبنای B3: `33918a2`.
+- B4.1 تا B4.7: فرانت‌اند فارسی (shell، student، quiz player، workspace، community/gamification، admin، hardening).
+- CI: دو matrix: PHP 8.3 + MariaDB 10.11 و PHP 8.4 + MariaDB 11.4 (`.github/workflows/tests.yml`).
+  **نتیجهٔ CI برای B4.1 تا B4.7 هنوز به Claude گزارش نشده = UNKNOWN.** اول وضعیت واقعی را بررسی کن.
+- اجرای تست: `php tests/run.php [Filter]` با `TEST_DB_HOST TEST_DB_PORT TEST_DB_NAME TEST_SCRATCH_DB TEST_DB_USER TEST_DB_PASS`
+  (دو دیتابیس خالی که نامشان `test` دارد؛ suite همهٔ جدول‌هایشان را drop می‌کند).
+  PHP warning، notice و deprecation شکست حساب می‌شوند.
+
+## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
+- فایل فونت `public/assets/fonts/Vazirmatn-Variable.woff2` و `OFL.txt` در ریپو نیست. مالک آن را جدا تهیه می‌کند. `fonts.css` آدرس نسبی دارد و تا آن موقع فونت سیستم استفاده می‌شود.
+- Export دیتاست برای Learning Analytics (CSV/JSON با `users.analytics_id`) ساخته نشده.
+- Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
+- آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
+- آمار پیشرفتهٔ ادمین (retention، فعالیت دورهٔ آزمون) فقط تا `analytics/overview`.
+- هیچ تست JS وجود ندارد (CI فقط PHP). تأیید روی cPanel واقعی انجام نشده.
+- مستندات قدیمی‌اند (تعداد تست، `docs/testing/README.md`، `docs/database/schema.md` بدون 009، `docs/analytics/events.md`).
+- عنوان صفحه «آریاهاب | AryaHub Learning» نام لاتین برند دارد؛ تصمیم با مالک.
+- `app_url` در config هاست apex است (بدون www؛ اسنپ‌شات ۲۰۲۶-۱۲-۰۵). اگر سایت از www هم باز شود، درخواست‌های POST با Origin رد می‌شوند. این روی هاست تأیید نشده.
+- `/learning` با پروژهٔ ریشه هم‌origin است (ریسک در `docs/deployment/README.md` ثبت شده).
+- جداول موجود ولی بدون استفاده یا ناقص: بررسی کن پیش از فرض.
+
+## استقرار (هدف نهایی)
+Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی هر مرحله باید طوری باشد که مالک بتواند:
+۱) پوشه‌های لازم را روی cPanel آپلود کند، ۲) `/setup` را باز کند (token در config)، ۳) ادمین اول را بسازد،
+۴) cron را برای `bin/cron.php` تنظیم کند. راهنمای `docs/deployment/README.md` را با هر تغییر واقعی هماهنگ نگه دار.
+اگر چیزی به هاست واقعی بستگی دارد، آن را «تأییدنشده روی هاست» علامت بزن؛ سازگاری sandbox یا CI به معنی سازگاری cPanel نیست.
+
+### چیدمان هاست (قطعی)
+- آدرس نهایی: `https://aryahub.ir/learning` (بدون ساب‌دامنه). ریشهٔ `aryahub.ir` پروژهٔ دیگری است: دست نزن.
+- `public/` ← `public_html/learning/`. پروژهٔ خصوصی ← `public_html/AryaHubPrivate/`. انتقالش به بیرون از `public_html` مرحلهٔ بعدی است.
+- base path از `SCRIPT_NAME` می‌آید (`Request::basePathFrom`). برنامه باید هم زیر `/learning` و هم در ریشه (base خالی) کار کند.
+- `app_url` فقط scheme و host است. کوکی `Path=/` می‌ماند، چون `__Host-` این را لازم دارد.
+- `learning/root.php` فقط روی هاست است (نمونه: `public/root.php.example`). روی هاست هیچ فایلی دستی ویرایش نشود.
+
+### قانون «لیست آپلود» (اجباری)
+هر checkpoint که چیزی برای هاست عوض کند، در پایان گزارش یک لیست آپلود دقیق بدهد:
+- مبنا: `git diff --name-status <آخرین commit مستقرشده>..HEAD`. فقط فایل‌های runtime، نه `tests/` و `docs/`.
+- هر فایل: مسیر در ریپو ← مسیر مقصد روی هاست (`learning/...` یا `AryaHubPrivate/...`) و اینکه جدید است یا جایگزین.
+- آیا چیزی در دیتابیس باید اجرا شود (migration) و دقیقاً چطور. اگر نه، بنویس «هیچ».
+- فایل‌هایی که روی هاست باید حذف شوند.
+- بعد از آنکه مالک استقرار را تأیید کرد، «آخرین commit مستقرشده» پایین همین بخش به‌روز شود.
+
+**آخرین وضعیت مستقرشده:** `123bf64` (B4.7) به‌اضافهٔ ۸ فایل که روی هاست دستی ویرایش شده‌اند
+(`Request.php`، `learning/index.php`، `learning/.htaccess`، `assets/js/core/api.js`، `templates/{shell,layout,setup,home}.php`).
+این بر اساس اسنپ‌شات ۲۰۲۶-۱۲-۰۵ است. B4.8 این ویرایش‌های دستی را جایگزین می‌کند. بعد از استقرار B4.8، hash آن commit را اینجا بنویس.
+
+## اولین کار در هر نشست جدید
+فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،
+اجرای `php tests/run.php`. نتیجه را دقیق گزارش کن (passed / failed / skipped) و **متوقف شو** تا مالک checkpoint بعدی را تأیید کند.
+پیشنهاد checkpoint بعدی: پس از B4.8 (هم‌ترازی هاست و `/learning`) نوبت B5.1 (export دیتاست) است.

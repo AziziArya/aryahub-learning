@@ -13,6 +13,33 @@ State after Wave 1: the backend (auth, academic content, quiz engine, admin API)
 Optional key `rate_limit_ip_unsafe_per_min` (default 3000): IP-wide ceiling for state-changing requests. Keep it high, a whole class may share one address. Run `/setup` again after upgrading: migration `008_attempt_timed_out` is applied by the same runner (phpMyAdmin users: re-import is NOT needed on an existing database, run `/setup`; fresh installs can import `database/dist/aryahub-schema.sql`).
 `config/config.example.php` now also contains: `registration_invite_code` (give this code to your class; registration needs it), `default_group_name`, `max_recognized_devices`, `session_idle_days`/`session_max_days`, `password` (Argon2id settings), and `mail` (`driver` = `mail` uses PHP mail() via cPanel; set SPF/DKIM for aryahub.ir for deliverability). After running migrations on `/setup`, the same page shows a **First administrator** form (needs the setup token); alternatively run `ADMIN_PASSWORD=... php bin/create-admin.php email "Name"` where a terminal exists. Cron `bin/cron.php` now also expires old sessions and auto-submits timed-out quiz attempts. *(Verification checklist and cPanel steps below were written for the foundation and still apply; real-host testing has not happened yet.)*
 
+## Live layout: https://aryahub.ir/learning (B4.8, read this first)
+The platform is served from the sub-folder **`/learning`**; the domain root belongs to another project and is not touched. The app also still works at a domain root (base path empty).
+How the base path works: the web server sets `SCRIPT_NAME` (`/learning/index.php`), `Request::basePathFrom()` turns it into `/learning`, and the router only ever sees paths without it. The shell gets it as `<meta name="app-base">`, the scripts prefix every API call with it (`assets/js/core/base.js`), stylesheets use relative `url()`, and the reset email link is `app_url` + base + `/reset-password`. `app_url` stays **scheme and host only** (`https://aryahub.ir`): the Origin check compares it with the browser's `Origin` header, which never has a path. Session cookies keep `Path=/`: in production they use the `__Host-` prefix, which browsers accept only with `Path=/`.
+
+```
+/home/USER/public_html/learning/          <- CONTENTS of public/: index.php  .htaccess  assets/  + root.php (see below)
+/home/USER/public_html/AryaHubPrivate/    <- app/  bin/  config/  database/  storage/  templates/  + the repo-root .htaccess
+```
+- `public/.htaccess` has `RewriteBase /learning/` switched on. Installing at a domain root instead? Remove that one line.
+- `learning/root.php` (create it on the host; never in git): copy `public/root.php.example`. For the layout above its content is exactly
+  `<?php return dirname(__DIR__) . '/AryaHubPrivate';` and nothing else. `index.php` is uploaded unchanged from the repo.
+- The repo-root `.htaccess` (`Require all denied`) goes to `AryaHubPrivate/.htaccess`. It is the only thing protecting config and logs while that folder sits inside `public_html`.
+- `bin/` goes to `AryaHubPrivate/bin/` (scripts refuse to run from the web). Cron, hourly: `/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/cron.php >/dev/null 2>&1` (take the PHP path from cPanel's Cron page).
+- Fonts: put `Vazirmatn-Variable.woff2` and `OFL.txt` in `learning/assets/fonts/`. Until then the system font stack is used.
+- Never edit files directly on the host: every change comes from a commit, so the host can be compared with the repository.
+
+**Checking the database without changing anything:**
+1. `https://aryahub.ir/learning/api/health` → `{"status":"ok"}` means config is valid and the database answers (it only runs `SELECT 1`).
+2. phpMyAdmin, read only (Browse): table `schema_migrations` lists applied migrations (compare with the files in `database/migrations/`, 001–009; `007_integrity_triggers.optional` depends on trigger permission, see `schema_features`); `users` shows whether a row with role `admin` exists.
+3. Only if you need the pending list: put a 24+ character `setup_token` in `config.php`, open `https://aryahub.ir/learning/setup` (opening the page runs nothing; only the *Run migrations* button does), then empty `setup_token` again. Press *Run migrations* only when the pending list is not empty and `db.name` is the dedicated learning database.
+
+**Verification after upload:** `/learning/` shows the Persian shell with styles; `/learning/api/health` is OK; `/learning/setup` is 404 (token empty); `/learning/.htaccess`, `/learning/root.php`, `/learning/x.zip`, `/AryaHubPrivate/config/config.php` and `/AryaHubPrivate/storage/logs/` are 403/404; a password-reset email links to `https://aryahub.ir/learning/reset-password?token=…`.
+
+**Known risk: same origin as the root project.** `/learning` shares the origin `https://aryahub.ir` with the project at the domain root. A script running on any page of that project (for example through an XSS bug there) is same-origin to this app: it can call the `/learning/api/...` endpoints with the signed-in user's cookie, and the Origin check cannot tell them apart. Only a separate origin (a sub-domain) fully removes this risk; keep the root project patched until then.
+
+**Next step (not done yet):** move `AryaHubPrivate` out of `public_html` (for example to `/home/USER/AryaHubPrivate`) and change only `learning/root.php` to return that absolute path. The `.htaccess` deny then becomes a second line of defence instead of the only one.
+
 ## 1. Upload (File Manager or FTP)
 Project root goes **above** `public_html` so config and source are unreachable from the web:
 

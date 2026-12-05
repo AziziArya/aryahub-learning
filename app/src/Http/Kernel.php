@@ -34,7 +34,7 @@ final class Kernel
     public function handle(Request $req): Response
     {
         if ($req->method === 'HEAD') {   // uptime monitors use HEAD: answer exactly like GET, without the body
-            $res = $this->handle(new Request('GET', $req->path, $req->query, $req->headers, $req->cookies, $req->rawBody, $req->ip));
+            $res = $this->handle(new Request('GET', $req->path, $req->query, $req->headers, $req->cookies, $req->rawBody, $req->ip, $req->basePath));
             $res->body = '';
             return $res;
         }
@@ -101,7 +101,7 @@ final class Kernel
             return Response::json(['error' => ['code' => $code, 'message' => $message] + ($details !== null ? ['details' => $details] : []) + ($requestId !== null ? ['requestId' => $requestId] : [])], $status);
         }
         try {
-            return Response::html($this->view->render('error', ['title' => 'Error ' . $status, 'status' => $status, 'message' => $message, 'requestId' => $requestId]), $status);
+            return Response::html($this->view->render('error', ['title' => 'Error ' . $status, 'status' => $status, 'message' => $message, 'requestId' => $requestId, 'base' => $req->basePath]), $status);
         } catch (\Throwable) {
             return new Response($status, 'Error ' . $status);   // the error page itself must never fail
         }

@@ -1,10 +1,13 @@
 // The only place that calls fetch. Same-origin, cookie session (HttpOnly, so scripts never see it), JSON in and out.
 import { ApiError } from './errors.js';
+import { withBase } from './base.js';
 
 let onUnauthorized = () => {};
 export function setUnauthorizedHandler(fn) { onUnauthorized = fn; }
 
-export function buildUrl(path, query) {
+// Callers pass app paths ('/api/...'); the install prefix ('/learning') is added here and nowhere else.
+export function buildUrl(appPath, query) {
+  const path = withBase(appPath);
   if (!query) { return path; }
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) { if (value !== null && value !== undefined && value !== '') { params.set(key, String(value)); } }

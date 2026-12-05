@@ -3,6 +3,9 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# The live site is installed under https://aryahub.ir/learning, so the base is /learning/.
+# Installing at the domain root instead? Remove (or comment out) the RewriteBase line below.
+RewriteBase /learning/
 # Optional: force HTTPS (uncomment if cPanel "Force HTTPS Redirect" is not enabled)
 # RewriteCond %{HTTPS} !=on
 # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
@@ -11,8 +14,19 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L,QSA]
 </IfModule>
 
-# Never serve dotfiles or the optional root pointer
-<FilesMatch "^(\.|root\.php$)">
+# Never serve dotfiles, the optional root pointer or its example
+<FilesMatch "^(\.|root\.php$|root\.php\.example$)">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
+</FilesMatch>
+
+# Never serve archives, backups, logs, SQL dumps or leftover test scripts, even if one is uploaded here by mistake
+<FilesMatch "(?i)(\.(zip|bak[0-9]*|log|sql)|_log|-test\.php)$">
 <IfModule mod_authz_core.c>
 Require all denied
 </IfModule>

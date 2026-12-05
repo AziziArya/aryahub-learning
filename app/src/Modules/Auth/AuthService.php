@@ -231,9 +231,13 @@ final class AuthService
         });
     }
 
-    /** Always succeeds from the caller's view so it cannot be used to discover which emails have accounts. */
-    public function requestPasswordReset(string $email): void
+    /**
+     * Always succeeds from the caller's view so it cannot be used to discover which emails have accounts.
+     * $basePath is the install prefix ('' or e.g. '/learning', from Request::$basePath): the host always comes from config.
+     */
+    public function requestPasswordReset(string $email, string $basePath = ''): void
     {
+        if (preg_match('#^(/[A-Za-z0-9._~-]+)*$#', $basePath) !== 1) { $basePath = ''; }
         $user = $this->db->one("SELECT id FROM users WHERE email = ? AND account_status = 'active'", [$email]);
         if ($user === null) {
             return;
@@ -246,7 +250,7 @@ final class AuthService
                 [Ids::uuidv7(), $user['id'], Crypto::sha256($token), $now, Clock::plus('+' . self::RESET_TOKEN_MINUTES . ' minutes', $now)]);
             $this->audit->security($user['id'], 'password_reset_requested');
         });
-        $this->mailer->sendPasswordReset($email, $this->config->appUrl() . '/reset-password?token=' . $token);
+        $this->mailer->sendPasswordReset($email, $this->config->appUrl() . $basePath . '/reset-password?token=' . $token);
     }
 
     public function resetPassword(string $token, string $password): void
