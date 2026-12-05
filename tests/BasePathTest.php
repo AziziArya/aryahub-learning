@@ -91,10 +91,18 @@ final class BasePathTest extends TestCase
 
     public function testSetupFormsAndErrorPageFollowTheBase(): void
     {
+        // Through the controller: the test database is not empty, so the page is "blocked" and shows no forms, but the layout still follows the base.
         $setup = $this->get('/setup', '/learning', ['setup_token' => str_repeat('t', 30)]);
         $this->assertSame(200, $setup->status);
-        $this->assertContains('action="/learning/setup"', $setup->body);
         $this->assertContains('href="/learning/assets/foundation.css"', $setup->body);
+        // The forms themselves: render the unblocked state (migrations done, no administrator yet) so both forms appear.
+        $forms = (new AryaHub\View\View($this->root() . '/templates'))->render('setup', [
+            'title' => 'Setup', 'checks' => [], 'pending' => [], 'result' => null, 'error' => null, 'notice' => null,
+            'blocked' => false, 'needsAdmin' => true, 'base' => '/learning',
+        ]);
+        $this->assertContains('action="/learning/setup"', $forms);
+        $this->assertContains('action="/learning/setup/admin"', $forms);
+        $this->assertContains('href="/learning/assets/foundation.css"', $forms);
 
         $missing = $this->get('/no-such-page', '/learning');
         $this->assertSame(404, $missing->status);

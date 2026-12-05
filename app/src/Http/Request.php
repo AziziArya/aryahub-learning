@@ -31,7 +31,7 @@ final class Request
     public static function basePathFrom(string $scriptName): string
     {
         $script = (string) (parse_url($scriptName, PHP_URL_PATH) ?: '');
-        $base = rtrim(str_replace('\\', '/', dirname($script)), '/');
+        $base = rtrim(dirname(str_replace('\\', '/', $script)), '/');
         return preg_match('#^(/[A-Za-z0-9._~-]+)+$#', $base) === 1 && !preg_match('#/\.\.?(/|$)#', $base) ? $base : '';
     }
 
