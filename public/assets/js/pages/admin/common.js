@@ -1,6 +1,6 @@
 import { h } from '../../core/dom.js';
 import { faNumber, formatDateTime } from '../../core/format.js';
-export const adminNav=(go,active)=>h('nav',{class:'admin-tabs','aria-label':'بخش‌های مدیریت'},...[["/admin","داشبورد"],["/admin/users","کاربران"],["/admin/content","محتوا"],["/admin/quizzes","آزمون‌ها"],["/admin/moderation","نظارت"],["/admin/analytics","تحلیل"],["/admin/logs","گزارش‌ها"],["/admin/feedback","بازخورد"],["/admin/challenges","چالش‌ها"]].map(([p,t])=>h('a',{href:`#${p}`,class:p===active?'admin-tabs__active':''},t)));
+export const adminNav=(go,active)=>h('nav',{class:'admin-tabs','aria-label':'بخش‌های مدیریت'},...[["/admin","داشبورد"],["/admin/users","کاربران"],["/admin/content","محتوا"],["/admin/quizzes","آزمون‌ها"],["/admin/moderation","نظارت"],["/admin/analytics","تحلیل"],["/admin/logs","گزارش‌ها"],["/admin/export","خروجی داده"],["/admin/feedback","بازخورد"],["/admin/challenges","چالش‌ها"]].map(([p,t])=>h('a',{href:`#${p}`,class:p===active?'admin-tabs__active':''},t)));
 export const page=(title,intro,go,active,...body)=>h('div',{},h('header',{class:'page-header'},h('h1',{},title),h('p',{class:'page-header__text'},intro)),adminNav(go,active),...body);
 export const stat=(l,v)=>h('article',{class:'card stat-card'},h('p',{class:'stat-card__label'},l),h('strong',{class:'stat-card__value'},faNumber(Number(v??0))));
 export const badge=(t,tone='info')=>h('span',{class:`badge badge--${tone}`},t);

@@ -1,0 +1,160 @@
+# Learning Analytics datasets (B5.1)
+
+Pseudonymous exports for data science and machine learning. Built by `app/src/Modules/Analytics/DatasetExporter.php`; the column lists below match
+`DatasetExporter::COLUMNS` exactly, in order (a test pins this). Admin UI: **مدیریت › خروجی داده** (`#/admin/export`).
+
+## Request
+`GET /api/admin/export/{dataset}?from=&to=&format=csv|json&bom=0|1`
+- **Admins only.** Anonymous requests get 401, other users 403. At most **10 exports per hour** per admin (429 with `Retry-After`).
+- `from`, `to`: ISO-8601 date-times. Offsets are converted to UTC. The window is **half-open `[from, to)`** and **at most 90 days** wide.
+  Without them you get the last 30 whole UTC days (`to` = next midnight UTC).
+- `format`: `csv` (default) or `json`. `bom=1` adds a UTF-8 byte-order mark so Excel opens Persian text correctly. It is CSV only and off by default.
+- **Limits:** at most **100,000 rows** per export. Larger exports are refused **before** anything is sent, with
+  `422 EXPORT_TOO_LARGE`; choose a shorter window. Rows are read from the database in chunks of 2,000 and streamed, never held in memory as a whole.
+- Errors: `400 VALIDATION_ERROR` (unknown parameter, bad date, `to <= from`, more than 90 days, `bom=1` with JSON) and `404 NOT_FOUND` (unknown dataset).
+- Every accepted export is written to the audit log: action `dataset.exported`, entity `dataset` / `{dataset}`, metadata `from`, `to`, `format`, `rows`,
+  and the admin as actor. The data itself is never stored there. The record is written before the download starts, so an interrupted download is still logged.
+- File name: `aryahub-{dataset}-{from date}_{to date}.{csv|json}`. The response header `X-Export-Rows` carries the row count.
+- **Check every file for completeness before analysis.** The body is streamed, and once the download has started the status can no longer change. If the
+  connection or the server stops part-way, the file is silently shorter.
+  - Compare the file's data rows with the `X-Export-Rows` header, or with the `rows` value of the matching `dataset.exported` audit row (admin › گزارش‌ها).
+  - CSV: data rows = lines − 1 (the header). JSON: `rows` must have `rowCount` entries, and a cut-off JSON file does not parse at all.
+  - If the counts differ, discard the file and export again.
+
+## Format
+- **CSV:** RFC 4180, UTF-8, comma separator, CRLF line ends, one header row with the column names below. Empty cell = null.
+  Booleans are `1`/`0`. *CSV-injection guard:* a text cell that starts with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. Plain numbers such as `-5`
+  are left alone.
+- **JSON:** `{"dataset", "from", "to", "rowCount", "columns": [...], "rows": [{column: value}, ...]}`. Numbers and booleans are typed and null is `null`.
+  `events.metadata` is a JSON **string** in both formats, so the two formats carry identical values.
+- Times are ISO-8601 UTC with milliseconds (`2026-05-10T10:00:00.000Z`). Ids are Latin UUIDs, except that a badge's `entity_id` is its code.
+- Row order: by the dataset's time column, then by id. `workspace_daily` is ordered by date, then `analytics_id`.
+
+## Who is included
+Only users with role **`student`** and account status **`active`** or **`suspended`**:
+- **Administrators** are never exported. A user who was a student and is now an admin is left out with all of their history.
+- **suspended** students are kept. Suspension is a temporary moderation state, and dropping them would bias the data.
+- **disabled** students are left out completely. This is the closest the platform has to a closed account or a withdrawal.
+- **pending** accounts are left out: they have not started.
+- Rows whose `user_id` is null are left out.
+
+## Privacy rules
+- The only person key is `users.analytics_id`, a random UUID that is separate from the internal `users.id`. Use it to join the datasets.
+- Never exported: `users.id`, name, email, password data, IP, device, session, `avatar_ref`, user preferences, group membership, and every free text:
+  task/goal/note titles and bodies, feedback, report reasons, quiz-rating comments, short-answer text (`quiz_answers.answer_value` is only read to list
+  chosen option ids), and idempotency keys (they embed user ids).
+- `entity_id` (events) and `source_id` (xp) are kept only for **shared content**: quiz, question, assignment, exam, resource, badge, challenge.
+  For a student's private records (task, note, goal, focus session, feedback) they are blank.
+- **Indirect identification (residual risk):** exact timestamps plus a small class can let someone who knows the students guess who an `analytics_id` is.
+  For example, "the only student who logged in at 07:12 on Saturday". For that reason sign-up is reduced to a month and group membership is not exported.
+  Activity times stay exact because they are the research signal. Before sharing a file **outside** the school, treat it as personal data: share it only
+  under an agreement, and consider dropping rare rows or coarsening times. Admins can already see the identified data in the app; the export does not
+  give them more.
+
+## Datasets
+
+### `students`
+Roster: eligible students who had signed up **before `to`**. `from` is not used.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| analytics_id | uuid | pseudonymous student key | `users.analytics_id` |
+| signup_month | string `YYYY-MM` | month of sign-up (UTC), deliberately coarse | `users.created_at` |
+
+### `quiz_attempts`
+One row per attempt **started** in the window. Every attempt status is included.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| attempt_id | uuid | attempt key (joins `quiz_answers`) | `quiz_attempts.id` |
+| analytics_id | uuid | student | `users.analytics_id` |
+| quiz_id | uuid | quiz | `quiz_versions.quiz_id` |
+| quiz_version_id | uuid | exact version taken | `quiz_attempts.quiz_version_id` |
+| quiz_type | `official`/`community` | who made the quiz | `quizzes.quiz_type` |
+| status | `in_progress`/`submitted`/`abandoned`/`expired` | state now | `quiz_attempts.status` |
+| started_at | time | start | `quiz_attempts.started_at` |
+| submitted_at | time or null | submission (null unless submitted) | `quiz_attempts.submitted_at` |
+| duration_seconds | int or null | server-measured duration | `quiz_attempts.duration_seconds` |
+| score, max_score | float or null | points earned / possible | `quiz_attempts.score`, `max_score` |
+| percentage | float or null | 0–100 | `quiz_attempts.percentage` |
+| correct_count, incorrect_count, unanswered_count | int or null | per-question outcome counts | `quiz_attempts.*_count` |
+
+### `quiz_answers`
+One row per saved answer, **last saved** in the window. Re-saving an answer moves its time: only the final answer is stored.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| attempt_id | uuid | attempt | `quiz_answers.attempt_id` |
+| analytics_id | uuid | student | via `quiz_attempts.user_id` |
+| question_id | uuid | question (per quiz version) | `quiz_answers.question_id` |
+| question_type | `single_choice`/`multiple_choice`/`true_false`/`short_answer` | | `questions.question_type` |
+| selected_option_ids | string or null | chosen option ids separated by `;`; **always null for short answers** (the text is never exported) | `quiz_answers.answer_value.optionIds` |
+| is_correct | bool or null | null until the attempt is graded | `quiz_answers.is_correct` |
+| points_earned | float or null | | `quiz_answers.points_earned` |
+| answered_at | time | last save of this answer | `quiz_answers.answered_at` |
+| seconds_since_attempt_start | int | `answered_at − started_at`. Per-question time on task is **not stored**; differences between consecutive answers only approximate it | computed |
+
+### `events`
+One row per analytics event in the window. Meanings: [events.md](events.md).
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| event_id | uuid | event key (UUIDv7) | `analytics_events.id` |
+| analytics_id | uuid | student | `users.analytics_id` |
+| event_name | string | one of the 30 names in events.md | `analytics_events.event_name` |
+| occurred_at | time | | `analytics_events.occurred_at` |
+| entity_type | string or null | e.g. `quiz`, `task` | `analytics_events.entity_type` |
+| entity_id | string or null | content id; **blank for private entities** (task, note, goal, focus_session, feedback, xp) | `analytics_events.entity_id` |
+| source | `server` | where it was recorded | `analytics_events.source` |
+| application_version | string or null | app version at the time | `analytics_events.application_version` |
+| metadata | JSON string | **whitelisted** keys only, scalars only (see below), `{}` if none | `analytics_events.metadata` |
+
+Whitelisted metadata (`DatasetExporter::EVENT_META`):
+
+| Event | Keys |
+|---|---|
+| login_completed | deviceNew |
+| resource_viewed | type |
+| quiz_started, question_answered, quiz_abandoned, quiz_reviewed, community_quiz_attempted | attemptId |
+| quiz_submitted | attemptId, percentage, timedOut, durationSeconds |
+| community_quiz_published | version |
+| feedback_submitted | category |
+| streak_updated | current, longest |
+| xp_awarded | amount, reason, source |
+| focus_started | timerType, plannedSeconds |
+| focus_completed | timerType, plannedSeconds, focusSeconds |
+| note_created | linked |
+| task_created, task_completed | sourceType |
+
+Every other key is dropped. `content_reported.reason` is free text and is **never** exported.
+
+### `xp`
+The XP ledger: one row per award in the window. There is no running total; sum `amount` per student yourself.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| xp_event_id | uuid | ledger entry | `xp_events.id` |
+| analytics_id | uuid | student who received the XP | `users.analytics_id` |
+| amount | int | XP granted (after daily caps) | `xp_events.amount` |
+| source_type | string | `quiz`, `assignment`, `task`, `focus`, `challenge`, `creator` | `xp_events.source_type` |
+| source_id | string or null | the quiz/assignment/challenge id (`creator`: the quiz); **blank for `task` and `focus`** | `xp_events.source_id` |
+| reason | string | fixed code, e.g. `quiz_completed`, `quiz_improved`, `task_completed`, `creator_rating` | `xp_events.reason` |
+| created_at | time | | `xp_events.created_at` |
+
+### `workspace_daily`
+One row per student per UTC day with any workspace activity in the window. Counts and minutes only, no text.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| analytics_id | uuid | student | `users.analytics_id` |
+| date | `YYYY-MM-DD` | UTC day | |
+| tasks_created | int | tasks created that day | `tasks.created_at` |
+| tasks_completed | int | tasks whose (current) completion time is that day | `tasks.completed_at` |
+| notes_created | int | notes created that day | `notes.created_at` |
+| goals_created | int | goals created that day | `goals.created_at` |
+| focus_sessions_completed | int | completed focus timers (breaks excluded) | `focus_sessions` (status `completed`, ended that day) |
+| focus_minutes | int | `floor(sum(focus_seconds) / 60)` of those sessions; pauses excluded | `focus_sessions.focus_seconds` |
+
+Caveats: counts come from the rows that **exist now**. A task or note the student deleted is no longer counted, and a task that was re-opened has no
+`completed_at`. Interrupted or cancelled focus sessions are not counted, the same rule as the admin overview. If `from`/`to` fall inside a day, only the
+activity inside the window is counted for that day.

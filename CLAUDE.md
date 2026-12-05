@@ -42,7 +42,7 @@
 
 ## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
 - فایل فونت `public/assets/fonts/Vazirmatn-Variable.woff2` و `OFL.txt` در ریپو نیست. مالک آن را جدا تهیه می‌کند. `fonts.css` آدرس نسبی دارد و تا آن موقع فونت سیستم استفاده می‌شود.
-- Export دیتاست برای Learning Analytics (CSV/JSON با `users.analytics_id`) ساخته نشده.
+- Export دیتاست (B5.1) در working tree پیاده شده: `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. هنوز commit و مستقر نشده؛ نتیجهٔ CI: UNKNOWN.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
 - آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
 - آمار پیشرفتهٔ ادمین (retention، فعالیت دورهٔ آزمون) فقط تا `analytics/overview`.
@@ -74,9 +74,10 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - فایل‌هایی که روی هاست باید حذف شوند.
 - بعد از آنکه مالک استقرار را تأیید کرد، «آخرین commit مستقرشده» پایین همین بخش به‌روز شود.
 
-**آخرین وضعیت مستقرشده:** `123bf64` (B4.7) به‌اضافهٔ ۸ فایل که روی هاست دستی ویرایش شده‌اند
-(`Request.php`، `learning/index.php`، `learning/.htaccess`، `assets/js/core/api.js`، `templates/{shell,layout,setup,home}.php`).
-این بر اساس اسنپ‌شات ۲۰۲۶-۱۲-۰۵ است. B4.8 این ویرایش‌های دستی را جایگزین می‌کند. بعد از استقرار B4.8، hash آن commit را اینجا بنویس.
+**آخرین commit مستقرشده:** `52bf220` (B4.8، مستقر و تأییدشده توسط مالک در ۲۰۲۶-۱۲-۰۶).
+مالک روی هاست این‌ها را بررسی کرد: health، سایت، لاگین ادمین، ۴۰۳ برای `root.php` و `config.php`، و نمایش رسپانسیو روی گوشی.
+هاست حالا دقیقاً برابر این commit است و هیچ فایلی روی آن دستی ویرایش نشده. تنها فایل‌های مخصوص هاست `learning/root.php` و `config/config.php` هستند.
+مبنای لیست آپلود بعدی: `git diff --name-status 52bf220..HEAD`.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،

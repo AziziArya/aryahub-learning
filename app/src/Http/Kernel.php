@@ -36,6 +36,7 @@ final class Kernel
         if ($req->method === 'HEAD') {   // uptime monitors use HEAD: answer exactly like GET, without the body
             $res = $this->handle(new Request('GET', $req->path, $req->query, $req->headers, $req->cookies, $req->rawBody, $req->ip, $req->basePath));
             $res->body = '';
+            $res->stream = null;
             return $res;
         }
         $requestId = bin2hex(random_bytes(6));

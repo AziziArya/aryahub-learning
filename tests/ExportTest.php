@@ -1,0 +1,274 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/ApiTestCase.php';
+
+use AryaHub\Http\HttpException;
+use AryaHub\Http\Principal;
+use AryaHub\Http\Request;
+use AryaHub\Http\Response;
+use AryaHub\Modules\Analytics\DatasetExporter;
+use AryaHub\Modules\Analytics\ExportController;
+
+/** B5.1: pseudonymous research exports. Admin only, audited, students only, no direct identifiers, half-open UTC windows, capped. */
+final class ExportTest extends ApiTestCase
+{
+    private const WINDOW = 'from=2026-05-01T00:00:00Z&to=2026-05-11T00:00:00Z';
+    private const MARKERS = ['TASK-TITLE-MARKER', 'TASK-DESC-MARKER', 'NOTE-TITLE-MARKER', 'NOTE-BODY-MARKER', 'FEEDBACK-TITLE-MARKER', 'FEEDBACK-MESSAGE-MARKER',
+        'REPORT-REASON-MARKER', 'zebra-short-answer', 'Alice Persona', 'Bob Persona', 'Carol Persona', 'Dave Persona', '@example.test', '203.0.113.', '198.51.100.', '192.0.2.'];
+
+    private function export(Client $c, string $dataset, string $qs = self::WINDOW): Response { return $c->get("/api/admin/export/$dataset" . ($qs === '' ? '' : "?$qs")); }
+
+    /** @return list<list<string>> rows including the header */
+    private function csv(Response $r): array
+    {
+        $this->assertSame(200, $r->status, 'export failed: ' . $r->body);
+        $lines = explode("\r\n", $r->contents());
+        $this->assertSame('', array_pop($lines), 'every CSV line ends with CRLF');
+        return array_map(static fn(string $l): array => str_getcsv($l, ',', '"', ''), $lines);
+    }
+
+    private function aid(string $email): string { return (string) $this->db->value('SELECT analytics_id FROM users WHERE email = ?', [$email]); }
+
+    /** Alice and Bob active, Carol disabled, Dave suspended, plus one admin. All activity on 2026-05-10. @return array<string, mixed> */
+    private function world(): array
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        $quiz = $this->publishQuiz($adm);
+        $alice = $this->student('alice@example.test', 'Alice Persona');
+        $bob = $this->student('bob@example.test', 'Bob Persona');
+        $carol = $this->student('carol@example.test', 'Carol Persona');
+        $dave = $this->student('dave@example.test', 'Dave Persona');
+
+        // Alice: an attempt whose short answer is free text that must never leave the server.
+        $a = $this->json($alice->post("/api/quizzes/$quiz/attempts"), 201)['attempt'];
+        foreach ($a['questions'] as $q) {
+            if ($q['prompt'] === 'Default HTTPS port?') { $this->assertSame(200, $alice->put("/api/attempts/{$a['attemptId']}/answers/{$q['id']}", ['answer' => ['text' => 'zebra-short-answer']])->status); }
+            if ($q['prompt'] === 'Pick the private IPv4 ranges') { $this->assertSame(200, $alice->put("/api/attempts/{$a['attemptId']}/answers/{$q['id']}", ['answer' => ['optionIds' => [$q['options'][0]['id'], $q['options'][2]['id']]]])->status); }
+        }
+        $this->json($alice->post("/api/attempts/{$a['attemptId']}/submit"));
+        $this->takeQuiz($bob, $quiz, false);
+        $this->takeQuiz($carol, $quiz);
+        $this->takeQuiz($dave, $quiz);
+
+        $task = $this->json($alice->post('/api/workspace/tasks', ['title' => 'TASK-TITLE-MARKER', 'description' => 'TASK-DESC-MARKER']), 201)['task'];
+        $this->json($alice->patch("/api/workspace/tasks/{$task['id']}", ['status' => 'completed']));
+        $note = $this->json($alice->post('/api/workspace/notes', ['title' => 'NOTE-TITLE-MARKER', 'content' => 'NOTE-BODY-MARKER']), 201)['note'];
+        $this->json($alice->post('/api/feedback', ['category' => 'bug', 'title' => 'FEEDBACK-TITLE-MARKER', 'message' => 'FEEDBACK-MESSAGE-MARKER']), 201);
+        $this->app['events']->record($this->userId('bob@example.test'), 'content_reported', null, 'quiz', $quiz, ['reason' => 'REPORT-REASON-MARKER']);
+
+        $this->db->exec("UPDATE users SET account_status = 'disabled' WHERE email = 'carol@example.test'");
+        $this->db->exec("UPDATE users SET account_status = 'suspended' WHERE email = 'dave@example.test'");
+        return ['adm' => $adm, 'alice' => $alice, 'quiz' => $quiz, 'task' => $task['id'], 'note' => $note['id'], 'attempt' => $a['attemptId']];
+    }
+
+    public function testOnlyAdministratorsMayExportAndUnknownDatasetsAre404(): void
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin(); $s = $this->student('s@example.test'); $anon = $this->client();
+        foreach (array_keys(DatasetExporter::COLUMNS) as $ds) {
+            $this->assertSame(401, $this->export($anon, $ds)->status, "anonymous $ds");
+            $this->assertSame(403, $this->export($s, $ds)->status, "student $ds");
+            $this->assertSame(200, $this->export($adm, $ds)->status, "admin $ds");
+            $this->assertSame(405, $adm->post("/api/admin/export/$ds", [])->status, "$ds is read-only");
+        }
+        $this->assertSame('NOT_FOUND', $this->json($this->export($adm, 'users'), 404)['error']['code']);
+        $this->assertSame('NOT_FOUND', $this->json($this->export($adm, '..%2Fusers'), 404)['error']['code']);
+    }
+
+    public function testNoDatasetContainsADirectIdentifierOrFreeText(): void
+    {
+        $w = $this->world();
+        $secrets = self::MARKERS;
+        foreach ($this->db->all('SELECT id, email, display_name FROM users') as $u) { array_push($secrets, $u['id'], $u['email'], $u['display_name']); }
+        foreach (['devices', 'sessions'] as $t) { foreach ($this->db->all("SELECT id FROM $t") as $r) { $secrets[] = $r['id']; } }
+        array_push($secrets, $w['task'], $w['note']);
+        foreach (array_keys(DatasetExporter::COLUMNS) as $ds) {
+            foreach (['csv', 'json'] as $format) {
+                $body = $this->export($w['adm'], $ds, self::WINDOW . "&format=$format")->contents();
+                $this->assertTrue(strlen($body) > 10, "$ds/$format is not empty");
+                foreach ($secrets as $s) { $this->assertNotContains((string) $s, $body, "$ds/$format leaks '$s'"); }
+                $this->assertSame(0, preg_match('/[a-z_]+:[0-9a-f]{8}-[0-9a-f-]{27}/', $body), "$ds/$format contains an idempotency key (they embed user ids)");
+                foreach (['user_id', 'email', 'display_name', 'ip', 'device', 'session', 'title', 'message', 'answer_value'] as $col) {
+                    $this->assertFalse(in_array($col, array_keys(DatasetExporter::COLUMNS[$ds]), true), "$ds has no $col column");
+                }
+            }
+        }
+    }
+
+    public function testOnlyActiveAndSuspendedStudentsAreExported(): void
+    {
+        $w = $this->world();
+        $rows = $this->csv($this->export($w['adm'], 'students'));
+        $this->assertSame(['analytics_id', 'signup_month'], $rows[0]);
+        $ids = array_column(array_slice($rows, 1), 0);
+        sort($ids);
+        $want = [$this->aid('alice@example.test'), $this->aid('bob@example.test'), $this->aid('dave@example.test')];
+        sort($want);
+        $this->assertSame($want, $ids, 'active and suspended students; the disabled student and the admin are left out');
+        $this->assertSame(['2026-05'], array_values(array_unique(array_column(array_slice($rows, 1), 1))), 'only the month of sign-up');
+        foreach (['quiz_attempts', 'quiz_answers', 'events', 'xp', 'workspace_daily'] as $ds) {
+            $body = $this->export($w['adm'], $ds)->contents();
+            $this->assertNotContains($this->aid('carol@example.test'), $body, "$ds excludes the disabled student");
+            $this->assertNotContains($this->aid('admin@example.test'), $body, "$ds excludes administrators");
+        }
+        $this->assertContains($this->aid('dave@example.test'), $this->export($w['adm'], 'quiz_attempts')->contents(), 'a suspended student keeps their history');
+    }
+
+    public function testHeadersFollowTheDocumentedColumnOrderAndJsonMatchesCsv(): void
+    {
+        $w = $this->world();
+        foreach (DatasetExporter::COLUMNS as $ds => $cols) {
+            $csv = $this->csv($this->export($w['adm'], $ds));
+            $this->assertSame(array_keys($cols), $csv[0], "$ds CSV header");
+            $r = $this->export($w['adm'], $ds, self::WINDOW . '&format=json');
+            $this->assertContains('application/json', $r->headers['Content-Type']);
+            $j = json_decode($r->contents(), true, 32, JSON_THROW_ON_ERROR);
+            $this->assertSame($ds, $j['dataset']);
+            $this->assertSame(['2026-05-01T00:00:00.000Z', '2026-05-11T00:00:00.000Z'], [$j['from'], $j['to']]);
+            $this->assertSame(array_keys($cols), $j['columns']);
+            $this->assertSame(count($csv) - 1, $j['rowCount']);
+            $this->assertSame(count($csv) - 1, count($j['rows']));
+            $this->assertSame((string) (count($csv) - 1), $r->headers['X-Export-Rows']);
+            foreach ($j['rows'] as $row) { $this->assertSame(array_keys($cols), array_keys($row), "$ds JSON keys"); }
+        }
+    }
+
+    public function testDatasetsCarryTheExpectedSignalsAndBlankPrivateIds(): void
+    {
+        $w = $this->world();
+        $alice = $this->aid('alice@example.test');
+        $att = json_decode($this->export($w['adm'], 'quiz_attempts', self::WINDOW . '&format=json')->contents(), true)['rows'];
+        $this->assertSame(3, count($att), 'alice, bob, dave');
+        $mine = array_values(array_filter($att, static fn(array $r): bool => $r['analytics_id'] === $alice))[0];
+        $this->assertSame([$w['attempt'], $w['quiz'], 'official', 'submitted'], [$mine['attempt_id'], $mine['quiz_id'], $mine['quiz_type'], $mine['status']]);
+        $this->assertSame('2026-05-10T10:00:00.000Z', $mine['started_at']);
+
+        $ans = json_decode($this->export($w['adm'], 'quiz_answers', self::WINDOW . '&format=json')->contents(), true)['rows'];
+        $aliceAns = array_values(array_filter($ans, static fn(array $r): bool => $r['analytics_id'] === $alice));
+        $byType = array_column($aliceAns, null, 'question_type');
+        $this->assertNull($byType['short_answer']['selected_option_ids'], 'a short answer exports no text and no ids');
+        $this->assertSame(2, count(explode(';', (string) $byType['multiple_choice']['selected_option_ids'])));
+        $this->assertSame(0, $byType['multiple_choice']['seconds_since_attempt_start']);
+
+        $ev = json_decode($this->export($w['adm'], 'events', self::WINDOW . '&format=json')->contents(), true)['rows'];
+        $by = static fn(string $name): array => array_values(array_filter($ev, static fn(array $r): bool => $r['event_name'] === $name));
+        $this->assertNull($by('task_created')[0]['entity_id'], 'private record ids are blanked');
+        $this->assertSame('task', $by('task_created')[0]['entity_type']);
+        $this->assertSame($w['quiz'], $by('quiz_submitted')[0]['entity_id'], 'shared content ids are kept');
+        $this->assertSame('{}', $by('content_reported')[0]['metadata'], 'the free-text report reason is dropped');
+        $sub = json_decode($by('quiz_submitted')[0]['metadata'], true);
+        $this->assertSame(['attemptId', 'percentage', 'timedOut', 'durationSeconds'], array_keys($sub));
+
+        $xp = json_decode($this->export($w['adm'], 'xp', self::WINDOW . '&format=json')->contents(), true)['rows'];
+        $taskXp = array_values(array_filter($xp, static fn(array $r): bool => $r['source_type'] === 'task'));
+        $this->assertTrue($taskXp !== [] && $taskXp[0]['source_id'] === null, 'task ids never appear in the XP ledger export');
+        $quizXp = array_values(array_filter($xp, static fn(array $r): bool => $r['source_type'] === 'quiz'));
+        $this->assertSame($w['quiz'], $quizXp[0]['source_id']);
+
+        $daily = json_decode($this->export($w['adm'], 'workspace_daily', self::WINDOW . '&format=json')->contents(), true)['rows'];
+        $this->assertSame([['analytics_id' => $alice, 'date' => '2026-05-10', 'tasks_created' => 1, 'tasks_completed' => 1, 'notes_created' => 1, 'goals_created' => 0,
+            'focus_sessions_completed' => 0, 'focus_minutes' => 0]], $daily, 'counts only, one row per student and active day');
+    }
+
+    public function testTheWindowIsHalfOpenInUtc(): void
+    {
+        $this->freezeAt('2026-04-20 09:00:00');
+        $adm = $this->admin(); $this->student('w@example.test');
+        $uid = $this->userId('w@example.test');
+        $this->db->exec('DELETE FROM analytics_events');
+        foreach (['2026-04-30 23:59:59.999' => 'goal_created', '2026-05-01 00:00:00' => 'task_created', '2026-05-10 23:59:59.999' => 'note_created', '2026-05-11 00:00:00' => 'focus_started'] as $at => $name) {
+            $this->freezeAt($at); $this->app['events']->record($uid, $name);
+        }
+        $this->freezeAt('2026-05-12 08:00:00');
+        $names = array_column(array_slice($this->csv($this->export($adm, 'events')), 1), 2);
+        $this->assertSame(['task_created', 'note_created'], $names, 'from is included, to is excluded, rows are in time order');
+        $this->assertSame(['task_created'], array_column(array_slice($this->csv($this->export($adm, 'events', 'from=2026-05-01T00:00:00Z&to=2026-05-01T00:00:00.001Z')), 1), 2));
+        $this->assertSame(['note_created'], array_column(array_slice($this->csv($this->export($adm, 'events', 'from=2026-05-11T02:30:00%2B03:30&to=2026-05-11T00:00:00Z')), 1), 2),
+            'offsets are converted to UTC before comparing');
+    }
+
+    public function testBadParametersAndTheRangeCapAreRefused(): void
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        foreach (['from=2026-01-01T00:00:00Z&to=2026-05-01T00:00:00Z' => 'from', 'from=2026-05-02T00:00:00Z&to=2026-05-01T00:00:00Z' => 'to',
+                  'from=yesterday' => 'from', 'format=xlsx' => 'format', 'format=json&bom=1' => 'bom', 'bom=2' => 'bom', 'limit=5' => 'limit'] as $qs => $field) {
+            $e = $this->json($this->export($adm, 'events', $qs), 400)['error'];
+            $this->assertSame('VALIDATION_ERROR', $e['code'], $qs);
+            $this->assertSame($field, $e['details'][0]['field'], $qs);
+        }
+        $this->assertSame(200, $this->export($adm, 'events', 'from=2026-02-09T00:00:00Z&to=2026-05-10T00:00:00Z')->status, 'exactly 90 days is allowed');
+        $this->assertSame(200, $this->export($adm, 'events', '')->status, 'defaults: the last 30 whole UTC days');
+    }
+
+    public function testTheRowCapIsCheckedBeforeAnythingIsSentOrAudited(): void
+    {
+        $this->world();
+        $before = $this->count('SELECT COUNT(*) FROM audit_log');
+        $c = new ExportController(new DatasetExporter($this->db, 2), $this->app['audit']);
+        $req = new Request('GET', '/api/admin/export/events', ['from' => '2026-05-01T00:00:00Z', 'to' => '2026-05-11T00:00:00Z']);
+        $req->principal = new Principal($this->userId('admin@example.test'), 'admin', 's');
+        $e = $this->assertThrows(HttpException::class, static fn() => $c->export($req, ['dataset' => 'events']));
+        $this->assertSame([422, 'EXPORT_TOO_LARGE'], [$e->status, $e->errorCode]);
+        $this->assertSame($before, $this->count('SELECT COUNT(*) FROM audit_log'), 'a refused export is not audited');
+        $this->assertSame(2, (new DatasetExporter($this->db, 2))->maxRows());
+        $this->assertSame(DatasetExporter::MAX_ROWS, (new DatasetExporter($this->db))->maxRows());
+    }
+
+    public function testEveryExportIsAuditedWithoutItsData(): void
+    {
+        $w = $this->world();
+        $this->db->exec('DELETE FROM audit_log');
+        $rows = count($this->csv($this->export($w['adm'], 'quiz_attempts'))) - 1;
+        $a = $this->db->one("SELECT actor_user_id, action, entity_type, entity_id, metadata FROM audit_log WHERE action = 'dataset.exported'");
+        $this->assertSame([$this->userId('admin@example.test'), 'dataset', 'quiz_attempts'], [$a['actor_user_id'], $a['entity_type'], $a['entity_id']]);
+        $this->assertSame(['from' => '2026-05-01T00:00:00.000Z', 'to' => '2026-05-11T00:00:00.000Z', 'format' => 'csv', 'rows' => $rows], json_decode((string) $a['metadata'], true));
+        $this->assertSame(3, $rows);
+        $seen = $this->json($w['adm']->get('/api/admin/audit?from=2026-05-01T00:00:00Z&to=2026-05-11T00:00:00Z'))['audit'][0];
+        $this->assertSame(['dataset.exported', 'quiz_attempts'], [$seen['action'], $seen['entityId'] ?? null]);
+        $this->assertSame(['csv', 3], [$seen['metadata']['format'] ?? null, $seen['metadata']['rows'] ?? null], 'the audit viewer shows format and row count');
+        $this->assertSame(400, $this->export($w['adm'], 'events', 'format=xlsx')->status);
+        $this->assertSame(1, $this->count("SELECT COUNT(*) FROM audit_log WHERE action = 'dataset.exported'"), 'a rejected request is not audited');
+    }
+
+    public function testCsvCellsAreSafeForSpreadsheetsAndUtf8(): void
+    {
+        foreach (['=1+1' => "'=1+1", '+cmd' => "'+cmd", '-x' => "'-x", '@SUM(A1)' => "'@SUM(A1)", "\tx" => "'\tx", '-5' => '-5', '-2.5' => '-2.5', 'a,b' => '"a,b"',
+                  'say "hi"' => '"say ""hi"""', "line\nbreak" => "\"line\nbreak\"", 'آریاهاب' => 'آریاهاب', '=x,y' => "\"'=x,y\""] as $in => $out) {
+            $this->assertSame($out, DatasetExporter::csvCell($in), "cell $in");
+        }
+        $this->assertSame('', DatasetExporter::csvCell(null));
+        $this->assertSame('-7', DatasetExporter::csvCell(-7));
+        $this->assertSame('1', DatasetExporter::csvCell(true));
+        $this->assertSame('{}', DatasetExporter::eventMeta('xp_awarded', '{"a":1}'), 'unknown keys are dropped');
+        $this->assertSame('{"amount":5,"reason":"quiz_completed"}', DatasetExporter::eventMeta('xp_awarded', '{"amount":5,"reason":"quiz_completed","secret":"x"}'));
+        $this->assertSame('{}', DatasetExporter::eventMeta('content_reported', '{"reason":"free text"}'));
+    }
+
+    public function testDownloadHeadersAndTheOptionalByteOrderMark(): void
+    {
+        $w = $this->world();
+        $plain = $this->export($w['adm'], 'students');
+        $this->assertSame('text/csv; charset=utf-8', $plain->headers['Content-Type']);
+        $this->assertSame('attachment; filename="aryahub-students-2026-05-01_2026-05-11.csv"', $plain->headers['Content-Disposition']);
+        $this->assertSame('no-store', $plain->headers['Cache-Control']);
+        $this->assertTrue(str_starts_with($plain->contents(), 'analytics_id,'), 'no BOM by default');
+        $this->assertTrue(str_starts_with($this->export($w['adm'], 'students', self::WINDOW . '&bom=1')->contents(), "\xEF\xBB\xBFanalytics_id,"), 'BOM on request, for Excel');
+        $head = $w['adm']->call('HEAD', '/api/admin/export/students?' . self::WINDOW);
+        $this->assertSame(200, $head->status);
+        $this->assertSame('', $head->contents(), 'HEAD sends no body');
+    }
+
+    public function testExportsAreRateLimitedPerAdministrator(): void
+    {
+        $this->boot(['rate_limit_enabled' => true]);
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        for ($i = 1; $i <= 10; $i++) { $this->assertSame(200, $this->export($adm, 'students')->status, "export $i"); }
+        $r = $this->export($adm, 'students');
+        $this->assertSame(429, $r->status, 'the 11th export within an hour is refused');
+        $this->assertTrue(isset($r->headers['Retry-After']));
+    }
+}

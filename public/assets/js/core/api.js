@@ -38,11 +38,31 @@ export async function request(method, path, { query, body, signal } = {}) {
   }
   const data = await readBody(response);
   if (response.ok) { return data; }
+  throw failure(response, data, path);
+}
+
+function failure(response, data, path) {
   const e = data?.error ?? {};
   const error = new ApiError({ status: response.status, code: e.code ?? (response.status >= 500 ? 'INTERNAL' : 'GENERIC'), message: e.message ?? '', details: e.details ?? null,
     requestId: e.requestId ?? null, retryAfter: Number(response.headers.get('Retry-After')) || null });
   if (response.status === 401) { onUnauthorized(path, error); }
-  throw error;
+  return error;
+}
+
+/** GET a file (CSV/JSON export). Resolves to { blob, filename }; failures are the same ApiError as request(). */
+export async function download(path, { query, signal } = {}) {
+  let response;
+  try {
+    response = await fetch(buildUrl(path, query), { method: 'GET', headers: { Accept: '*/*' }, credentials: 'same-origin', signal });
+  } catch (cause) {
+    if (cause?.name === 'AbortError') { throw cause; }
+    throw new ApiError({ status: 0, code: 'NETWORK' });
+  }
+  if (!response.ok) { throw failure(response, await readBody(response), path); }
+  const match = /filename="([A-Za-z0-9._-]+)"/.exec(response.headers.get('Content-Disposition') ?? '');
+  let blob;
+  try { blob = await response.blob(); } catch { throw new ApiError({ status: 0, code: 'NETWORK' }); }
+  return { blob, filename: match ? match[1] : 'export' };
 }
 
 export const api = {

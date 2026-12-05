@@ -25,6 +25,7 @@ const routes = [
   { path: '/admin/moderation', access: 'admin', load: () => import('./pages/admin/moderation.js') },
   { path: '/admin/analytics', access: 'admin', load: () => import('./pages/admin/analytics.js') },
   { path: '/admin/logs', access: 'admin', load: () => import('./pages/admin/logs.js') },
+  { path: '/admin/export', access: 'admin', load: () => import('./pages/admin/export.js') },
   { path: '/admin/feedback', access: 'admin', load: () => import('./pages/admin/feedback.js') },
   { path: '/admin/challenges', access: 'admin', load: () => import('./pages/admin/challenges.js') },
   { path: '/community', access: 'auth', load: () => import('./pages/student/community.js') },

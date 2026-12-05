@@ -20,7 +20,7 @@ final class LogsController extends ApiController
 {
     public const MAX_RANGE_DAYS = 90;
     private const DEFAULT_RANGE_DAYS = 30;
-    private const AUDIT_META = ['from', 'to', 'fields', 'sets', 'type', 'target', 'version', 'creator', 'status'];
+    private const AUDIT_META = ['from', 'to', 'fields', 'sets', 'type', 'target', 'version', 'creator', 'status', 'format', 'rows'];
     private const SECURITY_META = ['recognizedCount', 'reason', 'otherSessionsRevoked', 'self'];
     private const SECURITY_TYPES = ['login_failed', 'login_blocked', 'device_flagged', 'device_revoked', 'device_restored', 'password_changed', 'password_reset_requested', 'password_reset_completed', 'session_revoked'];
 

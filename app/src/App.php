@@ -19,7 +19,9 @@ use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Analytics\AnalyticsController;
+use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Analytics\EventRecorder;
+use AryaHub\Modules\Analytics\ExportController;
 use AryaHub\Modules\Analytics\OverviewService;
 use AryaHub\Modules\Audit\AuditLog;
 use AryaHub\Modules\Auth\AuthController;
@@ -107,6 +109,7 @@ final class App
         $adminC = new AdminController($db, $auth, $audit);
         $logsC = new LogsController($db);
         $analyticsC = new AnalyticsController(new OverviewService($db));
+        $exportC = new ExportController(new DatasetExporter($db), $audit);
         $quizC = new QuizController($attempts);
         $quizAdminC = new QuizAdminController($db, $quizzes);
         $acadC = new AcademicController($academic);
@@ -225,6 +228,8 @@ final class App
         $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);
         $r->add('GET', '/api/admin/security-events', $logsC->securityEvents(...), $admin);
         $r->add('GET', '/api/admin/analytics/overview', $analyticsC->overview(...), $admin + ['rateLimit' => [30, 60]]);
+        // Research datasets (pseudonymous, streamed). 10 exports per hour per admin; each one is audited.
+        $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
         foreach (['subjects', 'topics', 'assignments', 'exams', 'resources'] as $entity) {
             $c = new ContentAdminController($db, $audit, $entity);
             $r->add('GET', "/api/admin/$entity", $c->list(...), $admin);

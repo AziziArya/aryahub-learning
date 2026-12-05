@@ -10,7 +10,31 @@ final class Response
     /** @var list<array{name: string, value: string, options: array<string, mixed>}> */
     public array $cookies = [];
 
+    /**
+     * Optional streamed body (large downloads): called at emit time with a writer, so the whole body never sits in memory.
+     * When set, $body is ignored. @var (\Closure(callable(string): void): void)|null
+     */
+    public ?\Closure $stream = null;
+
     public function __construct(public int $status = 200, public string $body = '') {}
+
+    /** @param \Closure(callable(string): void): void $producer */
+    public static function streamed(\Closure $producer, string $contentType, int $status = 200): self
+    {
+        $r = new self($status);
+        $r->stream = $producer;
+        $r->headers['Content-Type'] = $contentType;
+        return $r;
+    }
+
+    /** The full body, running the stream into a buffer if there is one (tests and small responses only). */
+    public function contents(): string
+    {
+        if ($this->stream === null) { return $this->body; }
+        $out = '';
+        ($this->stream)(static function (string $chunk) use (&$out): void { $out .= $chunk; });
+        return $out;
+    }
 
     public static function json(mixed $data, int $status = 200): self
     {
@@ -52,6 +76,17 @@ final class Response
         http_response_code($this->status);
         foreach ($this->headers as $k => $v) { header($k . ': ' . $v); }
         foreach ($this->cookies as $c) { setcookie($c['name'], $c['value'], $c['options']); }
-        echo $this->body;
+        if ($this->stream === null) {
+            echo $this->body;
+            return;
+        }
+        // Write through: shared hosting must not buffer a large export in memory. A buffer that cannot be removed (e.g. zlib) is left alone.
+        while (ob_get_level() > 0 && @ob_end_flush()) {}
+        try {
+            ($this->stream)(static function (string $chunk): void { echo $chunk; flush(); });
+        } catch (\Throwable $e) {
+            // Headers are already sent, so the status cannot change any more: the download simply ends early. Details go to the log.
+            error_log('[aryahub] stream aborted: ' . $e::class . ': ' . $e->getMessage());
+        }
     }
 }
