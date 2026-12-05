@@ -14,6 +14,15 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L,QSA]
 </IfModule>
 
+# Scripts and styles: always revalidate (a cheap 304 when unchanged). Inner ES modules are imported without ?v=, so the host's
+# 7-day cache would otherwise keep serving old copies after an upload.
+<IfModule mod_headers.c>
+<FilesMatch "\.(js|css)$">
+Header set Cache-Control "no-cache"
+Header unset Expires
+</FilesMatch>
+</IfModule>
+
 # Never serve dotfiles, the optional root pointer or its example
 <FilesMatch "^(\.|root\.php$|root\.php\.example$)">
 <IfModule mod_authz_core.c>

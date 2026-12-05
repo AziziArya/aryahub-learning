@@ -74,6 +74,21 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - فایل‌هایی که روی هاست باید حذف شوند.
 - بعد از آنکه مالک استقرار را تأیید کرد، «آخرین commit مستقرشده» پایین همین بخش به‌روز شود.
 
+### قانون «اسنپ‌شات هاست» (دائمی)
+وقتی مالک بگوید «آماده آپلود» یا «اسنپ‌شات را به‌روز کن»، این دو پوشه را به‌روز کن تا مالک فقط آن‌ها را zip و آپلود کند (ساختار تودرتو عوض نشود):
+- `C:\Users\Administrator\Downloads\host-snapshot\learning\learning`: وب‌روت، از `public/`.
+- `C:\Users\Administrator\Downloads\host-snapshot\AryaHubPrivate\AryaHubPrivate`: پوشهٔ خصوصی، از `app/`، `templates/`، `bin/`، `database/` و `.htaccess` ریشه.
+
+قوانین:
+- فقط از HEAD که CI برایش سبز شده، بایت‌به‌بایت (`git cat-file blob`). اگر working tree تغییر commitنشده دارد یا سبز بودن CI معلوم نیست: **توقف و پرسش**.
+- فقط فایل‌های `git diff --name-status <آخرین مستقرشده>..HEAD`، نه همه چیز. فایلی که در مخزن حذف شده، از اسنپ‌شات هم حذف شود. `database/` فقط اگر در diff باشد.
+- قبل از بازنویسی، نسخهٔ قبلی همان فایل‌ها را در `C:\Users\Administrator\Downloads\host-snapshot-backup\<commit کوتاه>` کپی کن (بیرون از مخزن).
+- `config/config.php` و `storage/` را دست نزن، نخوان و چاپ نکن. `learning/root.php` روی هاست هست و باید بماند.
+- این‌ها را وارد اسنپ‌شات نکن: `tests/`، `docs/`، `CLAUDE.md`، `.gitignore`، `*.bak`، `*.zip`، `root.php.example`، `B*-MANIFEST*` و هر چیز داخل `.git`.
+- بعد از کپی، `git hash-object` هر فایل مدیریت‌شده را با blob در HEAD مقایسه کن و نتیجه را گزارش کن.
+- zip نساز. گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، به‌علاوهٔ این خط: «حالا هر دو پوشهٔ داخلی را zip کن و در public_html آپلود و Extract کن».
+- hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
+
 **آخرین commit مستقرشده:** `52bf220` (B4.8، مستقر و تأییدشده توسط مالک در ۲۰۲۶-۱۲-۰۶).
 مالک روی هاست این‌ها را بررسی کرد: health، سایت، لاگین ادمین، ۴۰۳ برای `root.php` و `config.php`، و نمایش رسپانسیو روی گوشی.
 هاست حالا دقیقاً برابر این commit است و هیچ فایلی روی آن دستی ویرایش نشده. تنها فایل‌های مخصوص هاست `learning/root.php` و `config/config.php` هستند.

@@ -150,8 +150,13 @@ final class BasePathTest extends TestCase
         foreach (['Options -Indexes', 'DirectoryIndex index.php', 'RewriteBase /learning/', 'RewriteRule ^ index.php [L,QSA]', 'Require all denied', 'Deny from all'] as $line) {
             $this->assertContains($line, $h);
         }
-        preg_match_all('#<FilesMatch "([^"]+)">#', $h, $m);
-        $this->assertSame(2, count($m[1]), 'two deny blocks');
+        preg_match_all('#<FilesMatch "([^"]+)">(.*?)</FilesMatch>#s', $h, $blocks, PREG_SET_ORDER);
+        $deny = array_values(array_map(static fn(array $b): string => $b[1], array_filter($blocks, static fn(array $b): bool => str_contains($b[2], 'Require all denied'))));
+        $this->assertSame(['^(\.|root\.php$|root\.php\.example$)', '(?i)(\.(zip|bak[0-9]*|log|sql)|_log|-test\.php)$'], $deny, 'two deny blocks, same patterns');
+        foreach ($blocks as $b) {
+            if (!str_contains($b[2], 'Require all denied')) { $this->assertSame('\.(js|css)$', $b[1], 'the only other FilesMatch is the cache block'); }
+        }
+        $m = [1 => $deny];
         $denied = static function (string $name) use ($m): bool {
             foreach ($m[1] as $re) { if (preg_match('#' . str_replace('#', '\#', $re) . '#', $name) === 1) { return true; } }
             return false;
@@ -162,6 +167,18 @@ final class BasePathTest extends TestCase
         foreach (['index.php', 'main.js', 'fonts.css', 'foundation.css', 'Vazirmatn-Variable.woff2', 'OFL.txt', 'quiz-history.js'] as $name) {
             $this->assertFalse($denied($name), "$name must stay reachable");
         }
+    }
+
+    public function testScriptsAndStylesAreAlwaysRevalidated(): void
+    {
+        // Inner ES modules are imported without ?v=, and the host caches js/css for 7 days unless told otherwise.
+        $h = (string) file_get_contents($this->root() . '/public/.htaccess');
+        $this->assertSame(1, preg_match('#<IfModule mod_headers\.c>\s*<FilesMatch "([^"]+)">(.*?)</FilesMatch>\s*</IfModule>#s', $h, $m), 'cache block inside IfModule mod_headers.c');
+        $this->assertContains('Header set Cache-Control "no-cache"', $m[2]);
+        $this->assertContains('Header unset Expires', $m[2]);
+        $this->assertNotContains('Require', $m[2], 'the cache block denies nothing');
+        foreach (['main.js', 'common.js', 'components.css', 'fonts.css'] as $name) { $this->assertSame(1, preg_match('#' . $m[1] . '#', $name), "$name is revalidated"); }
+        foreach (['index.php', 'Vazirmatn-Variable.woff2', 'main.json', 'x.css.map'] as $name) { $this->assertSame(0, preg_match('#' . $m[1] . '#', $name), "$name keeps the host default"); }
     }
 
     public function testPrivateFolderHtaccessDeniesEverything(): void
