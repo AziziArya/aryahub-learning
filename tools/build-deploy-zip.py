@@ -2,12 +2,13 @@
 """Build cPanel deployment zips from the files committed at a git ref (default HEAD). Python 3.8+, stdlib only, no secrets.
 
   python tools/build-deploy-zip.py full   OUT_DIR   -> OUT_DIR/aryahub-full.zip
-  python tools/build-deploy-zip.py update OUT_DIR   -> OUT_DIR/learning.zip + OUT_DIR/AryaHubPrivate.zip
+  python tools/build-deploy-zip.py update OUT_DIR   -> OUT_DIR/aryahub-update.zip
 
 FULL is for a first install or a recovery only. It contains learning/root.php, a PLACEHOLDER AryaHubPrivate/config/config.php
 (copied from config.example.php, every secret is CHANGE_ME, so production refuses to start until it is edited) and the
 storage/ skeleton. Extracting it over a working host REPLACES the real config.php.
-UPDATE never contains root.php, config/ or storage/, so extracting it keeps the host-only files.
+UPDATE is one zip with the two top folders learning/ and AryaHubPrivate/, for a normal update: extracted in public_html it
+replaces the files of both folders. It never contains root.php, config/ or storage/, so extracting it keeps the host-only files.
 
 Layout: public/ -> learning/ ; app/ templates/ bin/ database/ and the repo-root .htaccess -> AryaHubPrivate/.
 Every entry is a file (no directory entries), paths use '/', entries are sorted, timestamps are the commit time, and the
@@ -57,7 +58,7 @@ def plan(repo, ref, kind):
         example = git(repo, 'cat-file', 'blob', ref + ':config/config.example.php')
         private.append(('AryaHubPrivate/config/config.php', None, example, PRIVATE_MODE))
         return {'aryahub-full.zip': sorted(web + private)}
-    return {'learning.zip': sorted(web), 'AryaHubPrivate.zip': sorted(private)}
+    return {'aryahub-update.zip': sorted(web + private)}
 
 
 def write(out, entries, repo, ref, stamp):
@@ -119,6 +120,11 @@ def main(argv):
         write(out, entries, repo, sha, stamp)
         names, modes, problems = verify(out, entries, repo, sha)
         tops = sorted({n.split('/')[0] for n in names})
+        if tops != ['AryaHubPrivate', 'learning']:
+            problems.append('top folders are %s, not learning/ and AryaHubPrivate/' % tops)
+        if kind == 'update':
+            problems += ['host-only file in an UPDATE package: ' + n for n in names
+                         if n == 'learning/root.php' or n.startswith(('AryaHubPrivate/config/', 'AryaHubPrivate/storage/'))]
         print('%s  commit %s  entries %d  top %s  modes %s' % (out, sha[:7], len(names), tops, modes))
         print('  .htaccess: %d  root.php: %s  config/config.php: %s  storage/: %d  from git: %d  generated: %d'
               % (sum(n.endswith('/.htaccess') for n in names), 'learning/root.php' in names,

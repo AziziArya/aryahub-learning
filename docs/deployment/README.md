@@ -28,7 +28,7 @@ How the base path works: the web server sets `SCRIPT_NAME` (`/learning/index.php
 - `bin/` goes to `AryaHubPrivate/bin/` (scripts refuse to run from the web). Cron, hourly: `/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/cron.php >/dev/null 2>&1` (take the PHP path from cPanel's Cron page).
 - Fonts: put `Vazirmatn-Variable.woff2` and `OFL.txt` in `learning/assets/fonts/`. Until then the system font stack is used.
 - Never edit files directly on the host: every change comes from a commit, so the host can be compared with the repository.
-- **Updating: never delete `learning/` or `AryaHubPrivate/` before extracting a zip.** Extract overwrites files and keeps the rest. Three things exist only on the host and are not in any normal update zip: `learning/root.php`, `AryaHubPrivate/config/config.php` (holds the secrets) and `AryaHubPrivate/storage/`. Deleting the folders removes them (this happened once, see Recovery below).
+- **Updating: never delete `learning/` or `AryaHubPrivate/` before extracting a zip.** A normal update is one file, `aryahub-update.zip` (see *Normal updates* below). Extract overwrites files and keeps the rest. Three things exist only on the host and are not in any normal update zip: `learning/root.php`, `AryaHubPrivate/config/config.php` (holds the secrets) and `AryaHubPrivate/storage/`. Deleting the folders removes them (this happened once, see Recovery below).
 
 **Checking the database without changing anything:**
 1. `https://aryahub.ir/learning/api/health` → `{"status":"ok"}` means config is valid and the database answers (it only runs `SELECT 1`).
@@ -120,7 +120,27 @@ Symptoms seen: first a 500 (without `root.php`, `index.php` looks for `public_ht
 
 Keep an offline copy of `config.php` (and write down the invite code and group name), because nothing else can restore them.
 
-**Normal updates** use `python tools/build-deploy-zip.py update <out-dir>`: `learning.zip` + `AryaHubPrivate.zip`, without `root.php`, `config/` or `storage/`, so extracting them over the live folders keeps the host-only files. Use FULL only for a first install or a recovery.
+## Normal updates: `aryahub-update.zip`
+Build it from a commit whose CI is green: `python tools/build-deploy-zip.py update <out-dir> [ref]` (default ref HEAD). The result is **one** file, `aryahub-update.zip`, with exactly two top folders, `learning/` and `AryaHubPrivate/`. It has no `root.php`, no `config/` and no `storage/` (the script stops with an error if one is there), so extracting it over the live folders replaces the code and keeps the host-only files. Same rules as FULL: explicit modes (0644), no directory entries, `/` paths, and the zip is read back and compared with the git blobs. Use FULL only for a first install or a recovery.
+
+1. In cPanel File Manager open **`public_html` itself**: the folder that contains `learning/` and `AryaHubPrivate/`. Check the path shown at the top before uploading.
+2. Upload `aryahub-update.zip` there and Extract it there. Do not delete any folder first.
+3. Check: the page source of `/learning/` loads `main.js?v=<new version>` (the version is `Version::APP` of the commit), `/learning/api/health` is OK, and sign-in works.
+4. Delete `aryahub-update.zip` from `public_html` after the update (a zip in the web root is downloadable).
+
+### Risk: extracting in the wrong folder
+Every entry starts with `learning/` or `AryaHubPrivate/`, so wherever the zip is extracted it only creates or overwrites files under those two names *in that folder*. It cannot touch the root project's own files, and it never overwrites `root.php`, `config.php` or `storage/` anywhere. What goes wrong depends on the place:
+
+| Extracted in | Result | Seen as |
+|---|---|---|
+| `public_html/learning/` | creates `learning/learning/…` and `learning/AryaHubPrivate/…`. The live site keeps the **old** code. The app source now also sits under the web folder `/learning/AryaHubPrivate/`; its `.htaccess` (`Require all denied`) comes with it and blocks it, provided `.htaccess` is honoured. The copy in `/learning/learning/` has no `root.php` and answers 500. | the version in the page source did not change |
+| `public_html/AryaHubPrivate/` | creates `AryaHubPrivate/learning/…` and `AryaHubPrivate/AryaHubPrivate/…`, both behind the existing deny-all `.htaccess`. The live site keeps the old code. | version unchanged |
+| the home folder (above `public_html`) or another non-web folder | creates `~/learning/` and `~/AryaHubPrivate/`, not served. The live site keeps the old code. | version unchanged |
+| the web root of another domain or sub-domain | an extra copy of the app there: `learning/` answers 500 (no `root.php` next to it), `AryaHubPrivate/` is blocked by its `.htaccess`. The live site keeps the old code. | version unchanged |
+
+There is a real danger only in one case: a folder that already has a different, unrelated `learning/` or `AryaHubPrivate/` folder. Its same-named files would be overwritten. On this host only `public_html` has them, and they are ours.
+
+To clean up a wrong extract, delete **only the two folders the mistake created** (for example `public_html/learning/learning/` and `public_html/learning/AryaHubPrivate/`). Check the full path twice before deleting. Never delete `public_html/learning/` or `public_html/AryaHubPrivate/` themselves. Then extract again in `public_html`. A wrong extract does not change the database.
 
 ## Backup and restore
 - Database: phpMyAdmin > Export > Custom > all tables > include "Add DROP TABLE" and "structure and data"; keep the file off the server. cPanel > Backup also offers database downloads.

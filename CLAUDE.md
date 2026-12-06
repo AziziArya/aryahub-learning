@@ -76,7 +76,7 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - بعد از آنکه مالک استقرار را تأیید کرد، «آخرین commit مستقرشده» پایین همین بخش به‌روز شود.
 
 ### قانون «اسنپ‌شات هاست» (دائمی)
-وقتی مالک بگوید «آماده آپلود» یا «اسنپ‌شات را به‌روز کن»، این دو پوشه را به‌روز کن و از آن‌ها دو zip بساز (ساختار تودرتو عوض نشود):
+وقتی مالک بگوید «آماده آپلود» یا «اسنپ‌شات را به‌روز کن»، این دو پوشه را به‌روز کن و بستهٔ zip را بساز (ساختار تودرتو عوض نشود):
 - `C:\Users\Administrator\Downloads\host-snapshot\learning\learning`: وب‌روت، از `public/`.
 - `C:\Users\Administrator\Downloads\host-snapshot\AryaHubPrivate\AryaHubPrivate`: پوشهٔ خصوصی، از `app/`، `templates/`، `bin/`، `database/` و `.htaccess` ریشه.
 
@@ -88,20 +88,20 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - این‌ها را وارد اسنپ‌شات نکن: `tests/`، `docs/`، `CLAUDE.md`، `.gitignore`، `*.bak`، `*.zip`، `root.php.example`، `B*-MANIFEST*` و هر چیز داخل `.git`.
 - بعد از کپی، `git hash-object` هر فایل مدیریت‌شده را با blob در HEAD مقایسه کن و نتیجه را گزارش کن.
 - zip را فقط بعد از «آماده آپلود» و سبز بودن CI بساز. **همیشه با `tools/build-deploy-zip.py`** (Python stdlib)، نه دستی، نه `Compress-Archive`:
-  - `python tools/build-deploy-zip.py update <پوشه>`: به‌روزرسانی عادی. خروجی `learning.zip` و `AryaHubPrivate.zip` است، بدون `root.php`، `config/` و `storage/`. Extract فایل‌های مخصوص هاست را دست نمی‌زند.
+  - `python tools/build-deploy-zip.py update <پوشه> [ref]`: به‌روزرسانی عادی. خروجی **یک** فایل `aryahub-update.zip` است با دو پوشهٔ سطح‌بالای `learning/` و `AryaHubPrivate/`، بدون `root.php`، `config/` و `storage/` (اسکریپت اگر یکی از این‌ها در بسته باشد با خطا متوقف می‌شود). Extract در `public_html` فایل‌های هر دو پوشه را جایگزین می‌کند و فایل‌های مخصوص هاست را دست نمی‌زند. فقط در خود `public_html` Extract شود (ریسک جای اشتباه: `docs/deployment/README.md`).
   - `python tools/build-deploy-zip.py full <پوشه>`: فقط برای نصب اول یا بازیابی. خروجی `aryahub-full.zip` است، با `learning/root.php`، یک `config/config.php` **جای‌نگهدار** و اسکلت `storage/`. روی هاست سالم Extract نشود، چون `config.php` واقعی را بازنویسی می‌کند.
   - اسکریپت فقط فایل‌های commit‌شدهٔ ref (پیش‌فرض HEAD) را برمی‌دارد. entry پوشه نمی‌سازد، مسیرها با `/` هستند، mode صریح است (0644؛ `root.php` و `config.php` 0640؛ هیچ 666/777/000)، و zip موجود را بازنویسی نمی‌کند.
   - zip را دوباره می‌خواند و مسیر، mode و برابری بایتی با blobها را چک می‌کند؛ هر مشکلی آن را با خطا متوقف می‌کند.
   - خروجی در `C:\Users\Administrator\Downloads\ready-to-upload\<commit کوتاه>\` است، و برای FULL در `...\full\`.
-  - **پیش از تحویل هر بسته گزارش بده:** تعداد entry، خلاصهٔ mode‌ها، نبود backslash، وجود یا نبود `root.php`، `config/` و `storage/`، تعداد `.htaccess`، و برابری hash با HEAD.
-- گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر zipها، و این خط: «حالا zip را در public_html آپلود و Extract کن؛ هیچ پوشه‌ای را پاک نکن».
+  - **پیش از تحویل هر بسته گزارش بده:** تعداد entry (کل و برای هر پوشهٔ سطح‌بالا)، خلاصهٔ mode‌ها، نبود backslash، وجود یا نبود `root.php`، `config/` و `storage/`، تعداد `.htaccess`، و برابری hash با ref.
+- گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر zip، و این خط: «حالا `aryahub-update.zip` را در خود public_html آپلود و Extract کن (نه داخل learning یا AryaHubPrivate)؛ هیچ پوشه‌ای را پاک نکن».
 - hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
 
 **آخرین commit مستقرشده:** `92fcb23` (نسخهٔ 0.3.4، دستهٔ A: کلیدهای درست در پنج صفحهٔ ادمین). با بستهٔ UPDATE در ۲۰۲۶-۱۲-۰۶ مستقر شد؛ مالک تأیید کرد که هر پنج صفحهٔ ادمین با blob همان commit برابرند و نسخهٔ 0.3.4 روی هاست است.
 قبلی‌ها: `e979ff5` (بستهٔ FULL)، `5ffbed6` (بستهٔ بازیابی)، `2bedeed`، `52bf220` (B4.8).
 فایل‌های runtime روی هاست با `92fcb23` یکی‌اند. هیچ فایلی روی هاست دستی ویرایش نشده است.
 فایل‌های مخصوص هاست: `learning/root.php` و `AryaHubPrivate/config/config.php` (هر دو از بستهٔ FULL؛ `config.php` را مالک پر کرده)، به‌علاوهٔ محتوای `AryaHubPrivate/storage/`.
-مبنای لیست آپلود بعدی: `git diff --name-status 92fcb23..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE انجام شوند.
+مبنای لیست آپلود بعدی: `git diff --name-status 92fcb23..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،
