@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/ApiTestCase.php';
 
+use AryaHub\Http\Response;
 use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Auth\PersonName;
 
