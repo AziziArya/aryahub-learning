@@ -122,4 +122,27 @@ final class FullNameTest extends ApiTestCase
             }
         }
     }
+
+    public function testEditingTheNameNeedsTwoWordsButTheCurrentNameMayBeSentBack(): void
+    {
+        $old = $this->student('prof@example.test', 'Ada');                    // a one-word name from before the rule
+        $name = fn(): string => (string) $this->db->value('SELECT display_name FROM users WHERE email = ?', ['prof@example.test']);
+
+        $r = $old->patch('/api/me', ['displayName' => 'Grace']);
+        $this->assertSame([400, 'FULL_NAME_REQUIRED'], [$r->status, $r->decoded()['error']['code']], 'another one-word name is refused');
+        $r = $old->patch('/api/me', ['displayName' => '   ']);
+        $this->assertSame([400, 'VALIDATION_ERROR'], [$r->status, $r->decoded()['error']['code']]);
+        $this->assertSame('Ada', $name(), 'a refused change leaves the name');
+
+        $this->assertSame(200, $old->patch('/api/me', ['displayName' => 'Ada', 'timezone' => 'Asia/Tehran'])->status, 'the same name is not a change');
+        $this->assertSame(200, $old->patch('/api/me', ['displayName' => "  Ada\t", 'language' => 'fa'])->status, 'the same name with stray spaces is not a change either');
+        $this->assertSame('Ada', $name());
+
+        $r = $old->patch('/api/me', ['displayName' => "  Ada \n Lovelace "]);
+        $this->assertSame([200, 'Ada Lovelace'], [$r->status, $this->json($r)['user']['displayName']], 'two words are accepted and normalized');
+        $this->assertSame(200, $old->patch('/api/me', ['displayName' => "می\u{200C}خواهم تست"])->status, 'the ZWNJ is allowed');
+        $r = $old->patch('/api/me', ['displayName' => 'Ada']);
+        $this->assertSame([400, 'FULL_NAME_REQUIRED'], [$r->status, $r->decoded()['error']['code']], 'once the name has two words it cannot go back to one');
+        $this->assertSame(200, $old->patch('/api/me', ['showOnLeaderboard' => false])->status, 'other settings never need the name');
+    }
 }

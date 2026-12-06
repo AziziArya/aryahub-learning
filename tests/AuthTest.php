@@ -220,9 +220,9 @@ final class AuthTest extends ApiTestCase
         $c = $this->student('pf@example.test');
         $this->assertSame(400, $c->patch('/api/me', ['timezone' => 'Mars/Olympus'])->status);
         $this->assertSame(400, $c->patch('/api/me', [])->status);
-        $ok = $this->json($c->patch('/api/me', ['timezone' => 'Asia/Tehran', 'displayName' => 'آریا', 'language' => 'fa']));
+        $ok = $this->json($c->patch('/api/me', ['timezone' => 'Asia/Tehran', 'displayName' => 'آریا عزیزی', 'language' => 'fa']));
         $this->assertSame(['language' => 'fa', 'timezone' => 'Asia/Tehran', 'showOnLeaderboard' => true], $ok['user']['preferences']);
-        $this->assertSame('آریا', $ok['user']['displayName']);
+        $this->assertSame('آریا عزیزی', $ok['user']['displayName']);
         $this->assertSame(401, $this->client()->patch('/api/me', ['displayName' => 'x'])->status);
     }
 

@@ -60,9 +60,16 @@ final class AuthController
 
     public function updateProfile(Request $req): Response
     {
-        $patch = Validator::validate($req->json(), ['displayName' => self::displayName(), 'timezone' => ['type' => 'string', 'max' => 64, 'timezone' => true], 'language' => ['type' => 'string', 'regex' => '/^[a-z]{2}(-[A-Z]{2})?$/', 'message' => 'Use a language code like en or de.'], 'showOnLeaderboard' => ['type' => 'bool']]);
+        $body = $req->json();
+        if (is_array($body) && is_string($body['displayName'] ?? null)) { $body['displayName'] = PersonName::normalize($body['displayName']); }
+        $patch = Validator::validate($body, ['displayName' => self::displayName(), 'timezone' => ['type' => 'string', 'max' => 64, 'timezone' => true], 'language' => ['type' => 'string', 'regex' => '/^[a-z]{2}(-[A-Z]{2})?$/', 'message' => 'Use a language code like en or de.'], 'showOnLeaderboard' => ['type' => 'bool']]);
         if ($patch === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
-        return Response::json(['user' => $this->auth->updateProfile($this->caller($req)->userId, $patch)]);
+        // A changed name needs a first and a last name; sending the current name back (older one-word accounts) is not a change.
+        $caller = $this->caller($req);
+        if (isset($patch['displayName']) && $patch['displayName'] !== PersonName::normalize($caller->displayName) && !PersonName::isFullName($patch['displayName'])) {
+            throw HttpException::badRequest('FULL_NAME_REQUIRED', 'Enter your first name and last name.');
+        }
+        return Response::json(['user' => $this->auth->updateProfile($caller->userId, $patch)]);
     }
 
     public function changePassword(Request $req): Response
