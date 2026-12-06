@@ -142,6 +142,24 @@ There is a real danger only in one case: a folder that already has a different, 
 
 To clean up a wrong extract, delete **only the two folders the mistake created** (for example `public_html/learning/learning/` and `public_html/learning/AryaHubPrivate/`). Check the full path twice before deleting. Never delete `public_html/learning/` or `public_html/AryaHubPrivate/` themselves. Then extract again in `public_html`. A wrong extract does not change the database.
 
+## Deleting a user account (0.4.0)
+Admin > Users > click a user > "حذف کامل" (an admin API call, no migration). Only a **student** account can be deleted: change an administrator's role to student first.
+You cannot delete yourself, and the last administrator can never be deleted. You must type the account's e-mail again; the button stays off until it matches.
+One transaction does all of it; if anything fails nothing is deleted.
+- **Deleted:** the account, profile, devices, sessions, reset tokens, preferences and group membership; every quiz attempt with its answers and answer history;
+  ratings, reports and feedback the account wrote; XP, badges, challenge progress; tasks, notes, goals, focus sessions, streaks; analytics events and security events
+  of the account; and the quizzes the account made that were never published and that nobody else touched (drafts, pending, rejected).
+- **Archived and handed over:** quizzes the account made that were published, or that other students attempted, rated, reported or were assigned. They go to the
+  placeholder account "حساب حذف‌شده" and are archived, so other students keep their attempts and results. Content a former admin created (assignments, exams, resources,
+  challenges, official quizzes) also goes to the placeholder; official quizzes stay published. The placeholder is created only the first time something has to be handed
+  over. It is a disabled student with an unusable password and the reserved e-mail `deleted-account@aryahub.invalid`: nobody can sign in as it, and it is not in the user
+  list, leaderboards or exports. Do not enable or edit it.
+- **Kept:** the admin log (`audit_log`). Its rows keep only internal ids and times, never a name or an e-mail; rows the deleted account wrote as an actor lose the actor.
+  The entry `user.deleted` records the internal id of the account and two counts (quizzes deleted, quizzes archived).
+- **Effects on others:** the creator score of quiz creators and the average rating of quizzes can change a little, because the deleted account's attempts and ratings are gone.
+- **Not covered:** database backups and files you exported earlier (see the dataset dictionary). Remove the account from backups yourself if the request requires it.
+Upload: the PHP files of the release and the page files `assets/js/pages/admin/users.js`, `assets/js/api/admin.js`, `assets/js/core/fa.js` and `assets/css/components.css`.
+
 ## Backup and restore
 - Database: phpMyAdmin > Export > Custom > all tables > include "Add DROP TABLE" and "structure and data"; keep the file off the server. cPanel > Backup also offers database downloads.
 - Files: download `config/config.php` and `storage/uploads/` (when used) separately; code is reproducible from the repository.

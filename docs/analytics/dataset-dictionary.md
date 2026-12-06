@@ -39,6 +39,14 @@ Only users with role **`student`** and account status **`active`** or **`suspend
 - **pending** accounts are left out: they have not started.
 - Rows whose `user_id` is null are left out.
 
+## Deleted accounts
+An admin can delete a student account completely (Admin > Users > the user > "حذف کامل"). From that moment the student is in **no** dataset: their attempts,
+answers, answer history, events, XP and workspace rows are deleted, and the `analytics_id` they had no longer belongs to anyone. Files you exported **before**
+the deletion still contain that `analytics_id`; the platform cannot take it back, so remove those rows yourself when a deletion request has to cover them.
+Two side effects on other students' data: the attempts of the deleted account disappear from `quiz_attempts`, `quiz_answers`, `answer_events` and `events`,
+so quiz means, completion counts and anything derived from them (for example a creator's score and a quiz's average rating) can change a little between two exports.
+Quizzes the deleted account made and others used stay in `items`; they now belong to the placeholder account "حساب حذف‌شده", which is a disabled account and never exported.
+
 ## Privacy rules
 - The only person key is `users.analytics_id`, a random UUID that is separate from the internal `users.id`. Use it to join the datasets.
 - Never exported: `users.id`, name, email, password data, IP, device, session, `avatar_ref`, user preferences, group membership, and every free text:
