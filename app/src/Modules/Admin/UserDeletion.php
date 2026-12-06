@@ -9,6 +9,7 @@ use AryaHub\Database\Database;
 use AryaHub\Http\HttpException;
 use AryaHub\Http\Principal;
 use AryaHub\Modules\Audit\AuditLog;
+use AryaHub\Modules\Quiz\AnswerHistory;
 use AryaHub\Modules\Auth\PersonName;
 
 /**
@@ -26,7 +27,12 @@ use AryaHub\Modules\Auth\PersonName;
  */
 final class UserDeletion
 {
-    public function __construct(private readonly Database $db, private readonly AuditLog $audit) {}
+    private readonly AnswerHistory $history;
+
+    public function __construct(private readonly Database $db, private readonly AuditLog $audit, ?AnswerHistory $history = null)
+    {
+        $this->history = $history ?? new AnswerHistory($db);
+    }
 
     /**
      * Which of the account's quizzes disappear with it and which are handed over. A quiz is removed only when it was never
@@ -69,7 +75,8 @@ final class UserDeletion
 
             // What the account did as a student.
             $mine = '(SELECT id FROM quiz_attempts WHERE user_id = ?)';
-            $this->db->exec("DELETE FROM answer_saves WHERE attempt_id IN $mine", [$id]);
+            // answer_saves exists only after migration 010; before it is listed the table is not touched (nothing was ever recorded in it).
+            if ($this->history->enabled()) { $this->db->exec("DELETE FROM answer_saves WHERE attempt_id IN $mine", [$id]); }
             $this->db->exec("DELETE FROM quiz_answers WHERE attempt_id IN $mine", [$id]);
             foreach (['quiz_attempts' => 'user_id', 'quiz_ratings' => 'user_id', 'quiz_reports' => 'reporter_user_id', 'feedback' => 'user_id', 'xp_events' => 'user_id',
                       'user_badges' => 'user_id', 'challenge_participations' => 'user_id', 'analytics_events' => 'user_id', 'security_events' => 'user_id',

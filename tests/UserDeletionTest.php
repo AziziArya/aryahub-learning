@@ -7,6 +7,7 @@ use AryaHub\Http\Response;
 use AryaHub\Modules\Admin\DeletedAccount;
 use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Auth\PersonName;
+use AryaHub\Modules\Quiz\AnswerHistory;
 
 /** Complete deletion of a student account by an admin: what goes, what is handed over, what stays, who may do it. */
 final class UserDeletionTest extends ApiTestCase
@@ -26,6 +27,11 @@ final class UserDeletionTest extends ApiTestCase
         $file = sys_get_temp_dir() . '/aryahub-test-logs/app-' . gmdate('Y-m-d') . '.log';
         $lines = is_file($file) ? preg_grep('/Unhandled error/', file($file, FILE_IGNORE_NEW_LINES) ?: []) : [];
         return $lines === [] ? "(no 'Unhandled error' line in $file)" : (string) end($lines);
+    }
+
+    private function tableExists(string $table): bool
+    {
+        return $this->count('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [$table]) === 1;
     }
 
     /** @return list<array{0: string, 1: string}> every [table, column] with a foreign key to users.id, read from the database itself */
@@ -59,6 +65,7 @@ final class UserDeletionTest extends ApiTestCase
         $this->json($victim->post('/api/feedback', ['category' => 'bug', 'title' => 'Quiz freezes', 'message' => 'It stops at question 3.']), 201);
         $this->client('198.51.100.90')->login('del@example.test', 'wrong password here');
 
+        if ($this->tableExists('answer_saves')) { $this->assertTrue($this->count('SELECT COUNT(*) FROM answer_saves WHERE attempt_id IN (SELECT id FROM quiz_attempts WHERE user_id = ?)', [$id]) > 0, 'the test data has answer history'); }
         $before = $this->pointingAt($id);
         $this->assertTrue(count($before) >= 20, 'the foreign keys to users were found: ' . count($before));
         foreach (['quiz_attempts.user_id', 'xp_events.user_id', 'analytics_events.user_id', 'security_events.user_id', 'devices.user_id', 'sessions.user_id', 'tasks.user_id', 'notes.user_id',
@@ -75,7 +82,7 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM users WHERE id = ?', [$id]));
         foreach ($this->pointingAt($id) as $where => $n) { $this->assertSame(0, $n, "nothing in $where points at the deleted account"); }
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quiz_answers WHERE attempt_id NOT IN (SELECT id FROM quiz_attempts)'), 'no orphan answers');
-        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM answer_saves WHERE attempt_id NOT IN (SELECT id FROM quiz_attempts)'), 'no orphan answer history');
+        if ($this->tableExists('answer_saves')) { $this->assertSame(0, $this->count('SELECT COUNT(*) FROM answer_saves WHERE attempt_id NOT IN (SELECT id FROM quiz_attempts)'), 'no orphan answer history'); }
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM note_links WHERE note_id NOT IN (SELECT id FROM notes)'));
         $this->assertSame($otherAttempts, $this->count('SELECT COUNT(*) FROM quiz_attempts'), 'only the account\'s attempts went');
         $this->assertSame($keepBefore, $this->pointingAt($keepId), 'another student keeps everything');
@@ -309,6 +316,33 @@ final class UserDeletionTest extends ApiTestCase
             if ($r->status === 409) { continue; }
             $this->assertNotContains($before['analytics_id'], $r->contents(), "export $ds: the old analytics id is gone");
             $this->assertNotContains((string) $row['analytics_id'], $r->contents(), "export $ds: the new analytics id is not exported either");
+        }
+    }
+
+    public function testDeletingWorksBeforeMigration010IsListed(): void
+    {
+        $row = $this->db->one('SELECT name, checksum, applied_at FROM schema_migrations WHERE name = ?', [AnswerHistory::MIGRATION]);
+        $this->assertTrue($row !== null, '010 is applied in the test database');
+        $this->db->exec('DELETE FROM schema_migrations WHERE name = ?', [AnswerHistory::MIGRATION]);
+        $this->db->exec('RENAME TABLE answer_saves TO answer_saves_hidden');   // as on a host without 010: any statement that touches answer_saves now fails
+        try {
+            $this->boot();
+            $this->freezeAt('2026-05-10 10:00:00');
+            $adm = $this->admin(); $quiz = $this->publishQuiz($adm);
+            $busy = $this->student('busy@example.test', 'Busy Student'); $idle = $this->student('idle@example.test', 'Idle Student');
+            $busyId = $this->userId('busy@example.test');
+            $this->takeQuiz($busy, $quiz, true);
+            $this->json($busy->post('/api/workspace/tasks', ['title' => 'task']), 201);
+            $this->assertTrue($this->count('SELECT COUNT(*) FROM quiz_answers WHERE attempt_id IN (SELECT id FROM quiz_attempts WHERE user_id = ?)', [$busyId]) > 0);
+
+            $this->assertSame(204, $this->remove($adm, $this->userId('idle@example.test'), 'idle@example.test')->status, 'an account with no activity');
+            $this->assertSame(204, $this->remove($adm, $busyId, 'busy@example.test')->status, 'an account with attempts and answers');
+            $this->assertSame(0, $this->count('SELECT COUNT(*) FROM users WHERE id = ?', [$busyId]));
+            $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quiz_answers WHERE attempt_id NOT IN (SELECT id FROM quiz_attempts)'));
+            $this->assertSame(2, $this->count("SELECT COUNT(*) FROM audit_log WHERE action = 'user.deleted'"), 'both deletions are audited');
+        } finally {
+            $this->db->exec('RENAME TABLE answer_saves_hidden TO answer_saves');
+            $this->db->exec('INSERT INTO schema_migrations (name, checksum, applied_at) VALUES (?,?,?)', [$row['name'], $row['checksum'], $row['applied_at']]);
         }
     }
 }
