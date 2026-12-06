@@ -155,6 +155,7 @@ One transaction does all of it; if anything fails nothing is deleted.
   account row. When anything still points at the account, the row is kept and anonymised in place: name "حساب حذف‌شده", the unique reserved e-mail `deleted-<id>@aryahub.invalid`,
   an unusable password, disabled, a new analytics id. Nobody can sign in as it (registering on `@aryahub.invalid` is refused), and it is not in the user list, leaderboards or
   exports. When nothing points at the account, the row is deleted completely. Do not enable or edit an anonymised row.
+- **Before migration 010:** the deletion works the same; it leaves `answer_saves` alone until `010_answer_saves.sql` is listed in `schema_migrations` (the table does not exist before). Code and migration may be deployed in either order.
 - **Kept:** the admin log (`audit_log`). Its rows keep only internal ids and times, never a name or an e-mail; rows the deleted account wrote as an actor lose the actor.
   The entry `user.deleted` records the internal id of the account and two counts (quizzes deleted, quizzes archived).
 - **Effects on others:** the creator score of quiz creators and the average rating of quizzes can change a little, because the deleted account's attempts and ratings are gone.
