@@ -28,7 +28,7 @@ final class UserDeletion
 {
     public function __construct(private readonly Database $db, private readonly AuditLog $audit) {}
 
-    /** The placeholder account's id; creates it on first use. Call inside the deletion transaction. */
+    /** The placeholder account's id: the existing one, or a new one on first use. Call inside the deletion transaction. */
     private function placeholderId(): string
     {
         $id = $this->db->value('SELECT id FROM users WHERE email = ?', [DeletedAccount::EMAIL]);
@@ -79,7 +79,9 @@ final class UserDeletion
             if ($locked === null) { throw HttpException::notFound('User not found.'); }
             if ($locked['role'] !== 'student') { throw HttpException::conflict('USER_NOT_STUDENT', 'Change the role to student before deleting this account.'); }
             $now = Clock::db();
-            $placeholder = $this->placeholderId();
+            // The placeholder account is created the first time something has to be handed over, never for a plain deletion.
+            $placeholder = null;
+            $handOver = function () use (&$placeholder): string { return $placeholder ??= $this->placeholderId(); };
 
             // What the account did as a student.
             $mine = '(SELECT id FROM quiz_attempts WHERE user_id = ?)';
@@ -103,12 +105,13 @@ final class UserDeletion
             foreach ($quizzes['keep'] as $qid) {
                 $this->db->exec("UPDATE quizzes SET created_by = ?, reviewed_by = NULL, pending_review_version = NULL,
                         status = IF(quiz_type = 'community', 'archived', status), archived_at = IF(quiz_type = 'community', COALESCE(archived_at, ?), archived_at), updated_at = ? WHERE id = ?",
-                    [$placeholder, $now, $now, $qid]);
+                    [$handOver(), $now, $now, $qid]);
             }
             // Leftovers of a former admin: versions, official content, reviewer references.
-            $this->db->exec('UPDATE quiz_versions SET created_by = ? WHERE created_by = ?', [$placeholder, $id]);
-            foreach (['assignments', 'exams', 'resources', 'challenges'] as $table) {
-                $this->db->exec("UPDATE $table SET created_by = ? WHERE created_by = ?", [$placeholder, $id]);
+            foreach (['quiz_versions', 'assignments', 'exams', 'resources', 'challenges'] as $table) {
+                if ((int) $this->db->value("SELECT COUNT(*) FROM $table WHERE created_by = ?", [$id]) > 0) {
+                    $this->db->exec("UPDATE $table SET created_by = ? WHERE created_by = ?", [$handOver(), $id]);
+                }
             }
             foreach (['quizzes', 'quiz_reports', 'feedback'] as $table) {
                 $this->db->exec("UPDATE $table SET reviewed_by = NULL WHERE reviewed_by = ?", [$id]);

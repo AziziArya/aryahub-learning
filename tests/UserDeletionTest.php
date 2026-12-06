@@ -89,7 +89,7 @@ final class UserDeletionTest extends ApiTestCase
             $this->assertSame(200, $r->status, $ds);
             foreach ($private as $p) { $this->assertNotContains($p, $r->contents(), "export $ds holds '$p'"); }
         }
-        $this->assertSame(1, $this->count('SELECT COUNT(*) FROM users WHERE email = ?', [DeletedAccount::EMAIL]), 'the placeholder exists once a deletion ran, and only once');
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM users WHERE email = ?', [DeletedAccount::EMAIL]), 'nothing was handed over, so no placeholder account was created');
     }
 
     public function testQuizzesOthersNeverSawAreDeletedAndUsedOnesGoToThePlaceholder(): void
@@ -135,6 +135,11 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertSame(404, $other->get("/api/quizzes/$live")->status, 'an archived quiz is not offered any more');
         $this->assertSame([], array_keys(array_column($this->json($other->get('/api/quizzes?type=community'))['quizzes'], null, 'id')));
         $this->assertSame(PersonName::DELETED, PersonName::forOthers(PersonName::DELETED), 'the placeholder name is never shortened');
+
+        // A later deletion with nothing to hand over reuses the account and creates no second one.
+        $this->student('plain@example.test', 'Plain Student');
+        $this->assertSame(204, $this->remove($adm, $this->userId('plain@example.test'), 'plain@example.test')->status);
+        $this->assertSame([1, $ph['id']], [$this->count('SELECT COUNT(*) FROM users WHERE email = ?', [DeletedAccount::EMAIL]), $this->db->value('SELECT id FROM users WHERE email = ?', [DeletedAccount::EMAIL])]);
     }
 
     public function testThePlaceholderCannotSignInAndIsInvisibleEverywhere(): void
