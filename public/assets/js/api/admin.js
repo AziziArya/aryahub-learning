@@ -3,6 +3,7 @@ import { api } from '../core/api.js';
 export const adminApi = {
   overview: (days = 7) => api.get('/api/admin/analytics/overview', { query: { days } }),
   users: (query = {}) => api.get('/api/admin/users', { query }),
+  user: (id) => api.get(`/api/admin/users/${encodeURIComponent(id)}`),
   patchUser: (id, body) => api.patch(`/api/admin/users/${encodeURIComponent(id)}`, body),
   devices: (query = {}) => api.get('/api/admin/devices', { query }),
   patchDevice: (id, body) => api.patch(`/api/admin/devices/${encodeURIComponent(id)}`, body),

@@ -171,3 +171,26 @@ dialog::backdrop { background: rgb(20 23 28 / .6); }
   .site-header { position: static; }
   [id] { scroll-margin-block-start: var(--s-4); }
 }
+
+/* Admin users: filters, the list (cards on narrow screens), the detail card and the deletion section. */
+.user-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s-3); align-items: end; margin-block-end: var(--s-4); }
+.user-table-wrap { border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); overflow: hidden; }
+.user-table { inline-size: 100%; border-collapse: collapse; }
+.user-table th, .user-table td { padding: var(--s-3); border-block-end: 1px solid var(--line); text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+.user-table th { background: var(--paper); font-weight: 800; }
+.user-table tr:last-child td { border-block-end: 0; }
+.user-table__selected td { background: var(--paper); }
+.user-detail { margin-block-end: var(--s-5); }
+.activity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s-2); margin-block: var(--s-4); }
+.activity-grid div { padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-2); }
+.activity-grid dt { font-size: 0.875rem; }
+.activity-grid dd { margin: 0; font-weight: 800; }
+@media (max-width: 639px) {
+  .user-table-wrap { border: 0; background: transparent; }
+  .user-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .user-table, .user-table tbody, .user-table tr, .user-table td { display: block; }
+  .user-table tr { margin-block-end: var(--s-3); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); }
+  .user-table td { display: flex; justify-content: space-between; gap: var(--s-3); padding: var(--s-1) 0; border: 0; }
+  .user-table td::before { content: attr(data-label); flex: none; font-weight: 700; }
+}
+@media (forced-colors: active) { .btn--danger, .danger-zone { border-color: CanvasText; } }
