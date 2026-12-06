@@ -1,0 +1,189 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/ApiTestCase.php';
+
+/**
+ * The admin pages (public/assets/js/pages/admin/*.js) and the JSON they read must agree.
+ * CONTRACT lists, per page: the exact requests the page sends, the response paths it reads, and literal snippets of the page
+ * source that prove the page reads those paths. The server side is checked with real requests on seeded data; the JS side
+ * statically. When a page changes, update its row here in the same commit (CLAUDE.md).
+ * Path syntax: 'a.b' is a key, 'a[].b' means at least one element of list a has key b. A key may hold null.
+ */
+final class AdminContractTest extends ApiTestCase
+{
+    private const CONTRACT = [
+        'dashboard.js' => [
+            'requests' => ['/api/admin/analytics/overview?days=7' => ['overview.activeUsers', 'overview.signedInUsers', 'overview.quizzes.attempts',
+                'overview.assignments.completions', 'overview.events[].event', 'overview.events[].count']],
+            'js' => ['adminApi.overview(7)', 'a=d.overview??{}', 'a.activeUsers', 'a.signedInUsers', 'a.quizzes?.attempts', 'a.assignments?.completions',
+                'a.events', 'x.event||', 'x.count'],
+        ],
+        'analytics.js' => [
+            'requests' => ['/api/admin/analytics/overview?days=30' => ['overview.activeUsers', 'overview.signedInUsers', 'overview.quizzes.attempts',
+                'overview.quizzes.averagePercentage', 'overview.dailyActiveUsers[].date', 'overview.dailyActiveUsers[].activeUsers']],
+            'js' => ['adminApi.overview(30)', 'a=d.overview??{}', 'a.quizzes?.averagePercentage', 'a.dailyActiveUsers', 'x.date,x.activeUsers'],
+        ],
+        'users.js' => [
+            'requests' => ['/api/admin/users?page=1&pageSize=100' => ['users[].displayName', 'users[].email', 'users[].role', 'users[].accountStatus',
+                'users[].lastLoginAt', 'users[].deviceCount']],
+            'js' => ['adminApi.users({page:1,pageSize:100})', 'd.users', 'x.displayName', 'x.email', 'x.role', 'x.accountStatus', 'x.lastLoginAt', 'x.deviceCount'],
+        ],
+        'logs.js' => [
+            'requests' => [
+                '/api/admin/audit?page=1&pageSize=50' => ['audit[].action', 'audit[].entityType', 'audit[].actor.displayName', 'audit[].createdAt'],
+                '/api/admin/security-events?page=1&pageSize=50' => ['events[].type', 'events[].user.displayName', 'events[].device', 'events[].createdAt'],
+            ],
+            'js' => ['adminApi.audit({page:1,pageSize:50})', 'adminApi.security({page:1,pageSize:50})', 'a.audit', 'x.action', 'x.entityType',
+                'x.actor?.displayName', 's.events', 'x.type', 'x.user?.displayName', 'x.device?.type', 'x.createdAt'],
+        ],
+        'feedback.js' => [
+            'requests' => ['/api/admin/feedback?page=1&pageSize=100' => ['feedback[].id', 'feedback[].title', 'feedback[].category', 'feedback[].from.displayName',
+                'feedback[].status', 'feedback[].createdAt']],
+            'js' => ['adminApi.feedback({page:1,pageSize:100})', 'd.feedback', 'x.title', 'x.category', 'x.from?.displayName', 'selected:v===x.status',
+                'adminApi.updateFeedback(x.id,', 'x.createdAt'],
+        ],
+        'quizzes.js' => [
+            'requests' => ['/api/admin/quizzes' => ['quizzes[].id', 'quizzes[].title', 'quizzes[].type', 'quizzes[].status']],
+            'js' => ['adminApi.quizzes()', 'd.quizzes', 'x.title', "x.type==='community'", 'x.status', 'adminApi.publishQuiz(x.id)', 'adminApi.archiveQuiz(x.id)'],
+        ],
+        'moderation.js' => [
+            'requests' => [
+                '/api/admin/moderation/queue' => ['queue[].quizId', 'queue[].title', 'queue[].submittedAt'],
+                '/api/admin/reports?status=open' => ['reports[].quiz.title', 'reports[].reason', 'reports[].status'],
+            ],
+            'js' => ['adminApi.moderation()', "adminApi.reports({status:'open'})", 'd.queue', 'x.title', 'date(x.submittedAt)', 'adminApi.approve(x.quizId)',
+                'adminApi.reject(x.quizId,n)', 'r.reports', 'x.quiz?.title', 'x.reason'],
+        ],
+        'challenges.js' => [
+            'requests' => [
+                '/api/admin/challenges' => ['challenges[].title', 'challenges[].type', 'challenges[].target', 'challenges[].status', 'challenges[].rewardXp'],
+                '/api/admin/badges' => ['badges[].name', 'badges[].code'],
+            ],
+            'js' => ['adminApi.challenges()', 'adminApi.badges()', 'd.challenges', 'x.title,x.type,x.target,x.status,x.rewardXp', 'b.badges', 'x.name', 'x.code'],
+        ],
+        'content.js' => [
+            'requests' => [
+                '/api/admin/subjects' => ['subjects[].name', 'subjects[].status', 'subjects[].createdAt'],
+                '/api/admin/topics' => ['topics[].name', 'topics[].status', 'topics[].createdAt'],
+                '/api/admin/assignments' => ['assignments[].title', 'assignments[].status', 'assignments[].createdAt'],
+                '/api/admin/exams' => ['exams[].title', 'exams[].status', 'exams[].createdAt'],
+                '/api/admin/resources' => ['resources[].title', 'resources[].status', 'resources[].createdAt'],
+            ],
+            'js' => ["['subjects','درس‌ها'],['topics','موضوع‌ها'],['assignments','تکالیف'],['exams','امتحان‌ها'],['resources','منابع']", 'adminApi.content(id)',
+                'd[id]', "id==='subjects'||id==='topics'?'name':'title'", 'x[key]', 'x.status', 'x.createdAt'],
+        ],
+    ];
+
+    /** Pages whose data is not JSON read by key: export.js downloads a file (its contract is pinned by ExportTest). common.js is shared helpers. */
+    private const NOT_JSON_PAGES = ['common.js', 'export.js'];
+
+    private function src(string $page): string { return (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/pages/admin/' . $page); }
+
+    private static function has(mixed $v, array $path): bool
+    {
+        if ($path === []) { return true; }
+        $seg = array_shift($path);
+        if (str_ends_with($seg, '[]')) {
+            $list = is_array($v) && array_key_exists(substr($seg, 0, -2), $v) ? $v[substr($seg, 0, -2)] : null;
+            if (!is_array($list) || !array_is_list($list) || $list === []) { return false; }
+            foreach ($list as $el) { if (self::has($el, $path)) { return true; } }
+            return false;
+        }
+        return is_array($v) && array_key_exists($seg, $v) && self::has($v[$seg], $path);
+    }
+
+    /** Data for every admin page, made through the API. @return array{0: Client, 1: Client} the admin and a student */
+    private function seed(): array
+    {
+        $adm = $this->admin();
+        $s = $this->student('reader@example.test', 'Reader');
+        $this->takeQuiz($s, $this->publishQuiz($adm));
+        $this->assertSame(401, $this->client('198.51.100.200')->login('reader@example.test', 'wrong password!')->status, 'a failed login is a security event');
+        $this->json($s->post('/api/feedback', ['category' => 'bug', 'title' => 'Quiz freezes', 'message' => 'It stops at question 3.']), 201);
+        $this->json($adm->post('/api/admin/challenges', ['title' => 'Two quizzes', 'type' => 'quizzes_completed', 'target' => 2, 'startAt' => '2026-04-30T00:00:00Z',
+            'endAt' => '2026-05-10T00:00:00Z', 'status' => 'active', 'rewardXp' => 30]), 201);
+        $subject = $this->json($adm->post('/api/admin/subjects', ['name' => 'Networks']), 201)['subject']['id'];
+        $this->json($adm->post('/api/admin/topics', ['subjectId' => $subject, 'name' => 'Routing']), 201);
+        $this->json($adm->post('/api/admin/assignments', ['title' => 'Read chapter 1']), 201);
+        $this->json($adm->post('/api/admin/exams', ['title' => 'Midterm', 'examAt' => '2026-06-01T10:00:00Z']), 201);
+        $this->json($adm->post('/api/admin/resources', ['title' => 'Notes', 'resourceType' => 'text']), 201);
+        return [$adm, $s];
+    }
+
+    /** Two community quizzes waiting for review, from two creators. @return list<string> their ids */
+    private function submitForReview(): array
+    {
+        $ids = [];
+        foreach (['creator-a@example.test', 'creator-b@example.test'] as $email) {
+            $c = $this->student($email, 'Creator');
+            $id = $this->json($c->post('/api/my/quizzes', ['definition' => $this->sampleQuiz()]), 201)['quizId'];
+            $this->json($c->post("/api/my/quizzes/$id/submit-for-review"));
+            $ids[] = $id;
+        }
+        return $ids;
+    }
+
+    public function testEveryAdminPageHasAContractRow(): void
+    {
+        $pages = array_map('basename', glob(dirname(__DIR__) . '/public/assets/js/pages/admin/*.js') ?: []);
+        sort($pages);
+        $listed = array_merge(array_keys(self::CONTRACT), self::NOT_JSON_PAGES);
+        sort($listed);
+        $this->assertSame($pages, $listed, 'every admin page needs a CONTRACT row (or a reason in NOT_JSON_PAGES)');
+    }
+
+    public function testThePagesReadTheKeysOfTheContract(): void
+    {
+        foreach (self::CONTRACT as $page => $c) {
+            $src = $this->src($page);
+            foreach ($c['js'] as $needle) { $this->assertContains($needle, $src, "$page should contain $needle"); }
+        }
+        // The old wrong reads must not come back.
+        foreach (['dashboard.js' => ['d.analytics', 'x.eventName'], 'analytics.js' => ['d.analytics', 'x.count'], 'quizzes.js' => ['pageSize', 'x.quizType'],
+                  'moderation.js' => ['approve(x.id)', 'reject(x.id', 'x.createdAt'], 'feedback.js' => ['value:x.status']] as $page => $gone) {
+            foreach ($gone as $needle) { $this->assertNotContains($needle, $this->src($page), "$page must not read $needle"); }
+        }
+    }
+
+    public function testTheServerAnswersEveryPageRequestWithTheKeysThePageReads(): void
+    {
+        [$adm, $s] = $this->seed();
+        // One community quiz goes live and gets an open report (only published community quizzes can be reported); the other stays in the queue.
+        [$live] = $this->submitForReview();
+        $this->json($adm->post("/api/admin/moderation/quizzes/$live/approve", []));
+        $this->json($s->post("/api/quizzes/$live/reports", ['reason' => 'Spam content']), 201);
+        foreach (self::CONTRACT as $page => $c) {
+            foreach ($c['requests'] as $url => $paths) {
+                $body = $this->json($adm->get($url));
+                foreach ($paths as $path) { $this->assertTrue(self::has($body, explode('.', $path)), "$page: GET $url has no $path"); }
+            }
+        }
+    }
+
+    public function testModerationApprovesAndRejectsByTheQuizIdOfTheQueue(): void
+    {
+        $adm = $this->admin();
+        [$a, $b] = $this->submitForReview();
+        $queue = $this->json($adm->get('/api/admin/moderation/queue'))['queue'];
+        $ids = array_column($queue, 'quizId');
+        sort($ids); $expect = [$a, $b]; sort($expect);
+        $this->assertSame($expect, $ids, 'the queue identifies quizzes by quizId');
+        $this->assertFalse(array_key_exists('id', $queue[0]), 'there is no "id" key: a page reading x.id would send undefined');
+
+        // Exactly what moderation.js sends: approve(x.quizId) with {} and reject(x.quizId, note) with {note}.
+        $this->json($adm->post("/api/admin/moderation/quizzes/$a/approve", []));
+        $this->json($adm->post("/api/admin/moderation/quizzes/$b/reject", ['note' => 'Question 2 is ambiguous']));
+        $this->assertSame([], $this->json($adm->get('/api/admin/moderation/queue'))['queue'], 'both left the queue');
+        $this->assertSame(['published', 'rejected'], [(string) $this->db->value('SELECT status FROM quizzes WHERE id = ?', [$a]), (string) $this->db->value('SELECT status FROM quizzes WHERE id = ?', [$b])]);
+        $this->assertSame(400, $adm->post('/api/admin/moderation/quizzes/undefined/approve', [])->status, 'the old bug: "undefined" is not a quiz id');
+    }
+
+    public function testTheQuizListTakesNoPagingAndReportsTheType(): void
+    {
+        $adm = $this->admin();
+        $this->publishQuiz($adm);
+        $this->assertSame(400, $adm->get('/api/admin/quizzes?page=1&pageSize=100')->status, 'the list is not paged; the page must not send page/pageSize');
+        $this->assertSame(['official'], array_column($this->json($adm->get('/api/admin/quizzes'))['quizzes'], 'type'));
+    }
+}
