@@ -46,6 +46,36 @@ final class FrontendNavTest extends TestCase
             'hidden beats the display rule of the nav links');
     }
 
+    /** The API side (anonymous 401, student 403 for every dataset) is pinned by ExportTest; this pins the page and where it is linked from. */
+    public function testTheExportPageIsAdminOnlyAndLinkedOnlyFromTheAdminPanel(): void
+    {
+        $main = $this->src('main.js');
+        preg_match_all("/\{ path: '(\/admin[^']*)', access: '(\w+)'/", $main, $m, PREG_SET_ORDER);
+        $this->assertSame(10, count($m), 'ten admin routes');
+        foreach ($m as [, $path, $access]) { $this->assertSame('admin', $access, "$path is an admin route"); }
+        $this->assertContains("{ path: '/admin/export', access: 'admin', load: () => import('./pages/admin/export.js') }", $main);
+        // Signed out: to the login page. Signed in but not an admin: the forbidden page, and the page module is never loaded.
+        $this->assertContains("if (found?.route.access === 'admin' && status !== 'authenticated') { router.go('/login', { next: path }); return; }", $main);
+        $this->assertContains("if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }", $main);
+        $this->assertSame(1, preg_match('/\bconst page = found \? await found\.route\.load\(\)/', $main), 'the page is loaded only after the access checks');
+        $this->assertTrue(strpos($main, '!isAdmin()') < strpos($main, 'await found.route.load()'), 'the role check comes before the page loads');
+        $this->assertContains("export const isAdmin = () => auth.get().user?.role === 'admin';", $this->src('core/auth.js'));
+
+        // The only link to the export page is the admin tab bar; the site menu shows just the (hidden by default) admin link.
+        $root = dirname(__DIR__) . '/public/assets/js/';
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+        $linkers = [];
+        foreach ($it as $f) {
+            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($root)));
+            if (str_ends_with($rel, '.js') && preg_match('#["\']\#?/admin/export["\']#', (string) file_get_contents($f->getPathname()))) { $linkers[] = $rel; }
+        }
+        $outside = array_values(array_filter($linkers, static fn(string $f): bool => !str_starts_with($f, 'pages/admin/')));
+        $this->assertSame(['main.js'], $outside, 'outside the admin pages only the router names the export page: ' . implode(', ', $linkers));
+        $this->assertContains('["/admin/export","خروجی داده"]', $this->src('pages/admin/common.js'));
+        $shell = $this->src('ui/shell.js');
+        $this->assertSame(0, preg_match('#/admin/#', $shell), 'the site menu links no admin sub-page');
+    }
+
     public function testNavigationLabelsAreUnique(): void
     {
         $nav = $this->faNav();
