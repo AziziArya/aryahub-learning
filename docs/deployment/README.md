@@ -32,7 +32,7 @@ How the base path works: the web server sets `SCRIPT_NAME` (`/learning/index.php
 
 **Checking the database without changing anything:**
 1. `https://aryahub.ir/learning/api/health` → `{"status":"ok"}` means config is valid and the database answers (it only runs `SELECT 1`).
-2. phpMyAdmin, read only (Browse): table `schema_migrations` lists applied migrations (compare with the files in `database/migrations/`, 001–009; `007_integrity_triggers.optional` depends on trigger permission, see `schema_features`); `users` shows whether a row with role `admin` exists.
+2. phpMyAdmin, read only (Browse): table `schema_migrations` lists applied migrations (compare with the files in `database/migrations/`, 001–011 (pending host migrations: `migrations.md`); `007_integrity_triggers.optional` depends on trigger permission, see `schema_features`); `users` shows whether a row with role `admin` exists.
 3. Only if you need the pending list: put a 24+ character `setup_token` in `config.php`, open `https://aryahub.ir/learning/setup` (opening the page runs nothing; only the *Run migrations* button does), then empty `setup_token` again. Press *Run migrations* only when the pending list is not empty and `db.name` is the dedicated learning database.
 
 **Verification after upload:** `/learning/` shows the Persian shell with styles; `/learning/api/health` is OK; `/learning/setup` is 404 (token empty); `/learning/.htaccess`, `/learning/root.php`, `/learning/x.zip`, `/AryaHubPrivate/config/config.php` and `/AryaHubPrivate/storage/logs/` are 403/404; a password-reset email links to `https://aryahub.ir/learning/reset-password?token=…`.
@@ -179,3 +179,10 @@ Upload: the PHP files of the release and the page files `assets/js/pages/admin/u
 | `/setup` is 404 | `setup_token` is empty (intended after install) or shorter than 24 characters (config rejected: check php-error.log). |
 | Logs not written | `storage/` not writable: set 750/755. |
 | phpMyAdmin import times out/too big | The dump is ~35 KB; if it still fails use the `/setup` page instead. |
+
+## 0.5.0 additions
+- **Content suggestions** (`#/suggestions`, `#/admin/suggestions`): needs migration 011 (`migrations.md`). The text students write is stored only in that table.
+- **Sample content** (optional, never automatic): `php bin/seed-sample.php <admin e-mail> --yes` creates items titled "نمونه: …". Without SSH, run it once as a
+  one-off cron job (`/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/seed-sample.php admin@example.com --yes`) and delete the job after the first run.
+  There is no remover: archive the items in the admin pages. Run it only if students may see sample items.
+- **Export** `student_weekly`: no migration.

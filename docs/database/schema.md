@@ -29,3 +29,8 @@ Source of truth: `database/migrations/*.sql`. Applied by the web runner (`/setup
 
 ## Test status
 All of the above is covered by `SchemaTest`/`MigrationTest` on MariaDB 10.11.14 (not yet on 11.4.13).
+
+## Later migrations
+- `009_wave2.sql`: review columns on `quizzes`, `show_on_leaderboard` on `user_preferences`, `resolution_note` on `quiz_reports`.
+- `010_answer_saves.sql`: table `answer_saves` (append-only answer history).
+- `011_content_suggestions.sql`: table `content_suggestions` (student suggestions and corrections; free text, never exported).

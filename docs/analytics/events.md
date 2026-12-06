@@ -9,6 +9,8 @@ Every event below is recorded by the server (`source = 'server'`); nothing is re
 Research exports (B5.1) use `users.analytics_id` and never `user_id`, `session_id` or `idempotency_key`. They keep `entity_id` only for shared content and filter
 `metadata` through a per-event whitelist. See [dataset-dictionary.md](dataset-dictionary.md) (dataset `events`).
 
+Content suggestions (0.5.0) record **no** analytics event, so their free text cannot reach an export.
+
 `session` = whether `session_id` is filled. "-" = no entity, no metadata or no idempotency key (each such event is recorded every time).
 
 | Event | Trigger (code) | Entity | Metadata | Session | Idempotency key |
