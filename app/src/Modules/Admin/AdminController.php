@@ -67,10 +67,11 @@ final class AdminController
         $u = $this->db->one('SELECT id, email, display_name, role, account_status, created_at, last_login_at FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL])
             ?? throw HttpException::notFound('User not found.');
         $n = fn(string $sql): int => (int) $this->db->value($sql, [$id]);
-        $quizzes = $this->deletion->classifyQuizzes($id);
         $blockers = [];
         if ($id === $actor->userId) { $blockers[] = 'self'; }
         if ($u['role'] !== 'student') { $blockers[] = 'not_student'; }
+        // The preview of what a deletion would do is only meaningful for an account that can be deleted.
+        $quizzes = $blockers === [] ? $this->deletion->classifyQuizzes($id) : ['delete' => [], 'keep' => []];
         return Response::json(['user' => [
             'id' => $u['id'], 'email' => $u['email'], 'displayName' => $u['display_name'], 'role' => $u['role'], 'accountStatus' => $u['account_status'],
             'createdAt' => Clock::iso($u['created_at']), 'lastLoginAt' => Clock::iso($u['last_login_at']),

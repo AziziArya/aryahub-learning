@@ -53,7 +53,7 @@ final class AdminUsersTest extends ApiTestCase
         foreach (['password', 'analytics', 'token', 'hash'] as $secret) { $this->assertNotContains($secret, strtolower(json_encode($u, JSON_THROW_ON_ERROR)), "no $secret in the detail"); }
 
         $me = $this->json($adm->get('/api/admin/users/' . $this->userId('admin@example.test')))['user'];
-        $this->assertSame(['allowed' => false, 'blockers' => ['self', 'not_student'], 'quizzesDeleted' => 0, 'quizzesArchived' => 0], $me['deletion'], 'an admin looking at themselves');
+        $this->assertSame(['allowed' => false, 'blockers' => ['self', 'not_student'], 'quizzesDeleted' => 0, 'quizzesArchived' => 0], $me['deletion'], 'an admin looking at themselves: no preview, although they own a published quiz');
     }
 
     public function testTheDetailIsAdminOnlyAndUnknownIdsAre404(): void
@@ -68,6 +68,7 @@ final class AdminUsersTest extends ApiTestCase
     public function testAnAdminCanRenameAnAccountWithTheTwoWordRule(): void
     {
         $adm = $this->admin(); $old = $this->student('old@example.test', 'Ada'); $id = $this->userId('old@example.test');
+        $other = $this->student('other@example.test', 'Bob');
         $name = fn(): string => (string) $this->db->value('SELECT display_name FROM users WHERE id = ?', [$id]);
 
         $r = $adm->patch("/api/admin/users/$id", ['displayName' => 'Grace']);
@@ -91,6 +92,6 @@ final class AdminUsersTest extends ApiTestCase
         foreach (['Lovelace', 'عزیزی', 'Grace'] as $personal) { $this->assertNotContains($personal, $dump, 'no name in the audit log'); }
 
         $this->assertSame(403, $adm->patch('/api/admin/users/' . $this->userId('admin@example.test'), ['displayName' => 'Ad Min'])->status, 'an admin edits their own name through /api/me');
-        $this->assertSame(403, $old->patch("/api/admin/users/$id", ['displayName' => 'Some One'])->status, 'students cannot');
+        $this->assertSame(403, $other->patch("/api/admin/users/$id", ['displayName' => 'Some One'])->status, 'students cannot');
     }
 }
