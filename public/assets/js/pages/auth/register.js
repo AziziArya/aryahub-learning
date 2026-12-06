@@ -7,7 +7,7 @@ import { field, errorSummary, submitButton, showServerError, isEmail } from '../
 export const title = fa.auth.registerTitle;
 
 export function render({ go }) {
-  const displayName = field({ id: 'displayName', label: fa.auth.displayName, autocomplete: 'name', maxlength: 60 });
+  const displayName = field({ id: 'displayName', label: fa.auth.displayName, autocomplete: 'name', maxlength: 60, hint: fa.auth.fullNameHint });
   const email = field({ id: 'email', label: fa.auth.email, type: 'email', autocomplete: 'email', dir: 'ltr', inputmode: 'email' });
   const password = field({ id: 'password', label: fa.auth.passwordNew, type: 'password', autocomplete: 'new-password', dir: 'ltr', hint: fa.auth.passwordHint });
   const inviteCode = field({ id: 'inviteCode', label: fa.auth.inviteCode, dir: 'ltr', hint: fa.auth.inviteHint, required: false });
@@ -19,7 +19,7 @@ export function render({ go }) {
     if (busy) { return; }
     for (const f of Object.values(fields)) { f.clear(); } summary.hide();
     const name = displayName.value().trim(); const mail = email.value().trim(); const items = [];
-    if (name === '') { items.push({ field: displayName, message: fa.validation.required }); } else if ([...name].length > 60) { items.push({ field: displayName, message: fa.validation.nameMax }); }
+    if (name === '') { items.push({ field: displayName, message: fa.validation.required }); } else if ([...name].length > 60) { items.push({ field: displayName, message: fa.validation.nameMax }); } else if (name.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length < 2) { items.push({ field: displayName, message: fa.validation.fullName }); }
     if (!isEmail(mail)) { items.push({ field: email, message: mail === '' ? fa.validation.required : fa.validation.email }); }
     if ([...password.value()].length < 10) { items.push({ field: password, message: fa.validation.passwordMin }); } else if ([...password.value()].length > 128) { items.push({ field: password, message: fa.validation.passwordMax }); }
     if (items.length > 0) { summary.show(items); for (const i of items) { i.field.setError(i.message); } return; }
@@ -28,7 +28,7 @@ export function render({ go }) {
     if (code !== '') { body.inviteCode = code; }
     busy = true; button.setBusy(true);
     try { await register(body); go('/'); }
-    catch (error) { showServerError(error, fields, summary, { codeFields: { EMAIL_TAKEN: 'email', WEAK_PASSWORD: 'password', FORBIDDEN: 'inviteCode' }, codeMessages: { FORBIDDEN: faRegisterForbidden } }); }
+    catch (error) { showServerError(error, fields, summary, { codeFields: { FULL_NAME_REQUIRED: 'displayName', EMAIL_TAKEN: 'email', WEAK_PASSWORD: 'password', FORBIDDEN: 'inviteCode' }, codeMessages: { FORBIDDEN: faRegisterForbidden } }); }
     finally { busy = false; button.setBusy(false); }
   };
 
