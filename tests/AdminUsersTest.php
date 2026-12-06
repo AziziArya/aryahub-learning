@@ -49,11 +49,11 @@ final class AdminUsersTest extends ApiTestCase
         $a = $u['activity'];
         $this->assertSame([1, 1, 0, 0], [$a['quizAttempts'], $a['submittedAttempts'], $a['createdQuizzes'], $a['publishedQuizzes']]);
         $this->assertTrue($a['xp'] > 0 && $a['devices'] === 1, 'xp and devices are counted');
-        $this->assertSame(['allowed' => true, 'blockers' => []], $u['deletion']);
+        $this->assertSame(['allowed' => true, 'blockers' => [], 'quizzesDeleted' => 0, 'quizzesArchived' => 0], $u['deletion']);
         foreach (['password', 'analytics', 'token', 'hash'] as $secret) { $this->assertNotContains($secret, strtolower(json_encode($u, JSON_THROW_ON_ERROR)), "no $secret in the detail"); }
 
         $me = $this->json($adm->get('/api/admin/users/' . $this->userId('admin@example.test')))['user'];
-        $this->assertSame(['allowed' => false, 'blockers' => ['self', 'not_student']], $me['deletion'], 'an admin looking at themselves');
+        $this->assertSame(['allowed' => false, 'blockers' => ['self', 'not_student'], 'quizzesDeleted' => 0, 'quizzesArchived' => 0], $me['deletion'], 'an admin looking at themselves');
     }
 
     public function testTheDetailIsAdminOnlyAndUnknownIdsAre404(): void

@@ -16,7 +16,7 @@ use AryaHub\Modules\Auth\PersonName;
 /** Routes are registered with auth=admin, so the Kernel enforces the role before any method here runs. */
 final class AdminController
 {
-    public function __construct(private readonly Database $db, private readonly AuthService $auth, private readonly AuditLog $audit) {}
+    public function __construct(private readonly Database $db, private readonly AuthService $auth, private readonly AuditLog $audit, private readonly UserDeletion $deletion) {}
 
     private static function id(array $p): string
     {
@@ -67,6 +67,7 @@ final class AdminController
         $u = $this->db->one('SELECT id, email, display_name, role, account_status, created_at, last_login_at FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL])
             ?? throw HttpException::notFound('User not found.');
         $n = fn(string $sql): int => (int) $this->db->value($sql, [$id]);
+        $quizzes = $this->deletion->classifyQuizzes($id);
         $blockers = [];
         if ($id === $actor->userId) { $blockers[] = 'self'; }
         if ($u['role'] !== 'student') { $blockers[] = 'not_student'; }
@@ -90,7 +91,7 @@ final class AdminController
                 'badges' => $n('SELECT COUNT(*) FROM user_badges WHERE user_id = ?'),
                 'xp' => $n('SELECT COALESCE(SUM(amount), 0) FROM xp_events WHERE user_id = ?'),
             ],
-            'deletion' => ['allowed' => $blockers === [], 'blockers' => $blockers],
+            'deletion' => ['allowed' => $blockers === [], 'blockers' => $blockers, 'quizzesDeleted' => count($quizzes['delete']), 'quizzesArchived' => count($quizzes['keep'])],
         ]]);
     }
 
@@ -130,6 +131,16 @@ final class AdminController
         });
         $u = $this->db->one('SELECT id, email, display_name, role, account_status FROM users WHERE id = ?', [$id]);
         return Response::json(['user' => ['id' => $u['id'], 'email' => $u['email'], 'displayName' => $u['display_name'], 'role' => $u['role'], 'accountStatus' => $u['account_status']]]);
+    }
+
+    /** Deletes a student account completely. The body must hold the account's e-mail address again (and nothing else). @param array<string, string> $p */
+    public function deleteUser(Request $req, array $p): Response
+    {
+        $actor = $req->principal ?? throw HttpException::unauthorized();
+        $id = self::id($p);
+        $in = Validator::validate($req->json(), ['confirmEmail' => ['type' => 'string', 'required' => true, 'max' => 254]]);
+        $this->deletion->delete($actor, $id, $in['confirmEmail']);
+        return Response::noContent();
     }
 
     public function devices(Request $req): Response

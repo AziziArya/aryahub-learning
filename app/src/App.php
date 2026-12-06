@@ -18,6 +18,7 @@ use AryaHub\Modules\Academic\AcademicService;
 use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
+use AryaHub\Modules\Admin\UserDeletion;
 use AryaHub\Modules\Analytics\AnalyticsController;
 use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Analytics\EventRecorder;
@@ -107,7 +108,7 @@ final class App
 
         $setupC = new SetupController($setup, $view, $auth);
         $authC = new AuthController($auth, $cookies, $config->sessionIdleDays() * 86400);
-        $adminC = new AdminController($db, $auth, $audit);
+        $adminC = new AdminController($db, $auth, $audit, new UserDeletion($db, $audit));
         $logsC = new LogsController($db);
         $analyticsC = new AnalyticsController(new OverviewService($db));
         $exportC = new ExportController(new DatasetExporter($db), $audit);
@@ -225,6 +226,7 @@ final class App
         $r->add('GET', '/api/admin/users', $adminC->users(...), $admin);
         $r->add('GET', '/api/admin/users/{id}', $adminC->user(...), $admin);
         $r->add('PATCH', '/api/admin/users/{id}', $adminC->patchUser(...), $admin);
+        $r->add('DELETE', '/api/admin/users/{id}', $adminC->deleteUser(...), $admin + ['rateLimit' => [10, 60]]);
         $r->add('GET', '/api/admin/devices', $adminC->devices(...), $admin);
         $r->add('PATCH', '/api/admin/devices/{id}', $adminC->patchDevice(...), $admin);
         $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);
