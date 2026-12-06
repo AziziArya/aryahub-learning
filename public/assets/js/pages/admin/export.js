@@ -18,6 +18,7 @@ const DATASETS = [
   ['events', 'رویدادهای یادگیری'],
   ['xp', 'امتیاز تجربه (XP)'],
   ['workspace_daily', 'خلاصهٔ روزانهٔ فضای کار'],
+  ['student_weekly', 'خلاصهٔ هفتگی با زمان نسبی (بدون تاریخ و شناسهٔ تحلیلی)'],
 ];
 const MAX_DAYS = 90;
 const DAY = 86400000;

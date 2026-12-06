@@ -62,7 +62,15 @@ final class DatasetExporter
             'analytics_id' => 'id', 'date' => 'string', 'tasks_created' => 'int', 'tasks_completed' => 'int', 'notes_created' => 'int', 'goals_created' => 'int',
             'focus_sessions_completed' => 'int', 'focus_minutes' => 'int',
         ],
+        // D4: weekly activity on a relative time axis (weeks since the student signed up), under a key that is new in every export.
+        'student_weekly' => [
+            'student_key' => 'id', 'week_index' => 'int', 'active_days' => 'int', 'quizzes_submitted' => 'int', 'mean_percentage' => 'float',
+            'xp_earned' => 'int', 'tasks_completed' => 'int', 'focus_minutes' => 'int',
+        ],
     ];
+
+    /** student_weekly: a week_index is published only when at least this many students have a row in it. */
+    public const K_ANONYMITY = 5;
 
     /** Entity types whose ids are shared content, safe to keep. Everything else (task, note, goal, focus_session, feedback, xp) is blanked. */
     public const CONTENT_ENTITIES = ['quiz', 'question', 'assignment', 'exam', 'resource', 'badge', 'challenge'];
@@ -119,6 +127,7 @@ final class DatasetExporter
         if ($dataset === 'workspace_daily') {
             return (int) $this->db->value('SELECT COUNT(*) FROM (' . $this->dailySql() . ') d', $this->dailyParams($from, $to));
         }
+        if ($dataset === 'student_weekly') { return count($this->weeklyRows($from, $to)); }
         $s = $this->spec($dataset, $from, $to);
         return (int) $this->db->value("SELECT COUNT(*) {$s['from']}", $s['params']);
     }
@@ -198,6 +207,10 @@ final class DatasetExporter
     {
         if ($dataset === 'workspace_daily') {
             yield from $this->dailyRows($from, $to);
+            return;
+        }
+        if ($dataset === 'student_weekly') {
+            yield from $this->weeklyRows($from, $to);
             return;
         }
         $s = $this->spec($dataset, $from, $to);
@@ -381,5 +394,36 @@ final class DatasetExporter
             foreach ($this->db->all($this->dailySql() . ' ORDER BY u.analytics_id', $this->dailyParams($lo, $hi)) as $r) { yield $r; }
             $day = $day->modify('+1 day');
         }
+    }
+
+    /**
+     * One row per student and week since sign-up with activity inside [from, to). No calendar date and no analytics_id: student_key is a
+     * keyed hash with a random key that is thrown away, so it cannot be joined with the other datasets or with another export.
+     * Weeks that fewer than K_ANONYMITY students share are left out. At most students x 13 rows, so it is built in memory.
+     * @return list<array<string, mixed>>
+     */
+    private function weeklyRows(string $from, string $to): array
+    {
+        $rows = $this->db->all("SELECT u.analytics_id, TIMESTAMPDIFF(DAY, u.created_at, x.at) DIV 7 AS week_index, COUNT(DISTINCT DATE(x.at)) AS active_days,
+                SUM(x.qs) AS quizzes_submitted, ROUND(AVG(x.pct), 2) AS mean_percentage, SUM(x.xp) AS xp_earned, SUM(x.tk) AS tasks_completed, FLOOR(SUM(x.fs) / 60) AS focus_minutes
+            FROM (
+                SELECT user_id, submitted_at AS at, 1 AS qs, percentage AS pct, 0 AS xp, 0 AS tk, 0 AS fs FROM quiz_attempts WHERE submitted_at >= ? AND submitted_at < ?
+                UNION ALL SELECT user_id, created_at, 0, NULL, amount, 0, 0 FROM xp_events WHERE created_at >= ? AND created_at < ?
+                UNION ALL SELECT user_id, completed_at, 0, NULL, 0, 1, 0 FROM tasks WHERE completed_at >= ? AND completed_at < ?
+                UNION ALL SELECT user_id, ended_at, 0, NULL, 0, 0, focus_seconds FROM focus_sessions
+                    WHERE status = 'completed' AND timer_type NOT IN ('short_break', 'long_break') AND ended_at >= ? AND ended_at < ?
+            ) x JOIN users u ON u.id = x.user_id WHERE " . self::ELIGIBLE . ' AND x.at >= u.created_at GROUP BY u.analytics_id, week_index',
+            [$from, $to, $from, $to, $from, $to, $from, $to]);
+        $perWeek = array_count_values(array_map(static fn(array $x): int => (int) $x['week_index'], $rows));
+        $secret = random_bytes(32);
+        $out = [];
+        foreach ($rows as $x) {
+            if ($perWeek[(int) $x['week_index']] < self::K_ANONYMITY) { continue; }
+            $x['student_key'] = substr(hash_hmac('sha256', (string) $x['analytics_id'], $secret), 0, 20);
+            unset($x['analytics_id']);
+            $out[] = $x;
+        }
+        usort($out, static fn(array $a, array $b): int => [$a['student_key'], (int) $a['week_index']] <=> [$b['student_key'], (int) $b['week_index']]);
+        return $out;
     }
 }

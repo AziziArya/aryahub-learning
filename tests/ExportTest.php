@@ -403,4 +403,24 @@ final class ExportTest extends ApiTestCase
         $this->assertSame(429, $r->status, 'the 11th export within an hour is refused');
         $this->assertTrue(isset($r->headers['Retry-After']));
     }
+
+    public function testTheWeeklyDatasetUsesRelativeWeeksFreshKeysAndSuppressesSmallGroups(): void
+    {
+        $this->freezeAt('2026-05-01 10:00:00');
+        $adm = $this->admin(); $quiz = $this->publishQuiz($adm);
+        $students = [];
+        for ($i = 1; $i <= 5; $i++) { $students[] = $this->student("w$i@example.test", "Week Student$i"); }
+        foreach (array_slice($students, 0, 4) as $s) { $this->takeQuiz($s, $quiz, true); }
+        $this->assertSame(1, count($this->csv($this->export($adm, 'student_weekly'))), 'four students in week 0: suppressed, header only');
+        $this->takeQuiz($students[4], $quiz, false);
+        $rows = array_slice($this->csv($this->export($adm, 'student_weekly')), 1);
+        $this->assertSame(5, count($rows), 'five students share week 0');
+        $this->assertSame(['0'], array_values(array_unique(array_column($rows, 1))));
+        $again = array_slice($this->csv($this->export($adm, 'student_weekly')), 1);
+        $this->assertSame([], array_values(array_intersect(array_column($rows, 0), array_column($again, 0))), 'the keys are new in every export');
+        $body = $this->export($adm, 'student_weekly')->contents();
+        $this->assertNotContains('2026-', $body, 'no calendar date');
+        foreach ($this->db->all('SELECT analytics_id FROM users') as $u) { $this->assertNotContains($u['analytics_id'], $body); }
+    }
 }
+

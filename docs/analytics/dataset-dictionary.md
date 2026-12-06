@@ -1,4 +1,4 @@
-# Learning Analytics datasets (B5.1, D1, D3)
+# Learning Analytics datasets (B5.1, D1, D3, D4)
 
 Pseudonymous exports for data science and machine learning. Built by `app/src/Modules/Analytics/DatasetExporter.php`; the column lists below match
 `DatasetExporter::COLUMNS` exactly, in order (a test pins this). Admin UI: **مدیریت › خروجی داده** (`#/admin/export`).
@@ -215,3 +215,21 @@ One row per student per UTC day with any workspace activity in the window. Count
 Caveats: counts come from the rows that **exist now**. A task or note the student deleted is no longer counted, and a task that was re-opened has no
 `completed_at`. Interrupted or cancelled focus sessions are not counted, the same rule as the admin overview. If `from`/`to` fall inside a day, only the
 activity inside the window is counted for that day.
+
+### `student_weekly`
+Weekly activity on a **relative** time axis, for studying progress without calendar dates. One row per student and week with activity inside the window.
+
+| Column | Type | Meaning |
+|---|---|---|
+| student_key | id | Pseudonym that is **new in every export**. It does not join with `analytics_id`, with other datasets, or with another export. |
+| week_index | int | Whole weeks since the student signed up (0 = the first seven days). |
+| active_days | int | Distinct UTC days with any of the activity below. |
+| quizzes_submitted | int | Quiz attempts submitted. |
+| mean_percentage | float | Mean score of those attempts; empty when there were none. |
+| xp_earned | int | XP gained. |
+| tasks_completed | int | Personal tasks completed (count only). |
+| focus_minutes | int | Minutes of completed focus sessions, breaks excluded. |
+
+- **Small groups are suppressed:** a `week_index` appears only when at least 5 students have a row for it. With a small class an export can be empty.
+- This is not full k-anonymity: a row with unusual numbers can still stand out to someone who knows the class. Treat the file as personal data.
+- Weeks cut by `from` or `to` are partial. Only activity inside the window is counted.
