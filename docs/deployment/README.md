@@ -72,7 +72,8 @@ Edit `config.php`: set `'setup_token' => ''` and save. `/setup` then answers 404
 
 ## 5. Cron (optional now, used by later stages)
 cPanel > **Cron Jobs**, hourly:
-`/usr/local/bin/php /home/USER/aryahub/bin/cron.php >/dev/null 2>&1`
+`/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/cron.php >/dev/null 2>&1`
+(Full instructions, the font and the safety steps: `docs/deployment/host-checklist.md`.)
 (cPanel's Cron page shows the correct PHP path for your account; on EasyApache it is often `/opt/cpanel/ea-php84/root/usr/bin/php`.) It currently purges old rate-limit counters.
 
 ## 6. Verification checklist
