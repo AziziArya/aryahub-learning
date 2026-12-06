@@ -45,7 +45,7 @@ answers, answer history, events, XP and workspace rows are deleted, and the `ana
 the deletion still contain that `analytics_id`; the platform cannot take it back, so remove those rows yourself when a deletion request has to cover them.
 Two side effects on other students' data: the attempts of the deleted account disappear from `quiz_attempts`, `quiz_answers`, `answer_events` and `events`,
 so quiz means, completion counts and anything derived from them (for example a creator's score and a quiz's average rating) can change a little between two exports.
-Quizzes the deleted account made and others used stay in `items`; they now belong to the placeholder account "حساب حذف‌شده", which is a disabled account and never exported.
+Quizzes the deleted account made and others used stay in `items`; their creator is shown as "حساب حذف‌شده": the account row is anonymised (new analytics id, reserved e-mail), disabled and never exported.
 
 ## Privacy rules
 - The only person key is `users.analytics_id`, a random UUID that is separate from the internal `users.id`. Use it to join the datasets.

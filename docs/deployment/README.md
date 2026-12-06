@@ -149,11 +149,12 @@ One transaction does all of it; if anything fails nothing is deleted.
 - **Deleted:** the account, profile, devices, sessions, reset tokens, preferences and group membership; every quiz attempt with its answers and answer history;
   ratings, reports and feedback the account wrote; XP, badges, challenge progress; tasks, notes, goals, focus sessions, streaks; analytics events and security events
   of the account; and the quizzes the account made that were never published and that nobody else touched (drafts, pending, rejected).
-- **Archived and handed over:** quizzes the account made that were published, or that other students attempted, rated, reported or were assigned. They go to the
-  placeholder account "حساب حذف‌شده" and are archived, so other students keep their attempts and results. Content a former admin created (assignments, exams, resources,
-  challenges, official quizzes) also goes to the placeholder; official quizzes stay published. The placeholder is created only the first time something has to be handed
-  over. It is a disabled student with an unusable password and the reserved e-mail `deleted-account@aryahub.invalid`: nobody can sign in as it, and it is not in the user
-  list, leaderboards or exports. Do not enable or edit it.
+- **Archived, account row anonymised:** quizzes the account made that were published, or that other students attempted, rated, reported or were assigned, stay and
+  (community quizzes) are archived, so other students keep their attempts and results. Content a former admin created (assignments, exams, resources, challenges,
+  official quizzes) stays too; official quizzes stay published. Published quiz versions are frozen by database triggers and are never rewritten, so they keep pointing at the
+  account row. When anything still points at the account, the row is kept and anonymised in place: name "حساب حذف‌شده", the unique reserved e-mail `deleted-<id>@aryahub.invalid`,
+  an unusable password, disabled, a new analytics id. Nobody can sign in as it (registering on `@aryahub.invalid` is refused), and it is not in the user list, leaderboards or
+  exports. When nothing points at the account, the row is deleted completely. Do not enable or edit an anonymised row.
 - **Kept:** the admin log (`audit_log`). Its rows keep only internal ids and times, never a name or an e-mail; rows the deleted account wrote as an actor lose the actor.
   The entry `user.deleted` records the internal id of the account and two counts (quizzes deleted, quizzes archived).
 - **Effects on others:** the creator score of quiz creators and the average rating of quizzes can change a little, because the deleted account's attempts and ratings are gone.
