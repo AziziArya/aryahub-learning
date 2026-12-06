@@ -49,6 +49,7 @@ use AryaHub\Modules\Workspace\ProgressService;
 use AryaHub\Modules\Workspace\SourceGuard;
 use AryaHub\Modules\Workspace\TaskService;
 use AryaHub\Modules\Workspace\WorkspaceController;
+use AryaHub\Modules\Quiz\AnswerHistory;
 use AryaHub\Modules\Quiz\AttemptService;
 use AryaHub\Modules\Quiz\QuizAdminController;
 use AryaHub\Modules\Quiz\QuizController;
@@ -88,7 +89,7 @@ final class App
         $auth = new AuthService($db, $config, new DeviceService($db, $audit), $audit, $events, $mailer, new Passwords($config->password()));
         $sessions ??= new DbSessionResolver($auth, $cookies);
         $quizzes = new QuizService($db, $audit);
-        $attempts = new AttemptService($db, $quizzes, $events);
+        $attempts = new AttemptService($db, $quizzes, $events, new AnswerHistory($db));
         $academic = new AcademicService($db, $events);
 
         // Wave 2: gamification first (workspace/community call into it); rewards are decided server-side from events, never from requests.

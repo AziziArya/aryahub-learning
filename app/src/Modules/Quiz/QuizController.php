@@ -38,8 +38,15 @@ final class QuizController
     public function answer(Request $r, array $p): Response
     {
         $body = $r->json();
-        if (!is_array($body) || array_keys($body) !== ['answer']) { throw HttpException::validation([['field' => 'answer', 'message' => 'Send {"answer": {...}} (or null to clear).']]); }
-        return Response::json($this->attempts->saveAnswer($this->me($r), $p['id'] ?? '', self::id($p, 'qid'), $body['answer']));
+        if (!is_array($body) || !array_key_exists('answer', $body) || array_diff(array_keys($body), ['answer', 'visibleMs']) !== []) {
+            throw HttpException::validation([['field' => 'answer', 'message' => 'Send {"answer": {...}} (or null to clear), optionally with "visibleMs".']]);
+        }
+        // visibleMs (optional, research only): milliseconds the question was on screen since its previous save. The server caps it.
+        $ms = $body['visibleMs'] ?? null;
+        if ($ms !== null && (!is_int($ms) || $ms < 0 || $ms > AnswerHistory::MAX_VISIBLE_MS)) {
+            throw HttpException::validation([['field' => 'visibleMs', 'message' => 'Send a whole number of milliseconds from 0 to ' . AnswerHistory::MAX_VISIBLE_MS . '.']]);
+        }
+        return Response::json($this->attempts->saveAnswer($this->me($r), $p['id'] ?? '', self::id($p, 'qid'), $body['answer'], $ms));
     }
 
     public function submit(Request $r, array $p): Response

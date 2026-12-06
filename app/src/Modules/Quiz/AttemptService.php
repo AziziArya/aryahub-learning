@@ -29,7 +29,12 @@ final class AttemptService
     /** @var list<callable(array<string, mixed> $attempt, array<string, mixed> $result, string $quizId): void> hooks run inside the submit transaction (XP, challenges, ...) */
     private array $listeners = [];
 
-    public function __construct(private readonly Database $db, private readonly QuizService $quizzes, private readonly EventRecorder $events) {}
+    private readonly AnswerHistory $history;
+
+    public function __construct(private readonly Database $db, private readonly QuizService $quizzes, private readonly EventRecorder $events, ?AnswerHistory $history = null)
+    {
+        $this->history = $history ?? new AnswerHistory($db);
+    }
 
     /** @param callable(array<string, mixed>, array<string, mixed>, string): void $fn */
     public function onSubmitted(callable $fn): void { $this->listeners[] = $fn; }
@@ -140,15 +145,19 @@ final class AttemptService
         ];
     }
 
-    /** @param mixed $payload null (clear) | {optionIds: [...]} | {text: "..."}  @return array<string, mixed> */
-    public function saveAnswer(Principal $u, string $attemptId, string $questionId, mixed $payload): array
+    /**
+     * @param mixed $payload null (clear) | {optionIds: [...]} | {text: "..."}
+     * @param int|null $visibleMs research only: how long the question was on screen since its previous save, as the quiz player reports it
+     * @return array<string, mixed>
+     */
+    public function saveAnswer(Principal $u, string $attemptId, string $questionId, mixed $payload, ?int $visibleMs = null): array
     {
-        $out = $this->db->transaction(function () use ($u, $attemptId, $questionId, $payload): array {
+        $out = $this->db->transaction(function () use ($u, $attemptId, $questionId, $payload, $visibleMs): array {
             $a = $this->lockOwn($u, $attemptId);
             if ($a['status'] !== 'in_progress') { throw HttpException::conflict('ATTEMPT_CLOSED', 'This attempt is already finished.'); }
             $settings = $this->quizzes->settings($a['quiz_version_id']);
             if ($this->isExpired($a, $settings)) { $this->finalize($a, $settings, true); return ['expired' => true]; }
-            $first = $this->applyAnswer($a, $questionId, $payload);
+            $first = $this->applyAnswer($a, $questionId, $payload, 'autosave', $visibleMs);
             if ($first) { $this->events->record($u->userId, 'question_answered', $u->sessionId, 'question', $questionId, ['attemptId' => $attemptId], 'question_answered:' . $attemptId . ':' . $questionId); }
             return ['expired' => false];
         });
@@ -166,7 +175,7 @@ final class AttemptService
             $settings = $this->quizzes->settings($a['quiz_version_id']);
             $expired = $this->isExpired($a, $settings);
             if (!$expired && $batch !== null) {
-                foreach ($batch as $qid => $payload) { $this->applyAnswer($a, (string) $qid, $payload); }   // answers sent after the deadline are NOT counted
+                foreach ($batch as $qid => $payload) { $this->applyAnswer($a, (string) $qid, $payload, 'submit', null); }   // answers sent after the deadline are NOT counted
             }
             $this->finalize($a, $settings, $expired);
         });
@@ -292,14 +301,17 @@ final class AttemptService
         return $out;
     }
 
-    /** Validates and stores one answer. Returns true when this is the first answer for the question. @param array<string, mixed> $a */
-    private function applyAnswer(array $a, string $questionId, mixed $payload): bool
+    /** Validates and stores one answer, and records it in the answer history. Returns true when this is the first answer for the question. @param array<string, mixed> $a */
+    private function applyAnswer(array $a, string $questionId, mixed $payload, string $source, ?int $visibleMs): bool
     {
         $q = null;
         foreach ($this->quizzes->questionRows($a['quiz_version_id']) as $row) { if ($row['id'] === $questionId) { $q = $row; break; } }
         if ($q === null) { throw HttpException::notFound('Question not found in this attempt.'); }
         $norm = $this->normalizeAnswer($q, $payload);
-        $existing = $this->db->one('SELECT 1 FROM quiz_answers WHERE attempt_id = ? AND question_id = ?', [$a['id'], $questionId]) !== null;
+        $stored = $this->db->value('SELECT answer_value FROM quiz_answers WHERE attempt_id = ? AND question_id = ?', [$a['id'], $questionId]);
+        $existing = $stored !== null;
+        $before = $existing ? (json_decode((string) $stored, true) ?: []) : null;
+        $this->history->record($a, $questionId, $q['question_type'], $before, $norm, $source, $visibleMs);
         if ($norm === null) { $this->db->exec('DELETE FROM quiz_answers WHERE attempt_id = ? AND question_id = ?', [$a['id'], $questionId]); return false; }
         $single = isset($norm['optionIds']) && count($norm['optionIds']) === 1 ? $norm['optionIds'][0] : null;
         $this->db->exec(
