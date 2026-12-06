@@ -55,6 +55,10 @@ final class AuthService
      * @param array{deviceCookie: ?string, userAgent: ?string} $client
      * @return array{sessionToken: string, deviceCookie: string, user: array<string, mixed>}
      */
+    /** What a new account starts with (the column defaults of the schema are 'en' and 'UTC'; existing accounts keep their values). */
+    public const DEFAULT_LANGUAGE = 'fa';
+    public const DEFAULT_TIMEZONE = 'Asia/Tehran';
+
     public function register(array $in, array $client): array
     {
         $invite = $this->config->inviteCode();
@@ -74,7 +78,7 @@ final class AuthService
                 $now = Clock::db();
                 $this->db->exec('INSERT INTO users (id, analytics_id, email, password_hash, display_name, created_at, updated_at, last_login_at) VALUES (?,?,?,?,?,?,?,?)',
                     [$id, Ids::uuidv7(), $in['email'], $hash, $in['displayName'], $now, $now, $now]);
-                $this->db->exec('INSERT INTO user_preferences (user_id, updated_at) VALUES (?,?)', [$id, $now]);
+                $this->db->exec('INSERT INTO user_preferences (user_id, language, timezone, updated_at) VALUES (?,?,?,?)', [$id, self::DEFAULT_LANGUAGE, self::DEFAULT_TIMEZONE, $now]);
                 $this->db->exec('INSERT INTO group_memberships (id, group_id, user_id, joined_at) VALUES (?,?,?,?)', [Ids::uuidv7(), $this->ensureDefaultGroup(), $id, $now]);
                 $device = $this->devices->register($id, $client['deviceCookie'], $client['userAgent'], $this->config->maxRecognizedDevices());
                 $session = $this->createSession($id, $device['deviceId']);
@@ -297,7 +301,7 @@ final class AuthService
         $now = Clock::db();
         $this->db->transaction(function () use ($id, $email, $hash, $displayName, $role, $now): void {
             $this->db->exec('INSERT INTO users (id, analytics_id, email, password_hash, display_name, role, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)', [$id, Ids::uuidv7(), $email, $hash, $displayName, $role, $now, $now]);
-            $this->db->exec('INSERT INTO user_preferences (user_id, updated_at) VALUES (?,?)', [$id, $now]);
+            $this->db->exec('INSERT INTO user_preferences (user_id, language, timezone, updated_at) VALUES (?,?,?,?)', [$id, self::DEFAULT_LANGUAGE, self::DEFAULT_TIMEZONE, $now]);
             $this->db->exec('INSERT INTO group_memberships (id, group_id, user_id, joined_at) VALUES (?,?,?,?)', [Ids::uuidv7(), $this->ensureDefaultGroup(), $id, $now]);
         });
         return ['id' => $id, 'created' => true];

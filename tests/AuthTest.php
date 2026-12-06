@@ -215,6 +215,14 @@ final class AuthTest extends ApiTestCase
         $this->assertSame(401, $b->get('/api/auth/me')->status);
     }
 
+    public function testNewAccountsStartInPersianAndTehranTime(): void
+    {
+        $c = $this->client();
+        $this->assertSame(201, $c->register('fresh@example.test', 'Fresh Student')->status);
+        $this->assertSame(['language' => 'fa', 'timezone' => 'Asia/Tehran'], array_intersect_key($this->json($c->get('/api/auth/me'))['user']['preferences'], ['language' => 1, 'timezone' => 1]));
+        $this->assertSame(['fa', 'Asia/Tehran'], [AryaHub\Modules\Auth\AuthService::DEFAULT_LANGUAGE, AryaHub\Modules\Auth\AuthService::DEFAULT_TIMEZONE]);
+    }
+
     public function testProfileUpdatesValidateInput(): void
     {
         $c = $this->student('pf@example.test');
