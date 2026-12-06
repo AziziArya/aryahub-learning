@@ -11,6 +11,7 @@ use AryaHub\Http\Principal;
 use AryaHub\Modules\Audit\AuditLog;
 use AryaHub\Modules\Quiz\AnswerHistory;
 use AryaHub\Modules\Auth\PersonName;
+use AryaHub\Modules\Feedback\SuggestionController;
 
 /**
  * Complete deletion of a student account, in one transaction.
@@ -82,6 +83,12 @@ final class UserDeletion
                       'user_badges' => 'user_id', 'challenge_participations' => 'user_id', 'analytics_events' => 'user_id', 'security_events' => 'user_id',
                       'focus_sessions' => 'user_id'] as $table => $column) {
                 $this->db->exec("DELETE FROM $table WHERE $column = ?", [$id]);   // security_events: the foreign key would only blank user_id
+            }
+
+            // Suggestions (migration 011): what the account wrote goes; reviews by a former admin lose the reviewer. Not touched before 011.
+            if (SuggestionController::available($this->db)) {
+                $this->db->exec('DELETE FROM content_suggestions WHERE user_id = ?', [$id]);
+                $this->db->exec('UPDATE content_suggestions SET reviewed_by = NULL WHERE reviewed_by = ?', [$id]);
             }
 
             // What the account made: never shown quizzes go, the rest stays (created_by is not touched) and is archived when it is a community quiz.

@@ -51,7 +51,7 @@ final class FrontendNavTest extends TestCase
     {
         $main = $this->src('main.js');
         preg_match_all("/\{ path: '(\/admin[^']*)', access: '(\w+)'/", $main, $m, PREG_SET_ORDER);
-        $this->assertSame(10, count($m), 'ten admin routes');
+        $this->assertSame(11, count($m), 'eleven admin routes');
         foreach ($m as [, $path, $access]) { $this->assertSame('admin', $access, "$path is an admin route"); }
         $this->assertContains("{ path: '/admin/export', access: 'admin', load: () => import('./pages/admin/export.js') }", $main);
         // Signed out: to the login page. Signed in but not an admin: the forbidden page, and the page module is never loaded.

@@ -34,6 +34,12 @@ final class AdminContractTest extends ApiTestCase
                 'adminApi.user(id)', 'd.user', 'u.displayName', 'u.email', 'u.role', 'u.accountStatus', 'u.createdAt', 'u.lastLoginAt', 'u.activity?.[key]', 'u.deletion', 'd.allowed', 'd.blockers',
                 'd.quizzesDeleted', 'd.quizzesArchived', 'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus', 'adminApi.deleteUser(u.id, u.email)'],
         ],
+        'suggestions.js' => [
+            'requests' => ['/api/admin/suggestions?page=1&pageSize=100' => ['suggestions[].id', 'suggestions[].targetType', 'suggestions[].targetTitle', 'suggestions[].kind',
+                'suggestions[].message', 'suggestions[].status', 'suggestions[].from.displayName', 'suggestions[].createdAt']],
+            'js' => ['adminApi.suggestions({ page: 1, pageSize: 100 })', 'd.suggestions', 'x.targetType', 'x.targetTitle', 'x.kind', 'x.message', 'x.status', 'x.from?.displayName', 'x.createdAt',
+                'adminApi.updateSuggestion(x.id, { status })'],
+        ],
         'logs.js' => [
             'requests' => [
                 '/api/admin/audit?page=1&pageSize=50' => ['audit[].action', 'audit[].entityType', 'audit[].actor.displayName', 'audit[].createdAt'],
@@ -113,6 +119,7 @@ final class AdminContractTest extends ApiTestCase
         $this->json($adm->post('/api/admin/assignments', ['title' => 'Read chapter 1']), 201);
         $this->json($adm->post('/api/admin/exams', ['title' => 'Midterm', 'examAt' => '2026-06-01T10:00:00Z']), 201);
         $this->json($adm->post('/api/admin/resources', ['title' => 'Notes', 'resourceType' => 'text']), 201);
+        $this->json($s->post('/api/suggestions', ['kind' => 'wrong', 'targetType' => 'general', 'message' => 'A typo on the first page']), 201);
         return [$adm, $s];
     }
 

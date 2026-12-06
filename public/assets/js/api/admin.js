@@ -13,6 +13,8 @@ export const adminApi = {
   reject: (id, note) => api.post(`/api/admin/moderation/quizzes/${encodeURIComponent(id)}/reject`, { note }),
   reports: (query = {}) => api.get('/api/admin/reports', { query }),
   resolveReport: (id, body) => api.patch(`/api/admin/reports/${encodeURIComponent(id)}`, body),
+  suggestions: (query = {}) => api.get('/api/admin/suggestions', { query }),
+  updateSuggestion: (id, body) => api.patch(`/api/admin/suggestions/${encodeURIComponent(id)}`, body),
   feedback: (query = {}) => api.get('/api/admin/feedback', { query }),
   updateFeedback: (id, status) => api.patch(`/api/admin/feedback/${encodeURIComponent(id)}`, { status }),
   challenges: () => api.get('/api/admin/challenges'),

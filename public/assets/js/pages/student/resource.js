@@ -1,7 +1,7 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { academicApi } from '../../api/academic.js';
-import { pageHeader, card, statusBadge, resourceTypeLabel } from './common.js';
+import { pageHeader, card, statusBadge, resourceTypeLabel, suggestLink } from './common.js';
 
 export const title = fa.academic.detail;
 
@@ -14,6 +14,7 @@ export async function render({ params, go }) {
   return h('div', { class: 'student-page stack' },
     h('button', { type: 'button', class: 'link-button', onClick: () => go('/resources') }, `‹ ${fa.academic.resourcesTitle}`),
     pageHeader(resource.title),
+    suggestLink('resource', resource.id, go),
     card([
       h('div', { class: 'card__topline' }, statusBadge(resourceTypeLabel(resource.type), 'info')),
       resource.description ? h('p', {}, resource.description) : null,

@@ -10,6 +10,11 @@ export function card(children, extraClass = '') {
   return h('article', { class: `card ${extraClass}`.trim() }, children);
 }
 
+/** A link from a piece of content to the suggestion form about it. */
+export function suggestLink(type, id, go) {
+  return h('button', { type: 'button', class: 'link-button', onClick: () => go('/suggestions', { type, id }) }, fa.suggestions.link);
+}
+
 export function statusBadge(label, kind = '') {
   return h('span', { class: `badge ${kind ? `badge--${kind}` : ''}`.trim() }, label);
 }

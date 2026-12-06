@@ -528,6 +528,24 @@ CREATE TABLE answer_saves (
   CONSTRAINT fk_as_attempt  FOREIGN KEY (attempt_id) REFERENCES quiz_attempts(id),
   CONSTRAINT fk_as_question FOREIGN KEY (question_id) REFERENCES questions(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 011_content_suggestions.sql
+-- Students' suggestions and corrections for the content they see. message and admin_note are free text written by people: they are
+-- shown only to their author and to administrators, and are never copied into analytics events, the audit log or an export.
+-- The application accepts rows only once this migration is listed in schema_migrations, so code can be uploaded before it runs.
+CREATE TABLE content_suggestions (
+  id UUID NOT NULL, user_id UUID NOT NULL,
+  target_type ENUM('general','assignment','exam','resource','quiz') NOT NULL,
+  target_id UUID NULL,
+  kind ENUM('missing','wrong','outdated','suggestion') NOT NULL,
+  message VARCHAR(1000) NOT NULL,
+  status ENUM('new','accepted','applied','rejected') NOT NULL DEFAULT 'new',
+  admin_note VARCHAR(500) NULL,
+  reviewed_by UUID NULL, reviewed_at DATETIME(3) NULL,
+  created_at DATETIME(3) NOT NULL, updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id), KEY idx_suggestions_status (status, created_at), KEY idx_suggestions_user (user_id, created_at),
+  CONSTRAINT fk_sug_user     FOREIGN KEY (user_id)     REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sug_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -537,6 +555,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('006_runtime.
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('008_attempt_timed_out.sql', 'd60860d1360d3a3064b39cd9c9b0fba8a1d448f0730b2d7f2215fc993b509c01', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('009_wave2.sql', 'b92cb0889831460bb40b3dd90311010c4e554427c66376dc391c4b0de1239e2f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('010_answer_saves.sql', 'f43190aa011ebc678633965cc223b838759a81da8c26cef00053254858c61345', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('011_content_suggestions.sql', 'a3ed8fe5c5e5ac9738be08f74b1fe8f4d7ac6d62118bb26cf405097ec2a44d0d', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

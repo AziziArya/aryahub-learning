@@ -2,7 +2,7 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { formatDateTime } from '../../core/format.js';
 import { academicApi } from '../../api/academic.js';
-import { pageHeader, card, statusBadge, examLabel, resourceCard, quizLink } from './common.js';
+import { pageHeader, card, statusBadge, examLabel, resourceCard, quizLink, suggestLink } from './common.js';
 
 export const title = fa.academic.detail;
 
@@ -16,6 +16,7 @@ export async function render({ params, go }) {
   return h('div', { class: 'student-page stack' },
     h('button', { type: 'button', class: 'link-button', onClick: () => go('/exams') }, `‹ ${fa.academic.examsTitle}`),
     pageHeader(exam.title),
+    suggestLink('exam', exam.id, go),
     card([
       h('div', { class: 'card__topline' }, statusBadge(label, kind)),
       exam.description ? h('p', {}, exam.description) : null,

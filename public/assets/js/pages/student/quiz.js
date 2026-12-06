@@ -1,7 +1,7 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
-import { pageHeader, card, statusBadge } from './common.js';
+import { pageHeader, card, statusBadge, suggestLink } from './common.js';
 
 export const title = fa.quiz.title;
 
@@ -18,6 +18,7 @@ export async function render({ params, go }) {
   return h('div', { class: 'student-page stack' },
     h('button', { type: 'button', class: 'link-button back-link', onClick: () => go('/quizzes') }, `‹ ${fa.quiz.listTitle}`),
     pageHeader(quiz.title, quiz.description ?? ''),
+    suggestLink('quiz', quiz.id, go),
     card([
       h('div', { class: 'card__topline' },
         statusBadge(typeLabel, 'info'),

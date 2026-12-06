@@ -35,6 +35,7 @@ use AryaHub\Modules\Auth\NativeMailer;
 use AryaHub\Modules\Community\CommunityController;
 use AryaHub\Modules\Community\CommunityService;
 use AryaHub\Modules\Feedback\FeedbackController;
+use AryaHub\Modules\Feedback\SuggestionController;
 use AryaHub\Modules\Gamification\BadgeService;
 use AryaHub\Modules\Gamification\ChallengeService;
 use AryaHub\Modules\Gamification\Gamification;
@@ -200,6 +201,11 @@ final class App
         $r->add('GET', '/api/creators/{id}', $commC->creator(...));
         $r->add('POST', '/api/feedback', $fbC->create(...), ['rateLimit' => [10, 60]]);
         $r->add('GET', '/api/feedback', $fbC->mine(...));
+        $sugC = new SuggestionController($db, $audit);
+        $r->add('POST', '/api/suggestions', $sugC->create(...), ['rateLimit' => [10, 3600]]);
+        $r->add('GET', '/api/suggestions', $sugC->mine(...));
+        $r->add('GET', '/api/admin/suggestions', $sugC->adminList(...), $admin);
+        $r->add('PATCH', '/api/admin/suggestions/{id}', $sugC->adminUpdate(...), $admin);
 
         // gamification (read-only for students)
         $r->add('GET', '/api/gamification', $gamC->overview(...));

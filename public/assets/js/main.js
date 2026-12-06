@@ -11,6 +11,7 @@ import { skeleton, errorState, infoDialog } from './ui/feedback.js';
 
 const routes = [
   { path: '/', access: 'auth', load: () => import('./pages/student/dashboard.js') },
+  { path: '/suggestions', access: 'auth', load: () => import('./pages/student/suggestions.js') },
   { path: '/subjects', access: 'auth', load: () => import('./pages/student/subjects.js') },
   { path: '/assignments', access: 'auth', load: () => import('./pages/student/assignments.js') },
   { path: '/assignments/:id', access: 'auth', load: () => import('./pages/student/assignment.js') },
@@ -26,6 +27,7 @@ const routes = [
   { path: '/admin/analytics', access: 'admin', load: () => import('./pages/admin/analytics.js') },
   { path: '/admin/logs', access: 'admin', load: () => import('./pages/admin/logs.js') },
   { path: '/admin/export', access: 'admin', load: () => import('./pages/admin/export.js') },
+  { path: '/admin/suggestions', access: 'admin', load: () => import('./pages/admin/suggestions.js') },
   { path: '/admin/feedback', access: 'admin', load: () => import('./pages/admin/feedback.js') },
   { path: '/admin/challenges', access: 'admin', load: () => import('./pages/admin/challenges.js') },
   { path: '/community', access: 'auth', load: () => import('./pages/student/community.js') },
