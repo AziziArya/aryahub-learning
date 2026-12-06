@@ -404,15 +404,15 @@ final class DatasetExporter
      */
     private function weeklyRows(string $from, string $to): array
     {
-        $rows = $this->db->all("SELECT u.analytics_id, TIMESTAMPDIFF(DAY, u.created_at, x.at) DIV 7 AS week_index, COUNT(DISTINCT DATE(x.at)) AS active_days,
+        $rows = $this->db->all("SELECT u.analytics_id, TIMESTAMPDIFF(DAY, u.created_at, x.happened) DIV 7 AS week_index, COUNT(DISTINCT DATE(x.happened)) AS active_days,
                 SUM(x.qs) AS quizzes_submitted, ROUND(AVG(x.pct), 2) AS mean_percentage, SUM(x.xp) AS xp_earned, SUM(x.tk) AS tasks_completed, FLOOR(SUM(x.fs) / 60) AS focus_minutes
             FROM (
-                SELECT user_id, submitted_at AS at, 1 AS qs, percentage AS pct, 0 AS xp, 0 AS tk, 0 AS fs FROM quiz_attempts WHERE submitted_at >= ? AND submitted_at < ?
+                SELECT user_id, submitted_at AS happened, 1 AS qs, percentage AS pct, 0 AS xp, 0 AS tk, 0 AS fs FROM quiz_attempts WHERE submitted_at >= ? AND submitted_at < ?
                 UNION ALL SELECT user_id, created_at, 0, NULL, amount, 0, 0 FROM xp_events WHERE created_at >= ? AND created_at < ?
                 UNION ALL SELECT user_id, completed_at, 0, NULL, 0, 1, 0 FROM tasks WHERE completed_at >= ? AND completed_at < ?
                 UNION ALL SELECT user_id, ended_at, 0, NULL, 0, 0, focus_seconds FROM focus_sessions
                     WHERE status = 'completed' AND timer_type NOT IN ('short_break', 'long_break') AND ended_at >= ? AND ended_at < ?
-            ) x JOIN users u ON u.id = x.user_id WHERE " . self::ELIGIBLE . ' AND x.at >= u.created_at GROUP BY u.analytics_id, week_index',
+            ) x JOIN users u ON u.id = x.user_id WHERE " . self::ELIGIBLE . ' AND x.happened >= u.created_at GROUP BY u.analytics_id, week_index',
             [$from, $to, $from, $to, $from, $to, $from, $to]);
         $perWeek = array_count_values(array_map(static fn(array $x): int => (int) $x['week_index'], $rows));
         $secret = random_bytes(32);
