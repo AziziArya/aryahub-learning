@@ -6,9 +6,10 @@ export const quizApi = {
   history: (id) => api.get(`/api/quizzes/${encodeURIComponent(id)}/attempts`),
   start: (id) => api.post(`/api/quizzes/${encodeURIComponent(id)}/attempts`),
   attempt: (id) => api.get(`/api/attempts/${encodeURIComponent(id)}`),
-  saveAnswer: (attemptId, questionId, answer) => api.put(
+  // visibleMs (optional): milliseconds the question was on screen since its previous save, for research only.
+  saveAnswer: (attemptId, questionId, answer, visibleMs = null) => api.put(
     `/api/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`,
-    { answer }
+    visibleMs === null ? { answer } : { answer, visibleMs }
   ),
   submit: (attemptId, answers = null) => api.post(
     `/api/attempts/${encodeURIComponent(attemptId)}/submit`,

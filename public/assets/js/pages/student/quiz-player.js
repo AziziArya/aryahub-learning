@@ -64,6 +64,27 @@ export async function render({ params, go }) {
   const root = h('div', { class: 'student-page stack quiz-player' });
   let timerId = null;
 
+  // Time on screen per question (research data, never used for scoring): counted only while the question is shown and the tab is
+  // visible. Each save sends what was counted for that question since its last successful save.
+  const seen = { id: null, since: null };
+  const pendingMs = {};
+  const pause = () => {
+    if (seen.id !== null && seen.since !== null) {
+      pendingMs[seen.id] = (pendingMs[seen.id] ?? 0) + (performance.now() - seen.since);
+      seen.since = null;
+    }
+  };
+  const resume = () => {
+    if (seen.id !== null && seen.since === null && document.visibilityState === 'visible') seen.since = performance.now();
+  };
+  const showQuestion = (id) => {
+    if (seen.id !== id) { pause(); seen.id = id; }
+    resume();
+  };
+  const onVisibility = () => { if (document.visibilityState === 'visible') resume(); else pause(); };
+  document.addEventListener('visibilitychange', onVisibility);
+  const stop = () => { clearInterval(timerId); document.removeEventListener('visibilitychange', onVisibility); };
+
   const renderView = () => {
     const q = state.attempt.questions[state.index];
     const answeredCount = Object.keys(state.answers).filter((key) => {
@@ -71,13 +92,18 @@ export async function render({ params, go }) {
       return a && ((a.optionIds?.length ?? 0) > 0 || String(a.text ?? '').trim() !== '');
     }).length;
     const total = state.attempt.questions.length;
+    showQuestion(q.id);
 
     const save = async (answer) => {
       state.answers[q.id] = answer;
       state.saving = true;
+      pause();
+      const visibleMs = Math.round(pendingMs[q.id] ?? 0);
+      resume();
       renderView();
       try {
-        await quizApi.saveAnswer(state.attempt.attemptId, q.id, answer);
+        await quizApi.saveAnswer(state.attempt.attemptId, q.id, answer, visibleMs);
+        pendingMs[q.id] = Math.max(0, (pendingMs[q.id] ?? 0) - visibleMs);
       } catch (error) {
         state.saving = false;
         renderView();
@@ -152,22 +178,22 @@ export async function render({ params, go }) {
   };
 
   const tick = () => {
-    if (!root.isConnected) { clearInterval(timerId); return; }
+    if (!root.isConnected) { stop(); return; }
     if (state.attempt.remainingSeconds === null) return;
     state.attempt.remainingSeconds = Math.max(0, state.attempt.remainingSeconds - 1);
     const el = root.querySelector('#quiz-time');
     if (el) el.textContent = formatTimer(state.attempt.remainingSeconds);
     if (state.attempt.remainingSeconds === 0) {
-      clearInterval(timerId);
+      stop();
       quizApi.submit(state.attempt.attemptId).then(() => {
         go(`/attempts/${state.attempt.attemptId}/result`);
       }).catch(() => {});
     }
-    if (!root.isConnected) { clearInterval(timerId); }
+    if (!root.isConnected) { stop(); }
   };
 
   renderView();
   timerId = window.setInterval(tick, 1000);
-  root.addEventListener('remove', () => clearInterval(timerId), { once: true });
+  root.addEventListener('remove', stop, { once: true });
   return root;
 }
