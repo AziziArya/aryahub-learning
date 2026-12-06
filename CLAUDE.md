@@ -43,11 +43,11 @@
 
 ## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
 - فایل فونت `public/assets/fonts/Vazirmatn-Variable.woff2` و `OFL.txt` در ریپو نیست. مالک آن را جدا تهیه می‌کند. `fonts.css` آدرس نسبی دارد و تا آن موقع فونت سیستم استفاده می‌شود.
-- Export دیتاست (B5.1): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. در `2bedeed` مستقر شده است؛ یک خروجی واقعی روی هاست هنوز گزارش نشده.
+- Export دیتاست (B5.1، D1، D3): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. D1 (`items`، ستون‌های `attempt_number` و `display_order`) و D3 (`answer_events`، کد ثبت زمان روی سؤال) در `5191f64` مستقر شده‌اند؛ migration 010 اجرا نشده و یک خروجی واقعی روی هاست هنوز گزارش نشده. D2 (رضایت درون برنامه) لغو شد: مالک رضایت را بیرون از برنامه مدیریت می‌کند؛ migration، کارت رضایت و فیلتر رضایت در export ساخته نمی‌شود.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
 - آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
 - آمار پیشرفتهٔ ادمین (retention، فعالیت دورهٔ آزمون) فقط تا `analytics/overview`.
-- تست JS فقط دو چیز را پوشش می‌دهد: job `js-syntax` در CI (نحو هر ES module) و `tests/AdminContractTest.php` (کلیدهایی که صفحه‌های ادمین می‌خوانند، به‌صورت ایستا و با درخواست واقعی). صفحه‌های دانش‌آموزی قرارداد ندارند و تست رفتاری مرورگر هم نیست.
+- تست JS فقط دو چیز را پوشش می‌دهد: job `js-syntax` در CI (نحو هر ES module) و `tests/AdminContractTest.php` (کلیدهایی که صفحه‌های ادمین می‌خوانند، به‌صورت ایستا و با درخواست واقعی). صفحه‌های دانش‌آموزی قرارداد ندارند و تست رفتاری مرورگر هم نیست. `tests/FrontendTextKeysTest.php` هر `fa.<گروه>.<کلید>` را با `core/fa.js` می‌سنجد (در 0.3.5 نبودِ `fa.quiz` پنج صفحهٔ آزمون را هنگام لود خراب کرده بود)؛ بارگذاری واقعی ماژول‌ها با Node در CI **پیشنهاد است و انجام نشده**.
 - مستندات قدیمی‌اند (تعداد تست، `docs/testing/README.md`، `docs/database/schema.md` بدون 009، `docs/analytics/events.md`).
 - عنوان صفحه «آریاهاب | AryaHub Learning» نام لاتین برند دارد؛ تصمیم با مالک.
 - `app_url` در config هاست apex است (بدون www؛ اسنپ‌شات ۲۰۲۶-۱۲-۰۵). اگر سایت از www هم باز شود، درخواست‌های POST با Origin رد می‌شوند. این روی هاست تأیید نشده.
@@ -97,11 +97,12 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر zip، و این خط: «حالا `aryahub-update.zip` را در خود public_html آپلود و Extract کن (نه داخل learning یا AryaHubPrivate)؛ هیچ پوشه‌ای را پاک نکن».
 - hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
 
-**آخرین commit مستقرشده:** `92fcb23` (نسخهٔ 0.3.4، دستهٔ A: کلیدهای درست در پنج صفحهٔ ادمین). با بستهٔ UPDATE در ۲۰۲۶-۱۲-۰۶ مستقر شد؛ مالک تأیید کرد که هر پنج صفحهٔ ادمین با blob همان commit برابرند و نسخهٔ 0.3.4 روی هاست است.
-قبلی‌ها: `e979ff5` (بستهٔ FULL)، `5ffbed6` (بستهٔ بازیابی)، `2bedeed`، `52bf220` (B4.8).
-فایل‌های runtime روی هاست با `92fcb23` یکی‌اند. هیچ فایلی روی هاست دستی ویرایش نشده است.
+**آخرین commit مستقرشده:** `5191f64` (نسخهٔ 0.3.5: دیتاست‌های `items` و `answer_events`، زمان روی سؤال، فایل migration 010). با `aryahub-update.zip` در ۲۰۲۶-۱۲-۰۶ مستقر شد؛ مالک تأیید کرد که hash سه فایل جدید با commit برابر است و health سالم است.
+**migration 010 روی هاست اجرا نشده است** (فقط فایلش آپلود شده): ثبت تاریخچهٔ پاسخ‌ها خاموش است و export `answer_events` خطای 409 می‌دهد تا طبق `docs/deployment/migration-010.md` اجرا شود.
+قبلی‌ها: `92fcb23` (0.3.4)، `e979ff5` (بستهٔ FULL)، `5ffbed6` (بستهٔ بازیابی)، `2bedeed`، `52bf220` (B4.8).
+فایل‌های runtime روی هاست با `5191f64` یکی‌اند. هیچ فایلی روی هاست دستی ویرایش نشده است.
 فایل‌های مخصوص هاست: `learning/root.php` و `AryaHubPrivate/config/config.php` (هر دو از بستهٔ FULL؛ `config.php` را مالک پر کرده)، به‌علاوهٔ محتوای `AryaHubPrivate/storage/`.
-مبنای لیست آپلود بعدی: `git diff --name-status 92fcb23..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
+مبنای لیست آپلود بعدی: `git diff --name-status 5191f64..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،
