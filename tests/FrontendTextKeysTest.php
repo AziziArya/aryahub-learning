@@ -114,4 +114,21 @@ final class FrontendTextKeysTest extends TestCase
         preg_match_all("/'(\w+)'/", $m[1], $names);
         $this->assertSame($names[1], array_keys($fa['workspace']['events']), 'one label per recent-activity event of the server, in its order');
     }
+
+    /** The admin users page shows messageFor(error): every code the user-management API can answer with needs a Persian text. */
+    public function testEveryErrorCodeOfTheUserManagementApiHasAPersianText(): void
+    {
+        $fa = $this->faTable();
+        $codes = ['NOT_FOUND', 'FORBIDDEN', 'RATE_LIMITED', 'VALIDATION_ERROR'];
+        foreach (['Admin/UserDeletion.php', 'Admin/AdminController.php'] as $file) {
+            $src = (string) file_get_contents(dirname(__DIR__) . '/app/src/Modules/' . $file);
+            preg_match_all("/'((?:CANNOT|USER|EMAIL|FULL)_[A-Z_]+)'/", $src, $m);
+            array_push($codes, ...$m[1]);
+        }
+        $codes = array_values(array_unique($codes));
+        $this->assertTrue(count($codes) >= 8, 'the codes were found in the PHP sources: ' . implode(', ', $codes));
+        foreach ($codes as $code) {
+            $this->assertTrue(is_string($fa['errors'][$code] ?? null) && $fa['errors'][$code] !== '', "fa.errors.$code has a Persian text");
+        }
+    }
 }

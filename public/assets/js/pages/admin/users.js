@@ -11,6 +11,10 @@ const PAGE_SIZE = 25;
 const ROLES = { student: 'دانش‌آموز', admin: 'مدیر' };
 const STATUSES = { active: 'فعال', suspended: 'معلق', disabled: 'غیرفعال', pending: 'در انتظار' };
 const STATUS_TONE = { active: 'ok', suspended: 'warn', disabled: 'bad', pending: 'info' };
+const BLOCKERS = {
+  self: 'این حساب خود شماست و حذف حساب خودتان ممکن نیست.',
+  not_student: 'فقط حساب دانش‌آموز حذف می‌شود. اگر این حساب باید حذف شود، اول نقش آن را به «دانش‌آموز» تغییر دهید و ذخیره کنید.',
+};
 const ACTIVITY = [
   ['quizAttempts', 'تلاش در آزمون'], ['submittedAttempts', 'آزمون تکمیل‌شده'], ['createdQuizzes', 'آزمون ساخته‌شده'], ['publishedQuizzes', 'آزمون منتشرشده'],
   ['ratings', 'امتیازی که داده'], ['reports', 'گزارشی که داده'], ['feedback', 'بازخورد'], ['tasks', 'کار'], ['notes', 'یادداشت'], ['goals', 'هدف'],
@@ -128,7 +132,45 @@ export async function render({ go }) {
         h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'edit-name' }, 'نام و نام خانوادگی'), name, nameError),
         labelled('edit-role', 'نقش', roleSelect), labelled('edit-status', 'وضعیت حساب', statusSelect),
         h('button', { type: 'submit', class: 'btn', disabled: isSelf }, 'ذخیره'), result),
+      deletion(u),
       h('p', {}, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => { state.selected = null; replaceChildrenOf(detailBox); loadList(); } }, 'بستن')));
+  }
+
+  function deletion(u) {
+    const d = u.deletion ?? { allowed: false, blockers: [] };
+    if (!d.allowed) {
+      return h('section', { class: 'danger-zone', 'aria-labelledby': 'delete-title' }, h('h3', { id: 'delete-title' }, 'حذف کامل'),
+        h('p', {}, 'حذف این حساب ممکن نیست:'), h('ul', {}, d.blockers.map((b) => h('li', {}, BLOCKERS[b] ?? 'این حساب را نمی‌توان حذف کرد.'))));
+    }
+    const confirm = h('input', { id: 'delete-confirm', class: 'field__input', type: 'email', dir: 'ltr', autocomplete: 'off', inputmode: 'email' });
+    const button = h('button', { type: 'button', class: 'btn btn--danger', disabled: true }, 'حذف کامل حساب');
+    const result = h('div', { 'aria-live': 'polite' });
+    const matches = () => confirm.value.trim() === u.email;
+    confirm.addEventListener('input', () => { button.disabled = !matches(); });
+    button.addEventListener('click', async () => {
+      if (!matches()) { return; }
+      button.disabled = true; replaceChildrenOf(result);
+      try {
+        await adminApi.deleteUser(u.id, u.email);
+        state.selected = null; replaceChildrenOf(detailBox);
+        say('ok', 'حساب برای همیشه حذف شد.');
+        loadList();
+      } catch (error) {
+        button.disabled = !matches();
+        replaceChildrenOf(result, notice('error', messageFor(error)));
+        if (error.status === 404) { state.selected = null; loadList(); }
+      }
+    });
+    return h('section', { class: 'danger-zone', 'aria-labelledby': 'delete-title' },
+      h('h3', { id: 'delete-title' }, 'حذف کامل'),
+      h('p', {}, h('strong', {}, 'این کار برگشت‌پذیر نیست.')),
+      h('ul', {},
+        h('li', {}, h('strong', {}, 'پاک می‌شود: '), `حساب و پروفایل، دستگاه‌ها و نشست‌ها، همهٔ تلاش‌ها و پاسخ‌ها و تاریخچهٔ پاسخ‌ها، امتیازها و نشان‌ها، کارها، یادداشت‌ها، هدف‌ها و جلسه‌های تمرکز، بازخوردها، گزارش‌ها و امتیازهایی که داده، رویدادهای تحلیلی و امنیتی این حساب، و ${faNumber(d.quizzesDeleted ?? 0)} آزمونی که ساخته و هرگز منتشر نشده است.`),
+        h('li', {}, h('strong', {}, 'بایگانی می‌شود: '), `${faNumber(d.quizzesArchived ?? 0)} آزمونِ منتشرشده یا استفاده‌شده توسط دیگران. این آزمون‌ها به حساب «حساب حذف‌شده» منتقل و بایگانی می‌شوند تا نتیجهٔ دانش‌آموزان دیگر بماند.`),
+        h('li', {}, h('strong', {}, 'می‌ماند: '), 'گزارش مدیریتی (audit) فقط با شناسهٔ داخلی، بدون نام و ایمیل، و همهٔ داده‌های دانش‌آموزان دیگر.'),
+        h('li', {}, h('strong', {}, 'اثر جانبی: '), 'امتیاز سازندگان (creatorScore) و میانگین امتیاز آزمون‌ها ممکن است کمی تغییر کند.')),
+      labelled('delete-confirm', 'برای تأیید، ایمیل این کاربر را دقیقاً همان‌طور که در بالا نوشته شده تایپ کنید:', confirm),
+      button, result);
   }
 
   loadList();

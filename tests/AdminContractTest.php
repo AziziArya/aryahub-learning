@@ -31,8 +31,8 @@ final class AdminContractTest extends ApiTestCase
             ],
             'js' => ['adminApi.users({ page: state.page, pageSize: PAGE_SIZE, q: state.q, role: state.role, accountStatus: state.accountStatus })', 'd.users', 'd.total', 'x.id', 'x.displayName',
                 'x.email', 'x.role', 'x.accountStatus', 'x.lastLoginAt', 'x.deviceCount',
-                'adminApi.user(id)', 'd.user', 'u.displayName', 'u.email', 'u.role', 'u.accountStatus', 'u.createdAt', 'u.lastLoginAt', 'u.activity?.[key]',
-                'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus'],
+                'adminApi.user(id)', 'd.user', 'u.displayName', 'u.email', 'u.role', 'u.accountStatus', 'u.createdAt', 'u.lastLoginAt', 'u.activity?.[key]', 'u.deletion', 'd.allowed', 'd.blockers',
+                'd.quizzesDeleted', 'd.quizzesArchived', 'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus', 'adminApi.deleteUser(u.id, u.email)'],
         ],
         'logs.js' => [
             'requests' => [
@@ -192,8 +192,8 @@ final class AdminContractTest extends ApiTestCase
         $this->assertSame(['official'], array_column($this->json($adm->get('/api/admin/quizzes'))['quizzes'], 'type'));
     }
 
-    /** The detail card and the edit form of users.js: the keys it reads and the requests it sends, against the real API. */
-    public function testTheUsersPageDetailAndEditMatchTheApi(): void
+    /** The detail card, the edit form and the deletion section of users.js: the keys it reads and the requests it sends, against the real API. */
+    public function testTheUsersPageDetailEditAndDeleteMatchTheApi(): void
     {
         [$adm] = $this->seed();
         $id = $this->userId('reader@example.test');
@@ -203,14 +203,17 @@ final class AdminContractTest extends ApiTestCase
         $this->assertTrue(count($keys[1]) >= 15, 'the page shows the activity counts');
 
         $body = $this->json($adm->get("/api/admin/users/$id"));
-        foreach (['user.id', 'user.displayName', 'user.email', 'user.role', 'user.accountStatus', 'user.createdAt', 'user.lastLoginAt'] as $path) {
+        foreach (['user.id', 'user.displayName', 'user.email', 'user.role', 'user.accountStatus', 'user.createdAt', 'user.lastLoginAt', 'user.deletion.allowed', 'user.deletion.blockers',
+                  'user.deletion.quizzesDeleted', 'user.deletion.quizzesArchived'] as $path) {
             $this->assertTrue(self::has($body, explode('.', $path)), "GET /api/admin/users/{id} has no $path");
         }
         foreach ($keys[1] as $key) { $this->assertTrue(self::has($body, ['user', 'activity', $key]), "the page shows activity.$key but the API has no such count"); }
 
-        // The bodies the page sends: a rename, and a role/status change.
+        // The three bodies the page sends: a rename, a role/status change, and the deletion with the e-mail typed again.
         $r = $adm->patch("/api/admin/users/$id", ['displayName' => 'Reader Person']);
         $this->assertSame([200, 'Reader Person'], [$r->status, $this->json($r)['user']['displayName']]);
         $this->assertSame(200, $adm->patch("/api/admin/users/$id", ['role' => 'student', 'accountStatus' => 'suspended'])->status);
+        $this->assertSame(204, $adm->call('DELETE', "/api/admin/users/$id", ['confirmEmail' => 'reader@example.test'])->status);
+        $this->assertSame(404, $adm->get("/api/admin/users/$id")->status);
     }
 }
