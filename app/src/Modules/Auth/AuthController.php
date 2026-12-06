@@ -16,7 +16,7 @@ final class AuthController
 
     private static function email(): array { return ['type' => 'string', 'trim' => true, 'lower' => true, 'max' => 254, 'email' => true, 'required' => true]; }
     private static function newPassword(): array { return ['type' => 'string', 'required' => true, 'min' => 10, 'max' => 128]; }
-    private static function displayName(): array { return ['type' => 'string', 'trim' => true, 'min' => 1, 'max' => 60, 'regex' => '/^(?:[^\p{C}]|\x{200C})+$/u', 'message' => 'Contains invalid characters.']; }
+    private static function displayName(): array { return PersonName::rule(); }
 
     /** @param array<string, mixed> $g */
     private function withCookies(Response $r, array $g): Response

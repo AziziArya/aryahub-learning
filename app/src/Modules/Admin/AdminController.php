@@ -11,6 +11,7 @@ use AryaHub\Http\Response;
 use AryaHub\Http\Validator;
 use AryaHub\Modules\Audit\AuditLog;
 use AryaHub\Modules\Auth\AuthService;
+use AryaHub\Modules\Auth\PersonName;
 
 /** Routes are registered with auth=admin, so the Kernel enforces the role before any method here runs. */
 final class AdminController
@@ -97,17 +98,26 @@ final class AdminController
     {
         $actor = $req->principal ?? throw HttpException::unauthorized();
         $id = self::id($p);
-        $patch = Validator::validate($req->json(), ['role' => ['type' => 'string', 'enum' => ['student', 'admin']], 'accountStatus' => ['type' => 'string', 'enum' => ['active', 'suspended', 'disabled']]]);
+        $body = $req->json();
+        if (is_array($body) && is_string($body['displayName'] ?? null)) { $body['displayName'] = PersonName::normalize($body['displayName']); }
+        $patch = Validator::validate($body, ['displayName' => PersonName::rule(), 'role' => ['type' => 'string', 'enum' => ['student', 'admin']], 'accountStatus' => ['type' => 'string', 'enum' => ['active', 'suspended', 'disabled']]]);
         if ($patch === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
         // Prevents the last admin from locking themselves (and everyone) out by accident.
         if ($id === $actor->userId) {
             throw new HttpException(403, 'CANNOT_MODIFY_SELF', 'Ask another administrator to change your own role or status.');
         }
-        $before = $this->db->one('SELECT role, account_status FROM users WHERE id = ?', [$id]);
+        $before = $this->db->one('SELECT role, account_status, display_name FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL]);
         if ($before === null) { throw HttpException::notFound('User not found.'); }
+        // A changed name needs a first and a last name; sending the current name back (an older one-word account) is not a change.
+        $renamed = isset($patch['displayName']) && $patch['displayName'] !== PersonName::normalize($before['display_name']);
+        if ($renamed && !PersonName::isFullName($patch['displayName'])) { throw HttpException::badRequest('FULL_NAME_REQUIRED', 'Enter a first name and a last name.'); }
 
-        $this->db->transaction(function () use ($patch, $before, $id, $actor): void {
+        $this->db->transaction(function () use ($patch, $before, $id, $actor, $renamed): void {
             $now = Clock::db();
+            if ($renamed) {
+                $this->db->exec('UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?', [$patch['displayName'], $now, $id]);
+                $this->audit->audit($actor->userId, 'user.name_changed', 'user', $id);   // the names are personal data: never in the log
+            }
             if (isset($patch['role']) && $patch['role'] !== $before['role']) {
                 $this->db->exec('UPDATE users SET role = ?, updated_at = ? WHERE id = ?', [$patch['role'], $now, $id]);
                 $this->audit->audit($actor->userId, 'user.role_changed', 'user', $id, ['from' => $before['role'], 'to' => $patch['role']]);

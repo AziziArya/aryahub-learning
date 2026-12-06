@@ -71,7 +71,7 @@ final class FullNameTest extends ApiTestCase
         $this->assertSame('', PersonName::normalize("\xFF\xFE"));
     }
 
-    public function testExistingAccountsKeepTheirNamesAndAdminsCannotEditNames(): void
+    public function testExistingAccountsKeepTheirNamesUntilTheOwnerOrAnAdminChangesThem(): void
     {
         $adm = $this->admin();
         $old = $this->student('old@example.test', 'Ada');               // a one-word name from before the rule
@@ -80,10 +80,8 @@ final class FullNameTest extends ApiTestCase
         $this->assertSame(200, $this->client()->login('old@example.test')->status, 'an old account still signs in');
         $this->assertSame(200, $old->patch('/api/me', ['timezone' => 'Asia/Tehran'])->status, 'the profile can still be saved');
         $this->assertSame('Ada', $this->db->value('SELECT display_name FROM users WHERE email = ?', ['old@example.test']));
-
         $id = (string) $this->db->value('SELECT id FROM users WHERE email = ?', ['old@example.test']);
-        $r = $adm->patch("/api/admin/users/$id", ['displayName' => 'Changed Name']);
-        $this->assertSame(400, $r->status, 'the admin API has no name field');
+        $this->assertSame(200, $adm->patch("/api/admin/users/$id", ['accountStatus' => 'active'])->status, 'an admin edit that does not touch the name leaves it');
         $this->assertSame('Ada', $this->db->value('SELECT display_name FROM users WHERE id = ?', [$id]));
     }
 

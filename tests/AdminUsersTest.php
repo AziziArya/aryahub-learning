@@ -64,4 +64,33 @@ final class AdminUsersTest extends ApiTestCase
         $this->assertSame(404, $adm->get('/api/admin/users/00000000-0000-4000-8000-000000000000')->status);
         $this->assertSame(400, $adm->get('/api/admin/users/not-a-uuid')->status);
     }
+
+    public function testAnAdminCanRenameAnAccountWithTheTwoWordRule(): void
+    {
+        $adm = $this->admin(); $old = $this->student('old@example.test', 'Ada'); $id = $this->userId('old@example.test');
+        $name = fn(): string => (string) $this->db->value('SELECT display_name FROM users WHERE id = ?', [$id]);
+
+        $r = $adm->patch("/api/admin/users/$id", ['displayName' => 'Grace']);
+        $this->assertSame([400, 'FULL_NAME_REQUIRED'], [$r->status, $r->decoded()['error']['code']], 'one word is refused');
+        $this->assertSame(400, $adm->patch("/api/admin/users/$id", ['displayName' => '  '])->status);
+        $this->assertSame('Ada', $name());
+        $this->assertSame(200, $adm->patch("/api/admin/users/$id", ['displayName' => ' Ada '])->status, 'the current name sent back is not a change');
+        $this->assertSame(0, $this->count("SELECT COUNT(*) FROM audit_log WHERE action = 'user.name_changed'"), 'and is not audited');
+
+        $r = $adm->patch("/api/admin/users/$id", ['displayName' => "  آریا \t عزیزی "]);
+        $this->assertSame([200, 'آریا عزیزی'], [$r->status, $this->json($r)['user']['displayName']]);
+        $this->assertSame('آریا عزیزی', $name());
+        $this->assertSame('آریا عزیزی', $this->json($old->get('/api/auth/me'))['user']['displayName'], 'the student sees the new name on the next request');
+        $this->assertSame(200, $adm->patch("/api/admin/users/$id", ['displayName' => 'Ada Lovelace', 'accountStatus' => 'suspended'])->status, 'name and status together');
+        $this->assertSame(['Ada Lovelace', 'suspended'], [$name(), $this->db->value('SELECT account_status FROM users WHERE id = ?', [$id])]);
+
+        $audit = $this->db->all("SELECT actor_user_id, entity_id, metadata FROM audit_log WHERE action = 'user.name_changed' ORDER BY created_at, id");
+        $this->assertSame([$this->userId('admin@example.test'), $this->userId('admin@example.test')], array_column($audit, 'actor_user_id'));
+        $this->assertSame([$id, $id], array_column($audit, 'entity_id'));
+        $dump = json_encode($this->db->all('SELECT * FROM audit_log'), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        foreach (['Lovelace', 'عزیزی', 'Grace'] as $personal) { $this->assertNotContains($personal, $dump, 'no name in the audit log'); }
+
+        $this->assertSame(403, $adm->patch('/api/admin/users/' . $this->userId('admin@example.test'), ['displayName' => 'Ad Min'])->status, 'an admin edits their own name through /api/me');
+        $this->assertSame(403, $old->patch("/api/admin/users/$id", ['displayName' => 'Some One'])->status, 'students cannot');
+    }
 }

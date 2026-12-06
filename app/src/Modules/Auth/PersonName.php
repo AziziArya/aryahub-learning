@@ -12,6 +12,14 @@ final class PersonName
 {
     /** Longest name accepted, in characters (the same limit as the column and the profile update). */
     public const MAX = 60;
+    /** The name of the placeholder account that takes over what a deleted account made and others still use (never shortened). */
+    public const DELETED = "حساب حذف\u{200C}شده";
+
+    /** Validator rule of a person's name (registration, profile, admin edit); normalize the value first. @return array<string, mixed> */
+    public static function rule(): array
+    {
+        return ['type' => 'string', 'trim' => true, 'min' => 1, 'max' => self::MAX, 'regex' => '/^(?:[^\p{C}]|\x{200C})+$/u', 'message' => 'Contains invalid characters.'];
+    }
 
     /** Any run of whitespace becomes one space; control, invisible and bidi-mark characters are removed. The ZWNJ (U+200C) stays: Persian needs it. */
     public static function normalize(string $name): string
@@ -29,7 +37,7 @@ final class PersonName
     public static function forOthers(string $name): string
     {
         $words = explode(' ', self::normalize($name));
-        if (count($words) < 2) { return $name; }
+        if (count($words) < 2 || $name === self::DELETED) { return $name; }
         $last = array_pop($words);
         if (preg_match('/\p{L}\p{M}*/u', $last, $m) !== 1) { return $name; }   // the ZWNJ and marks before the first letter are skipped
         return implode(' ', $words) . ' ' . $m[0] . '.';
