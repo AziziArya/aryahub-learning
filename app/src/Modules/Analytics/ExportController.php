@@ -33,6 +33,7 @@ final class ExportController extends ApiController
         $bom = ($q['bom'] ?? 0) === 1;
         if ($bom && $format !== 'csv') { throw HttpException::validation([['field' => 'bom', 'message' => 'The byte-order mark is only for CSV.']]); }
 
+        $this->exporter->assertAvailable($dataset);
         $rows = $this->exporter->count($dataset, $from, $to);
         if ($rows > $this->exporter->maxRows()) {
             throw new HttpException(422, 'EXPORT_TOO_LARGE', 'This export would have ' . $rows . ' rows; the limit is ' . $this->exporter->maxRows() . '. Choose a shorter range.',

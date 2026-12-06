@@ -3,12 +3,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/ApiTestCase.php';
 
+use AryaHub\Core\Clock;
 use AryaHub\Http\HttpException;
 use AryaHub\Http\Principal;
 use AryaHub\Http\Request;
 use AryaHub\Http\Response;
 use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Analytics\ExportController;
+use AryaHub\Modules\Quiz\AnswerHistory;
 
 /** B5.1: pseudonymous research exports. Admin only, audited, students only, no direct identifiers, half-open UTC windows, capped. */
 final class ExportTest extends ApiTestCase
@@ -108,7 +110,7 @@ final class ExportTest extends ApiTestCase
         sort($want);
         $this->assertSame($want, $ids, 'active and suspended students; the disabled student and the admin are left out');
         $this->assertSame(['2026-05'], array_values(array_unique(array_column(array_slice($rows, 1), 1))), 'only the month of sign-up');
-        foreach (['quiz_attempts', 'quiz_answers', 'events', 'xp', 'workspace_daily'] as $ds) {
+        foreach (['quiz_attempts', 'quiz_answers', 'answer_events', 'events', 'xp', 'workspace_daily'] as $ds) {
             $body = $this->export($w['adm'], $ds)->contents();
             $this->assertNotContains($this->aid('carol@example.test'), $body, "$ds excludes the disabled student");
             $this->assertNotContains($this->aid('admin@example.test'), $body, "$ds excludes administrators");
@@ -170,6 +172,134 @@ final class ExportTest extends ApiTestCase
         $daily = json_decode($this->export($w['adm'], 'workspace_daily', self::WINDOW . '&format=json')->contents(), true)['rows'];
         $this->assertSame([['analytics_id' => $alice, 'date' => '2026-05-10', 'tasks_created' => 1, 'tasks_completed' => 1, 'notes_created' => 1, 'goals_created' => 0,
             'focus_sessions_completed' => 0, 'focus_minutes' => 0]], $daily, 'counts only, one row per student and active day');
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rowsOf(Client $adm, string $dataset, string $qs = self::WINDOW): array
+    {
+        $r = $this->export($adm, $dataset, $qs . '&format=json');
+        $this->assertSame(200, $r->status, "$dataset: " . $r->body);
+        return json_decode($r->contents(), true, 32, JSON_THROW_ON_ERROR)['rows'];
+    }
+
+    public function testTheItemDictionaryDescribesTheQuestionsWithoutText(): void
+    {
+        $w = $this->world();
+        $rows = $this->rowsOf($w['adm'], 'items');
+        $this->assertSame(4, count($rows), 'one row per question of the version the students started');
+        $body = $this->export($w['adm'], 'items')->contents();
+        foreach ($this->sampleQuiz()['questions'] as $q) {
+            $this->assertNotContains($q['prompt'], $body, 'no prompt text');
+            $this->assertNotContains($q['explanation'], $body, 'no explanation text');
+            foreach ($q['options'] ?? [] as $o) { $this->assertNotContains($o['text'], $body, 'no option text'); }
+        }
+        $vid = (string) $this->db->value('SELECT current_version_id FROM quizzes WHERE id = ?', [$w['quiz']]);
+        foreach ($rows as $r) {
+            $this->assertSame([$w['quiz'], $vid, 1, 'official', 'easy', null], [$r['quiz_id'], $r['quiz_version_id'], $r['version_number'], $r['quiz_type'], $r['quiz_difficulty'], $r['subject_id']]);
+        }
+        $by = array_column($rows, null, 'question_type');
+        $correct = fn(string $qid): string => implode(';', array_column($this->db->all('SELECT id FROM question_options WHERE question_id = ? AND is_correct = 1 ORDER BY position', [$qid]), 'id'));
+        $this->assertSame([3, 2, $correct($by['single_choice']['question_id'])], [$by['single_choice']['option_count'], $by['single_choice']['points'], $by['single_choice']['correct_option_ids']]);
+        $this->assertSame([3, 2], [$by['multiple_choice']['option_count'], count(explode(';', (string) $by['multiple_choice']['correct_option_ids']))]);
+        $this->assertSame($correct($by['multiple_choice']['question_id']), $by['multiple_choice']['correct_option_ids']);
+        $this->assertSame([2, 1], [$by['true_false']['option_count'], count(explode(';', (string) $by['true_false']['correct_option_ids']))]);
+        $this->assertSame([null, null], [$by['short_answer']['option_count'], $by['short_answer']['correct_option_ids']], 'accepted short answers are not options and are never exported');
+        $pos = array_column($rows, 'position');
+        sort($pos);
+        $this->assertSame(range($pos[0], $pos[0] + 3), $pos);
+        $this->assertSame(1, count($this->csv($this->export($w['adm'], 'items', 'from=2026-04-01T00:00:00Z&to=2026-04-10T00:00:00Z'))), 'no attempts in the window: header only');
+    }
+
+    public function testAnswersCarryTheAttemptNumberAndThePlaceOnScreen(): void
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        $quiz = $this->publishQuiz($adm, $this->sampleQuiz(['shuffle_questions' => true]));
+        $s = $this->student('order@example.test');
+        $this->takeQuiz($s, $quiz, false);
+        $this->freezeAt('2026-05-10 11:00:00');
+        $a = $this->json($s->post("/api/quizzes/$quiz/attempts"), 201)['attempt'];
+        foreach ($a['questions'] as $q) {
+            $ans = $q['type'] === 'short_answer' ? ['text' => '1'] : ['optionIds' => [$q['options'][0]['id']]];
+            $this->assertSame(200, $s->put("/api/attempts/{$a['attemptId']}/answers/{$q['id']}", ['answer' => $ans])->status);
+        }
+        $shown = array_flip(array_column($a['questions'], 'id'));
+        $rows = $this->rowsOf($adm, 'quiz_answers');
+        $this->assertSame(8, count($rows));
+        foreach ($rows as $r) {
+            if ($r['attempt_id'] === $a['attemptId']) {
+                $this->assertSame([2, $shown[$r['question_id']] + 1], [$r['attempt_number'], $r['display_order']], 'second attempt, place as shown to the student');
+            } else {
+                $this->assertSame(1, $r['attempt_number']);
+                $this->assertTrue(is_int($r['display_order']) && $r['display_order'] >= 1 && $r['display_order'] <= 4);
+            }
+        }
+    }
+
+    public function testAnswerEventsFollowEveryChangeWithoutText(): void
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        $quiz = $this->publishQuiz($adm);
+        $s = $this->student('ev@example.test');
+        $a = $this->json($s->post("/api/quizzes/$quiz/attempts"), 201)['attempt'];
+        $q = array_column($a['questions'], null, 'prompt');
+        $one = $q['Which layer routes packets?'];
+        $short = $q['Default HTTPS port?'];
+        $put = fn(string $qid, array $answer, ?int $ms = null) => $this->assertSame(200, $s->put("/api/attempts/{$a['attemptId']}/answers/$qid", ['answer' => $answer] + ($ms === null ? [] : ['visibleMs' => $ms]))->status);
+        Clock::advance('+3 seconds'); $put($one['id'], ['optionIds' => [$one['options'][0]['id']]], 2500);
+        Clock::advance('+2 seconds'); $put($short['id'], ['text' => 'zebra-event-text']);
+        Clock::advance('+1 second'); $put($one['id'], ['optionIds' => [$one['options'][1]['id']]], 900);
+
+        $rows = $this->rowsOf($adm, 'answer_events');
+        $this->assertSame(array_keys(DatasetExporter::COLUMNS['answer_events']), array_keys($rows[0]));
+        $this->assertSame([[1, 'set', 'autosave'], [2, 'set', 'autosave'], [3, 'change', 'autosave']], array_map(static fn(array $r): array => [$r['seq'], $r['action'], $r['source']], $rows));
+        $this->assertSame([$one['id'], $short['id'], $one['id']], array_column($rows, 'question_id'));
+        $this->assertSame([$one['options'][0]['id'], null, $one['options'][1]['id']], array_column($rows, 'selected_option_ids'), 'option ids only, never text');
+        $this->assertSame([2500, null, 900], array_column($rows, 'visible_ms'));
+        $this->assertSame([3000, 2000, 1000], array_column($rows, 'ms_since_previous_save'));
+        $this->assertSame([3, 5, 6], array_column($rows, 'seconds_since_attempt_start'));
+        $this->assertSame(['2026-05-10T10:00:03.000Z', $this->aid('ev@example.test')], [$rows[0]['saved_at'], $rows[0]['analytics_id']]);
+        $this->assertNotContains('zebra-event-text', $this->export($adm, 'answer_events')->contents());
+
+        // Before migration 010 runs on the host the dataset is refused with a clear code (and nothing is audited).
+        $row = $this->db->one('SELECT name, checksum, applied_at FROM schema_migrations WHERE name = ?', [AnswerHistory::MIGRATION]);
+        $this->db->exec('DELETE FROM schema_migrations WHERE name = ?', [AnswerHistory::MIGRATION]);
+        try {
+            $before = $this->count('SELECT COUNT(*) FROM audit_log');
+            $this->assertSame('MIGRATION_PENDING', $this->json($this->export($adm, 'answer_events'), 409)['error']['code']);
+            $this->assertSame($before, $this->count('SELECT COUNT(*) FROM audit_log'));
+            $this->assertSame(200, $this->export($adm, 'quiz_answers')->status, 'the other datasets do not need 010');
+        } finally {
+            $this->db->exec('INSERT INTO schema_migrations (name, checksum, applied_at) VALUES (?,?,?)', [$row['name'], $row['checksum'], $row['applied_at']]);
+        }
+    }
+
+    public function testTheExportPageOffersExactlyTheServerDatasets(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/pages/admin/export.js');
+        $this->assertSame(1, preg_match('/const DATASETS = \[(.*?)\];/s', $js, $m));
+        preg_match_all("/\['(\w+)', '/", $m[1], $ids);
+        $this->assertSame(array_keys(DatasetExporter::COLUMNS), $ids[1], 'same datasets, same order');
+        $this->assertContains('MIGRATION_PENDING:', $js);
+    }
+
+    public function testTheDataDictionaryListsEveryColumnInOrder(): void
+    {
+        $doc = (string) file_get_contents(dirname(__DIR__) . '/docs/analytics/dataset-dictionary.md');
+        $this->assertSame(count(DatasetExporter::COLUMNS), preg_match_all('/^### `(\w+)`\n(.*?)(?=^##)/sm', $doc . "\n##", $sections, PREG_SET_ORDER));
+        $documented = [];
+        foreach ($sections as [, $name, $body]) {
+            $lines = explode("\n", $body);
+            $i = 0;
+            while ($i < count($lines) && !str_starts_with($lines[$i], '| Column |')) { $i++; }
+            $cols = [];
+            for ($k = $i + 2; $k < count($lines) && str_starts_with($lines[$k], '|'); $k++) {
+                foreach (explode(',', explode('|', $lines[$k])[1]) as $c) { $cols[] = trim($c); }
+            }
+            $documented[$name] = $cols;
+        }
+        $this->assertSame(array_map('array_keys', DatasetExporter::COLUMNS), $documented, 'docs/analytics/dataset-dictionary.md matches DatasetExporter::COLUMNS');
     }
 
     public function testTheWindowIsHalfOpenInUtc(): void

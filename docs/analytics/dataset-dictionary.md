@@ -1,4 +1,4 @@
-# Learning Analytics datasets (B5.1)
+# Learning Analytics datasets (B5.1, D1, D3)
 
 Pseudonymous exports for data science and machine learning. Built by `app/src/Modules/Analytics/DatasetExporter.php`; the column lists below match
 `DatasetExporter::COLUMNS` exactly, in order (a test pins this). Admin UI: **مدیریت › خروجی داده** (`#/admin/export`).
@@ -11,7 +11,8 @@ Pseudonymous exports for data science and machine learning. Built by `app/src/Mo
 - `format`: `csv` (default) or `json`. `bom=1` adds a UTF-8 byte-order mark so Excel opens Persian text correctly. It is CSV only and off by default.
 - **Limits:** at most **100,000 rows** per export. Larger exports are refused **before** anything is sent, with
   `422 EXPORT_TOO_LARGE`; choose a shorter window. Rows are read from the database in chunks of 2,000 and streamed, never held in memory as a whole.
-- Errors: `400 VALIDATION_ERROR` (unknown parameter, bad date, `to <= from`, more than 90 days, `bom=1` with JSON) and `404 NOT_FOUND` (unknown dataset).
+- Errors: `400 VALIDATION_ERROR` (unknown parameter, bad date, `to <= from`, more than 90 days, `bom=1` with JSON), `404 NOT_FOUND` (unknown dataset) and
+  `409 MIGRATION_PENDING` (`answer_events` before database migration 010 has run; see `docs/deployment/migration-010.md`).
 - Every accepted export is written to the audit log: action `dataset.exported`, entity `dataset` / `{dataset}`, metadata `from`, `to`, `format`, `rows`,
   and the admin as actor. The data itself is never stored there. The record is written before the download starts, so an interrupted download is still logged.
 - File name: `aryahub-{dataset}-{from date}_{to date}.{csv|json}`. The response header `X-Export-Rows` carries the row count.
@@ -43,6 +44,8 @@ Only users with role **`student`** and account status **`active`** or **`suspend
 - Never exported: `users.id`, name, email, password data, IP, device, session, `avatar_ref`, user preferences, group membership, and every free text:
   task/goal/note titles and bodies, feedback, report reasons, quiz-rating comments, short-answer text (`quiz_answers.answer_value` is only read to list
   chosen option ids), and idempotency keys (they embed user ids).
+- `items` and `answer_events` carry ids, codes and numbers only: no question, option or answer text. `correct_option_ids` is the answer key as
+  option ids; it says nothing without the quiz itself, but treat an `items` file like the quiz content.
 - `entity_id` (events) and `source_id` (xp) are kept only for **shared content**: quiz, question, assignment, exam, resource, badge, challenge.
   For a student's private records (task, note, goal, focus session, feedback) they are blank.
 - **Indirect identification (residual risk):** exact timestamps plus a small class can let someone who knows the students guess who an `analytics_id` is.
@@ -92,7 +95,53 @@ One row per saved answer, **last saved** in the window. Re-saving an answer move
 | is_correct | bool or null | null until the attempt is graded | `quiz_answers.is_correct` |
 | points_earned | float or null | | `quiz_answers.points_earned` |
 | answered_at | time | last save of this answer | `quiz_answers.answered_at` |
-| seconds_since_attempt_start | int | `answered_at − started_at`. Per-question time on task is **not stored**; differences between consecutive answers only approximate it | computed |
+| seconds_since_attempt_start | int | `answered_at − started_at`. For time on each question and every change of answer use `answer_events` | computed |
+| attempt_number | int | the how-many-th attempt of this student at this quiz (any version, any status), by start time; 1 = first | computed from `quiz_attempts` |
+| display_order | int or null | 1-based place of the question on this student's screen. Equals the authoring order unless the version shuffles questions; the per-attempt shuffle is rebuilt exactly as the quiz player received it | computed (`AttemptService::studentQuestions`) |
+
+### `answer_events`
+One row per answer **save that changed the answer**, saved in the window: the first answer (`set`), a different answer (`change`) or emptying it
+(`clear`). Re-saving the same answer adds no row. Recorded from database migration **010** on: there are no rows for earlier activity, and until 010
+runs on the host the export answers `409 MIGRATION_PENDING`. Join to `quiz_answers` and `items` on `attempt_id` / `question_id`.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| attempt_id | uuid | attempt | `answer_saves.attempt_id` |
+| analytics_id | uuid | student | via `quiz_attempts.user_id` |
+| question_id | uuid | question | `answer_saves.question_id` |
+| seq | int | 1, 2, 3 … order of the saves within the attempt (all questions) | `answer_saves.seq` |
+| action | `set`/`change`/`clear` | what the save did | `answer_saves.action` |
+| source | `autosave`/`submit` | a save from the quiz player, or an answer sent with the submission | `answer_saves.source` |
+| selected_option_ids | string or null | the chosen option ids after this save, separated by `;`; **null for short answers and for `clear`** (text is never stored) | `answer_saves.option_ids` |
+| visible_ms | int or null | milliseconds the question was on screen (tab visible) since its previous save, **as the quiz player measured it**; the server caps it at the time since that previous save (or since the attempt started). Null for submit-batch answers and older clients | `answer_saves.visible_ms` |
+| ms_since_previous_save | int | milliseconds since the attempt's previous row (any question), or since the attempt started for `seq` 1; server clock | computed |
+| seconds_since_attempt_start | int | `saved_at − started_at` | computed |
+| saved_at | time | when the server stored it | `answer_saves.saved_at` |
+
+Notes: time on a question ≈ the sum of its `visible_ms`. Time spent on a question that was never answered, and time after the last save, is not
+recorded. `visible_ms` comes from the browser, so treat it as a measurement, not proof; it is never used for scoring.
+
+### `items`
+The item dictionary: one row per question of every quiz version that an eligible student **started** in the window (the same window as
+`quiz_attempts`, so the two exports join). **No text:** no prompt, explanation, option text or accepted short answer.
+
+| Column | Type | Meaning | Source |
+|---|---|---|---|
+| question_id | uuid | question (joins `quiz_answers`, `answer_events`) | `questions.id` |
+| quiz_id | uuid | quiz | `quiz_versions.quiz_id` |
+| quiz_version_id | uuid | version the question belongs to | `questions.quiz_version_id` |
+| version_number | int | 1, 2 … within the quiz | `quiz_versions.version_number` |
+| quiz_type | `official`/`community` | | `quizzes.quiz_type` |
+| subject_id | uuid or null | subject of the quiz (as it is now) | `quizzes.subject_id` |
+| quiz_topic_id | uuid or null | topic of the quiz (as it is now) | `quizzes.topic_id` |
+| quiz_difficulty | `easy`/`medium`/`hard` or null | difficulty **of this version** | `quiz_versions.settings.meta.difficulty` |
+| question_topic_id | uuid or null | topic of the question, if set (the skill tag for knowledge tracing) | `questions.topic_id` |
+| question_difficulty | `easy`/`medium`/`hard` or null | difficulty of the question, if set | `questions.difficulty` |
+| question_type | `single_choice`/`multiple_choice`/`true_false`/`short_answer` | | `questions.question_type` |
+| points | int | points the question is worth | `questions.points` |
+| position | int | authoring order within the version (the screen order per attempt is `quiz_answers.display_order`) | `questions.position` |
+| option_count | int or null | number of options; **null for short answers** | `question_options` |
+| correct_option_ids | string or null | the correct option ids separated by `;` (the answer key as ids only); **null for short answers** | `question_options.is_correct` |
 
 ### `events`
 One row per analytics event in the window. Meanings: [events.md](events.md).

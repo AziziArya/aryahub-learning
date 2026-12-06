@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace AryaHub\Modules\Analytics;
 
 use AryaHub\Core\Clock;
+use AryaHub\Core\Crypto;
 use AryaHub\Database\Database;
 use AryaHub\Http\HttpException;
+use AryaHub\Modules\Quiz\AnswerHistory;
 
 /**
  * Pseudonymous research datasets (Learning Analytics). Documented column by column in docs/analytics/dataset-dictionary.md.
@@ -38,6 +40,18 @@ final class DatasetExporter
         'quiz_answers' => [
             'attempt_id' => 'id', 'analytics_id' => 'id', 'question_id' => 'id', 'question_type' => 'string', 'selected_option_ids' => 'string',
             'is_correct' => 'bool', 'points_earned' => 'float', 'answered_at' => 'time', 'seconds_since_attempt_start' => 'int',
+            'attempt_number' => 'int', 'display_order' => 'int',
+        ],
+        // D3: one row per answer save that changed the answer (table answer_saves, migration 010). Never any text.
+        'answer_events' => [
+            'attempt_id' => 'id', 'analytics_id' => 'id', 'question_id' => 'id', 'seq' => 'int', 'action' => 'string', 'source' => 'string',
+            'selected_option_ids' => 'string', 'visible_ms' => 'int', 'ms_since_previous_save' => 'int', 'seconds_since_attempt_start' => 'int', 'saved_at' => 'time',
+        ],
+        // D1: the item dictionary. One row per question of a quiz version that eligible students started in the window. No prompt, option or explanation text.
+        'items' => [
+            'question_id' => 'id', 'quiz_id' => 'id', 'quiz_version_id' => 'id', 'version_number' => 'int', 'quiz_type' => 'string', 'subject_id' => 'id',
+            'quiz_topic_id' => 'id', 'quiz_difficulty' => 'string', 'question_topic_id' => 'id', 'question_difficulty' => 'string', 'question_type' => 'string',
+            'points' => 'int', 'position' => 'int', 'option_count' => 'int', 'correct_option_ids' => 'string',
         ],
         'events' => [
             'event_id' => 'id', 'analytics_id' => 'id', 'event_name' => 'string', 'occurred_at' => 'time', 'entity_type' => 'string', 'entity_id' => 'id',
@@ -90,6 +104,14 @@ final class DatasetExporter
             throw HttpException::validation([['field' => 'from', 'message' => 'The range can be at most ' . self::MAX_RANGE_DAYS . ' days.']]);
         }
         return [$f, $t];
+    }
+
+    /** answer_events needs migration 010; until it is applied on the host the export says so instead of failing. */
+    public function assertAvailable(string $dataset): void
+    {
+        if ($dataset === 'answer_events' && !(new AnswerHistory($this->db))->enabled()) {
+            throw HttpException::conflict('MIGRATION_PENDING', 'This dataset needs database migration ' . AnswerHistory::MIGRATION . '. Run it on /setup first.');
+        }
     }
 
     public function count(string $dataset, string $from, string $to): int
@@ -199,6 +221,7 @@ final class DatasetExporter
     private function spec(string $dataset, string $from, string $to): array
     {
         $w = [$from, $to];
+        $orders = [];   // display order cache for one export (quiz_answers)
         return match ($dataset) {
             // The roster: every eligible student who had signed up before the end of the window. Only the month of sign-up is kept.
             'students' => [
@@ -213,21 +236,55 @@ final class DatasetExporter
                 't' => 'a.started_at', 'id' => 'a.id', 'params' => $w,
             ],
             // answer_value is read only to list the chosen option ids; a short answer's text is never exported.
+            // attempt_number: the how-many-th attempt of this student at this quiz (any version, any status), by start time.
+            // display_order: the 1-based place the question had on this student's screen (the per-attempt shuffle is rebuilt).
             'quiz_answers' => [
                 'select' => 'qa.attempt_id, u.analytics_id, qa.question_id, q.question_type, qa.answer_value, qa.is_correct, qa.points_earned, qa.answered_at,
-                    TIMESTAMPDIFF(SECOND, a.started_at, qa.answered_at) AS seconds_since_attempt_start',
-                'from' => 'FROM quiz_answers qa JOIN quiz_attempts a ON a.id = qa.attempt_id JOIN users u ON u.id = a.user_id JOIN questions q ON q.id = qa.question_id
+                    TIMESTAMPDIFF(SECOND, a.started_at, qa.answered_at) AS seconds_since_attempt_start, a.quiz_version_id AS k_version,
+                    (SELECT COUNT(*) FROM quiz_attempts a2 JOIN quiz_versions v2 ON v2.id = a2.quiz_version_id
+                        WHERE a2.user_id = a.user_id AND v2.quiz_id = v.quiz_id AND (a2.started_at < a.started_at OR (a2.started_at = a.started_at AND a2.id <= a.id))) AS attempt_number',
+                'from' => 'FROM quiz_answers qa JOIN quiz_attempts a ON a.id = qa.attempt_id JOIN quiz_versions v ON v.id = a.quiz_version_id JOIN users u ON u.id = a.user_id
+                    JOIN questions q ON q.id = qa.question_id
                     WHERE ' . self::ELIGIBLE . ' AND qa.answered_at >= ? AND qa.answered_at < ?',
                 't' => 'qa.answered_at', 'id' => 'qa.id', 'params' => $w,
-                'map' => static function (array $r): array {
-                    $ids = null;
-                    if ($r['question_type'] !== 'short_answer') {
-                        $v = json_decode((string) $r['answer_value'], true);
-                        $opts = is_array($v) && isset($v['optionIds']) && is_array($v['optionIds']) ? array_values(array_filter($v['optionIds'], static fn($x): bool => is_string($x) && preg_match('/^[0-9a-f-]{36}$/i', $x) === 1)) : [];
-                        $ids = $opts === [] ? null : implode(';', $opts);
-                    }
+                'map' => function (array $r) use (&$orders): array {
+                    $r['selected_option_ids'] = $r['question_type'] === 'short_answer' ? null : self::optionList(json_decode((string) $r['answer_value'], true)['optionIds'] ?? null);
                     unset($r['answer_value']);
-                    return ['selected_option_ids' => $ids] + $r;
+                    $r['display_order'] = $this->displayOrder((string) $r['attempt_id'], (string) $r['k_version'], $orders)[(string) $r['question_id']] ?? null;
+                    return $r;
+                },
+            ],
+            // ms_since_previous_save: since the attempt's previous recorded save (any question), or since the attempt started for the first one.
+            'answer_events' => [
+                'select' => "s.attempt_id, u.analytics_id, s.question_id, s.seq, s.action, s.source, s.option_ids, s.visible_ms, s.saved_at,
+                    TIMESTAMPDIFF(MICROSECOND, COALESCE(p.saved_at, a.started_at), s.saved_at) DIV 1000 AS ms_since_previous_save,
+                    TIMESTAMPDIFF(SECOND, a.started_at, s.saved_at) AS seconds_since_attempt_start",
+                'from' => 'FROM answer_saves s JOIN quiz_attempts a ON a.id = s.attempt_id JOIN users u ON u.id = a.user_id
+                    LEFT JOIN answer_saves p ON p.attempt_id = s.attempt_id AND p.seq = s.seq - 1
+                    WHERE ' . self::ELIGIBLE . ' AND s.saved_at >= ? AND s.saved_at < ?',
+                't' => 's.saved_at', 'id' => 's.id', 'params' => $w,
+                'map' => static function (array $r): array {
+                    $r['selected_option_ids'] = $r['option_ids'] === null ? null : self::optionList(json_decode((string) $r['option_ids'], true));
+                    unset($r['option_ids']);
+                    return $r;
+                },
+            ],
+            // Questions of every quiz version that an eligible student started in the window, so it joins the quiz_attempts export of the same window.
+            'items' => [
+                'select' => "q.id AS question_id, v.quiz_id, q.quiz_version_id, v.version_number, z.quiz_type, z.subject_id, z.topic_id AS quiz_topic_id, v.settings AS k_settings,
+                    q.topic_id AS question_topic_id, q.difficulty AS question_difficulty, q.question_type, q.points, q.position,
+                    (SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) AS option_count,
+                    (SELECT GROUP_CONCAT(o.id ORDER BY o.position SEPARATOR ';') FROM question_options o WHERE o.question_id = q.id AND o.is_correct = 1) AS correct_option_ids",
+                'from' => 'FROM questions q JOIN quiz_versions v ON v.id = q.quiz_version_id JOIN quizzes z ON z.id = v.quiz_id
+                    WHERE EXISTS (SELECT 1 FROM quiz_attempts a JOIN users u ON u.id = a.user_id
+                        WHERE a.quiz_version_id = q.quiz_version_id AND ' . self::ELIGIBLE . ' AND a.started_at >= ? AND a.started_at < ?)',
+                't' => 'v.created_at', 'id' => 'q.id', 'params' => $w,
+                'map' => static function (array $r): array {
+                    // The difficulty the quiz had in this version (stored with the version), not today's.
+                    $d = (json_decode((string) $r['k_settings'], true) ?: [])['meta']['difficulty'] ?? null;
+                    $r['quiz_difficulty'] = in_array($d, ['easy', 'medium', 'hard'], true) ? $d : null;
+                    if ($r['question_type'] === 'short_answer') { $r['option_count'] = null; $r['correct_option_ids'] = null; }   // its "options" are the accepted answers
+                    return $r;
                 },
             ],
             'events' => [
@@ -252,6 +309,30 @@ final class DatasetExporter
             ],
             default => throw HttpException::notFound('Unknown dataset.'),
         };
+    }
+
+    /** Option ids as "id;id" (only well-formed ids; null when none). */
+    private static function optionList(mixed $ids): ?string
+    {
+        $ok = is_array($ids) ? array_values(array_filter($ids, static fn($x): bool => is_string($x) && preg_match('/^[0-9a-f-]{36}$/i', $x) === 1)) : [];
+        return $ok === [] ? null : implode(';', $ok);
+    }
+
+    /**
+     * Question id => 1-based place on the attempt's screen. Rebuilds AttemptService::studentQuestions: by position, or, when the
+     * version shuffles questions, by Crypto::hmac(attemptId . questionId, 'q') (a fixed key, not a secret, so this is reproducible).
+     * @param array<string, mixed> $cache @return array<string, int>
+     */
+    private function displayOrder(string $attemptId, string $versionId, array &$cache): array
+    {
+        if (isset($cache['a'][$attemptId])) { return $cache['a'][$attemptId]; }
+        $cache['v'][$versionId] ??= [
+            'shuffle' => (bool) ((json_decode((string) $this->db->value('SELECT settings FROM quiz_versions WHERE id = ?', [$versionId]), true) ?: [])['settings']['shuffle_questions'] ?? false),
+            'ids' => array_column($this->db->all('SELECT id FROM questions WHERE quiz_version_id = ? ORDER BY position', [$versionId]), 'id'),
+        ];
+        $ids = $cache['v'][$versionId]['ids'];
+        if ($cache['v'][$versionId]['shuffle']) { usort($ids, static fn($x, $y) => strcmp(Crypto::hmac($attemptId . $x, 'q'), Crypto::hmac($attemptId . $y, 'q'))); }
+        return $cache['a'][$attemptId] = array_map(static fn(int $i): int => $i + 1, array_flip($ids));
     }
 
     /** Whitelisted, scalar-only metadata as a JSON object string ('{}' when nothing is kept). */
