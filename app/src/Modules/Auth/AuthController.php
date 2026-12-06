@@ -16,7 +16,7 @@ final class AuthController
 
     private static function email(): array { return ['type' => 'string', 'trim' => true, 'lower' => true, 'max' => 254, 'email' => true, 'required' => true]; }
     private static function newPassword(): array { return ['type' => 'string', 'required' => true, 'min' => 10, 'max' => 128]; }
-    private static function displayName(): array { return ['type' => 'string', 'trim' => true, 'min' => 1, 'max' => 60, 'regex' => '/^[^\p{C}]+$/u', 'message' => 'Contains invalid characters.']; }
+    private static function displayName(): array { return ['type' => 'string', 'trim' => true, 'min' => 1, 'max' => 60, 'regex' => '/^(?:[^\p{C}]|\x{200C})+$/u', 'message' => 'Contains invalid characters.']; }
 
     /** @param array<string, mixed> $g */
     private function withCookies(Response $r, array $g): Response
@@ -35,7 +35,10 @@ final class AuthController
 
     public function register(Request $req): Response
     {
-        $in = Validator::validate($req->json(), ['email' => self::email(), 'password' => self::newPassword(), 'displayName' => self::displayName() + ['required' => true], 'inviteCode' => ['type' => 'string', 'max' => 200]]);
+        $body = $req->json();
+        if (is_array($body) && is_string($body['displayName'] ?? null)) { $body['displayName'] = PersonName::normalize($body['displayName']); }
+        $in = Validator::validate($body, ['email' => self::email(), 'password' => self::newPassword(), 'displayName' => self::displayName() + ['required' => true], 'inviteCode' => ['type' => 'string', 'max' => 200]]);
+        if (!PersonName::isFullName($in['displayName'])) { throw HttpException::badRequest('FULL_NAME_REQUIRED', 'Enter your first name and last name.'); }
         $g = $this->auth->register($in, $this->client($req));
         return $this->withCookies(Response::json(['user' => $g['user']], 201), $g);
     }

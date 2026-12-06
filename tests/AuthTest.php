@@ -13,11 +13,11 @@ final class AuthTest extends ApiTestCase
     public function testRegisterCreatesAccountSessionAndSafeCookies(): void
     {
         $c = $this->client();
-        $r = $c->register('ada@example.test', 'Ada');
+        $r = $c->register('ada@example.test', 'Ada Lovelace');
         $u = $this->json($r, 201)['user'];
         $this->assertSame('student', $u['role']);
         $this->assertFalse(isset($u['passwordHash']) || isset($u['password_hash']) || isset($u['analytics_id']));
-        $this->assertSame('Ada', $this->json($c->get('/api/auth/me'))['user']['displayName']);
+        $this->assertSame('Ada Lovelace', $this->json($c->get('/api/auth/me'))['user']['displayName']);
         $names = array_column($r->cookies, 'name');
         $this->assertTrue(in_array('ah_session', $names, true) && in_array('ah_device', $names, true));
         foreach ($r->cookies as $ck) { $this->assertTrue($ck['options']['httponly']); $this->assertSame('Lax', $ck['options']['samesite']); }
@@ -30,14 +30,14 @@ final class AuthTest extends ApiTestCase
     public function testRegistrationRules(): void
     {
         $c = $this->client();
-        $this->assertSame(403, $c->post('/api/auth/register', ['email' => 'a@example.test', 'password' => self::PW, 'displayName' => 'A'])->status, 'invite required');
-        $this->assertSame(403, $c->post('/api/auth/register', ['email' => 'a@example.test', 'password' => self::PW, 'displayName' => 'A', 'inviteCode' => 'nope'])->status);
+        $this->assertSame(403, $c->post('/api/auth/register', ['email' => 'a@example.test', 'password' => self::PW, 'displayName' => 'A Tester'])->status, 'invite required');
+        $this->assertSame(403, $c->post('/api/auth/register', ['email' => 'a@example.test', 'password' => self::PW, 'displayName' => 'A Tester', 'inviteCode' => 'nope'])->status);
         $this->student('dup@example.test');
         $dup = $this->client()->register('DUP@example.test');
         $this->assertSame('EMAIL_TAKEN', $this->json($dup, 409)['error']['code']);
-        $this->assertSame('VALIDATION_ERROR', $this->json($this->client()->post('/api/auth/register', ['email' => 's@example.test', 'password' => 'short', 'displayName' => 'S', 'inviteCode' => 'invite-123']), 400)['error']['code']);
-        $this->assertSame('WEAK_PASSWORD', $this->json($this->client()->post('/api/auth/register', ['email' => 'c@example.test', 'password' => 'password123', 'displayName' => 'C', 'inviteCode' => 'invite-123']), 400)['error']['code']);
-        $esc = $this->client()->post('/api/auth/register', ['email' => 'e@example.test', 'password' => self::PW, 'displayName' => 'E', 'inviteCode' => 'invite-123', 'role' => 'admin']);
+        $this->assertSame('VALIDATION_ERROR', $this->json($this->client()->post('/api/auth/register', ['email' => 's@example.test', 'password' => 'short', 'displayName' => 'S Tester', 'inviteCode' => 'invite-123']), 400)['error']['code']);
+        $this->assertSame('WEAK_PASSWORD', $this->json($this->client()->post('/api/auth/register', ['email' => 'c@example.test', 'password' => 'password123', 'displayName' => 'C Tester', 'inviteCode' => 'invite-123']), 400)['error']['code']);
+        $esc = $this->client()->post('/api/auth/register', ['email' => 'e@example.test', 'password' => self::PW, 'displayName' => 'E Tester', 'inviteCode' => 'invite-123', 'role' => 'admin']);
         $this->assertSame(400, $esc->status, 'unknown fields such as role must be rejected, not ignored');
         $this->assertSame(0, $this->count("SELECT COUNT(*) FROM users WHERE email = 'e@example.test'"));
     }
@@ -45,7 +45,7 @@ final class AuthTest extends ApiTestCase
     public function testRegistrationCanBeOpenWhenNoInviteConfigured(): void
     {
         $this->boot(['registration_invite_code' => '']);
-        $this->assertSame(201, $this->client()->post('/api/auth/register', ['email' => 'o@example.test', 'password' => self::PW, 'displayName' => 'O'])->status);
+        $this->assertSame(201, $this->client()->post('/api/auth/register', ['email' => 'o@example.test', 'password' => self::PW, 'displayName' => 'O Tester'])->status);
     }
 
     public function testLoginFailuresAreIndistinguishableAndLogoutKillsTheSession(): void
@@ -158,7 +158,7 @@ final class AuthTest extends ApiTestCase
     public function testCrossOriginUnsafeRequestsAreRejected(): void
     {
         $c = $this->client();
-        $body = ['email' => 'x@example.test', 'password' => self::PW, 'displayName' => 'X', 'inviteCode' => 'invite-123'];
+        $body = ['email' => 'x@example.test', 'password' => self::PW, 'displayName' => 'X Tester', 'inviteCode' => 'invite-123'];
         $this->assertSame(403, $c->call('POST', '/api/auth/register', $body, ['origin' => 'https://evil.example'])->status);
         $this->assertSame(201, $c->call('POST', '/api/auth/register', $body, ['origin' => 'https://aryahub.test'])->status);
     }

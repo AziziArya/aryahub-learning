@@ -79,8 +79,11 @@ abstract class ApiTestCase extends TestCase
     {
         $c = $this->client('198.51.100.' . (++$this->n));
         $email ??= 'student' . $this->n . '@example.test';
-        $r = $c->register($email, $name);
+        // Registration needs a first and a last name; most fixtures use one-word names, so register with two words and store the short one.
+        $full = count(array_filter(explode(' ', trim($name)))) >= 2;
+        $r = $c->register($email, $full ? $name : $name . ' Tester');
         $this->assertSame(201, $r->status, 'register ' . $r->body);
+        if (!$full) { $this->db->exec('UPDATE users SET display_name = ? WHERE id = ?', [$name, $this->json($r, 201)['user']['id']]); }
         return $c;
     }
 
