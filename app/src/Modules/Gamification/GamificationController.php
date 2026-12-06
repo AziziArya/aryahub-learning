@@ -32,10 +32,10 @@ final class GamificationController extends ApiController
     public function leaderboard(Request $r): Response
     {
         $q = Validator::query($r->query, ['period' => ['type' => 'string', 'enum' => ['week', 'all']]]);
-        return Response::json(['leaderboard' => $this->board->xp($this->me($r)->userId, $q['period'] ?? 'week')]);
+        return Response::json(['leaderboard' => $this->board->xp($this->me($r)->userId, $q['period'] ?? 'week', $this->me($r)->isAdmin())]);
     }
 
-    public function creators(Request $r): Response { return Response::json(['leaderboard' => $this->board->creators()]); }
+    public function creators(Request $r): Response { return Response::json(['leaderboard' => $this->board->creators($this->me($r)->userId, $this->me($r)->isAdmin())]); }
 
     public function listChallenges(Request $r): Response { return Response::json(['challenges' => $this->challenges->listFor($this->me($r)->userId)]); }
     public function showChallenge(Request $r, array $p): Response { return Response::json(['challenge' => $this->challenges->detail($this->me($r)->userId, self::id($p))]); }

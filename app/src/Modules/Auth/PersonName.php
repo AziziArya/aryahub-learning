@@ -22,6 +22,25 @@ final class PersonName
         return trim($s ?? '');
     }
 
+    /**
+     * What other students see: the first name(s) and the first letter of the last name with a dot ("آریا ع."). A one-word name
+     * (accounts from before the full-name rule) and a last word without a letter are shown as they are.
+     */
+    public static function forOthers(string $name): string
+    {
+        $words = explode(' ', self::normalize($name));
+        if (count($words) < 2) { return $name; }
+        $last = array_pop($words);
+        if (preg_match('/\p{L}\p{M}*/u', $last, $m) !== 1) { return $name; }   // the ZWNJ and marks before the first letter are skipped
+        return implode(' ', $words) . ' ' . $m[0] . '.';
+    }
+
+    /** The name as one viewer may see it: in full for the owner and for admins, shortened for everybody else. */
+    public static function forViewer(?string $name, bool $full): ?string
+    {
+        return $name === null || $full ? $name : self::forOthers($name);
+    }
+
     /** At least two words that contain a letter (first name and last name). Expects a normalized name. */
     public static function isFullName(string $normalized): bool
     {

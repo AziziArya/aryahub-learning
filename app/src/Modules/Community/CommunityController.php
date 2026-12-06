@@ -81,7 +81,7 @@ final class CommunityController extends ApiController
         return Response::json(['reportId' => $this->svc->report($this->me($r)->userId, self::id($p), $in['reason'], $in['description'] ?? null)], 201);
     }
 
-    public function creator(Request $r, array $p): Response { return Response::json(['creator' => $this->svc->creator(self::id($p))]); }
+    public function creator(Request $r, array $p): Response { return Response::json(['creator' => $this->svc->creator(self::id($p), $this->me($r))]); }
 
     // ---- moderation (admin) ----
     public function queue(Request $r): Response { return Response::json(['queue' => $this->svc->queue()]); }

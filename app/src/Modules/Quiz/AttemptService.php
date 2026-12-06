@@ -11,6 +11,7 @@ use AryaHub\Database\DatabaseException;
 use AryaHub\Http\HttpException;
 use AryaHub\Http\Principal;
 use AryaHub\Modules\Analytics\EventRecorder;
+use AryaHub\Modules\Auth\PersonName;
 
 /**
  * Student-facing quiz lifecycle: start/resume -> save answers -> submit -> result. The server is the only authority on
@@ -62,7 +63,7 @@ final class AttemptService
                FROM quizzes z WHERE z.status = 'published' AND z.current_version_id IS NOT NULL AND (z.quiz_type = 'official' OR z.visibility = 'public')
                 AND (? IS NULL OR z.subject_id = ?) AND (? IS NULL OR z.quiz_type = ?) ORDER BY z.published_at DESC, z.id DESC LIMIT 200",
             [$u->userId, $u->userId, $u->userId, $subjectId, $subjectId, $type, $type]);
-        return array_map(fn(array $r): array => $this->summary($r) + ['myAttempts' => (int) $r['my_attempts'], 'myBestPercentage' => $r['my_best'] === null ? null : (float) $r['my_best'], 'openAttemptId' => $r['open_attempt']], $rows);
+        return array_map(fn(array $r): array => $this->summary($r, $u) + ['myAttempts' => (int) $r['my_attempts'], 'myBestPercentage' => $r['my_best'] === null ? null : (float) $r['my_best'], 'openAttemptId' => $r['open_attempt']], $rows);
     }
 
     /** @return array<string, mixed> */
@@ -76,17 +77,17 @@ final class AttemptService
         $used = (int) $this->db->value("SELECT COUNT(*) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status <> 'in_progress'", [$quizId, $u->userId]);
         $open = $this->db->value("SELECT a.id FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status = 'in_progress' LIMIT 1", [$quizId, $u->userId]);
         $this->events->record($u->userId, 'quiz_viewed', null, 'quiz', $quizId);
-        return $this->summary($q) + ['attemptsUsed' => $used, 'attemptsRemaining' => $s['max_attempts'] === null ? null : max(0, $s['max_attempts'] - $used), 'openAttemptId' => $open];
+        return $this->summary($q, $u) + ['attemptsUsed' => $used, 'attemptsRemaining' => $s['max_attempts'] === null ? null : max(0, $s['max_attempts'] - $used), 'openAttemptId' => $open];
     }
 
     /** @param array<string, mixed> $q @return array<string, mixed> */
-    private function summary(array $q): array
+    private function summary(array $q, Principal $viewer): array
     {
         $s = $this->quizzes->settings($q['current_version_id']);
         return ['id' => $q['id'], 'title' => $q['title'], 'description' => $q['description'], 'type' => $q['quiz_type'], 'difficulty' => $q['difficulty'], 'estimatedMinutes' => $q['estimated_duration_minutes'] === null ? null : (int) $q['estimated_duration_minutes'],
             'subjectId' => $q['subject_id'], 'topicId' => $q['topic_id'], 'questionCount' => (int) ($q['question_count'] ?? 0),
             'timeLimitSeconds' => $s['time_limit_seconds'], 'maxAttempts' => $s['max_attempts'], 'passingPercentage' => $s['passing_percentage']]
-            + ($q['quiz_type'] === 'community' ? ['creator' => ['id' => $q['created_by'], 'displayName' => $q['creator_name'] ?? null], 'rating' => ['average' => ($q['rating_avg'] ?? null) === null ? null : (float) $q['rating_avg'], 'count' => (int) ($q['rating_n'] ?? 0)]] : []);
+            + ($q['quiz_type'] === 'community' ? ['creator' => ['id' => $q['created_by'], 'displayName' => PersonName::forViewer($q['creator_name'] ?? null, $viewer->isAdmin() || $viewer->userId === $q['created_by'])], 'rating' => ['average' => ($q['rating_avg'] ?? null) === null ? null : (float) $q['rating_avg'], 'count' => (int) ($q['rating_n'] ?? 0)]] : []);
     }
 
     // ---------- attempt lifecycle ----------

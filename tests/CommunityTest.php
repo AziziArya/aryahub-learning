@@ -523,4 +523,33 @@ final class CommunityTest extends ApiTestCase
             'An archived community quiz must leave the moderation queue.'
         );
     }
+
+    /** 0.3.7: other students see "first name + initial of the last name"; the owner and admins see the full name. */
+    public function testOtherStudentsSeeAnAbbreviatedCreatorName(): void
+    {
+        $this->freezeAt('2026-05-01 10:00:00');
+        $adm = $this->admin(); $cr = $this->student('full@example.test', 'آریا عزیزی'); $a = $this->student('a1@example.test', 'Ben Taylor'); $old = $this->student('old1@example.test', 'Solo');
+        $crId = $this->userId('full@example.test');
+        $this->assertSame(200, $cr->patch('/api/me', ['showOnLeaderboard' => true])->status);
+        $id = $this->live($adm, $cr);
+        $this->takeQuiz($a, $id, true);
+        $this->takeQuiz($old, $id, true);
+
+        $short = 'آریا ع.';
+        $this->assertSame($short, $this->listed($a)[$id]['creator']['displayName'], 'quiz list, seen by another student');
+        $this->assertSame($short, $this->json($a->get("/api/quizzes/$id"))['quiz']['creator']['displayName'], 'quiz detail');
+        $this->assertSame($short, $this->json($a->get("/api/creators/$crId"))['creator']['displayName'], 'creator card');
+        $board = $this->json($a->get('/api/leaderboard/creators'))['leaderboard']['entries'];
+        $this->assertSame([$crId, $short], [$board[0]['creatorId'], $board[0]['displayName']], 'creators leaderboard');
+        foreach (["/api/quizzes/$id", "/api/creators/$crId", '/api/leaderboard/creators', '/api/quizzes?type=community'] as $path) {
+            $this->assertNotContains('عزیزی', $a->get($path)->body, "$path never carries the last name to another student");
+        }
+
+        foreach ([['the creator', $cr], ['an admin', $adm]] as [$who, $c]) {
+            $this->assertSame('آریا عزیزی', $this->listed($c)[$id]['creator']['displayName'], "list, $who");
+            $this->assertSame('آریا عزیزی', $this->json($c->get("/api/quizzes/$id"))['quiz']['creator']['displayName'], "detail, $who");
+            $this->assertSame('آریا عزیزی', $this->json($c->get("/api/creators/$crId"))['creator']['displayName'], "card, $who");
+            $this->assertSame('آریا عزیزی', $this->json($c->get('/api/leaderboard/creators'))['leaderboard']['entries'][0]['displayName'], "creators leaderboard, $who");
+        }
+    }
 }

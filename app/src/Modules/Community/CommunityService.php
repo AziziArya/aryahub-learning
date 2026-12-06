@@ -10,6 +10,7 @@ use AryaHub\Http\HttpException;
 use AryaHub\Http\Principal;
 use AryaHub\Modules\Analytics\EventRecorder;
 use AryaHub\Modules\Audit\AuditLog;
+use AryaHub\Modules\Auth\PersonName;
 use AryaHub\Modules\Gamification\Gamification;
 use AryaHub\Modules\Gamification\XpRules;
 use AryaHub\Modules\Quiz\QuizSchema;
@@ -166,13 +167,13 @@ final class CommunityService
     }
 
     /** Public creator card: only what the leaderboard may show anyway. 404 unless the person has approved public quizzes (no user enumeration). @return array<string, mixed> */
-    public function creator(string $creatorId): array
+    public function creator(string $creatorId, ?Principal $viewer = null): array
     {
         $u = $this->db->one("SELECT u.id, u.display_name FROM users u WHERE u.id = ? AND u.account_status = 'active' AND EXISTS (SELECT 1 FROM quizzes z WHERE z.created_by = u.id AND z.quiz_type = 'community' AND z.status = 'published' AND z.visibility = 'public')", [$creatorId]) ?? throw HttpException::notFound('Creator not found.');
         $quizzes = $this->db->all("SELECT z.id, z.title, z.difficulty, (SELECT COUNT(*) FROM questions WHERE quiz_version_id = z.current_version_id) AS question_count, (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id) AS rating, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_n
             FROM quizzes z WHERE z.created_by = ? AND z.quiz_type = 'community' AND z.status = 'published' AND z.visibility = 'public' ORDER BY z.published_at DESC LIMIT 50", [$creatorId]);
         $score = (int) $this->db->value("SELECT COUNT(DISTINCT a.user_id) FROM quizzes z JOIN quiz_versions v ON v.quiz_id = z.id JOIN quiz_attempts a ON a.quiz_version_id = v.id AND a.status = 'submitted' AND a.user_id <> z.created_by AND a.correct_count + a.incorrect_count > 0 AND (a.correct_count + a.incorrect_count) * 2 >= a.correct_count + a.incorrect_count + a.unanswered_count WHERE z.created_by = ? AND z.quiz_type = 'community' AND z.status = 'published'", [$creatorId]);
-        return ['id' => $u['id'], 'displayName' => $u['display_name'], 'level' => XpRules::level($this->gam->xp->total($creatorId)), 'badgesEarned' => $this->gam->badges->count($creatorId), 'creatorScore' => $score,
+        return ['id' => $u['id'], 'displayName' => PersonName::forViewer($u['display_name'], $viewer !== null && ($viewer->isAdmin() || $viewer->userId === $creatorId)), 'level' => XpRules::level($this->gam->xp->total($creatorId)), 'badgesEarned' => $this->gam->badges->count($creatorId), 'creatorScore' => $score,
             'quizzes' => array_map(static fn(array $z): array => ['id' => $z['id'], 'title' => $z['title'], 'difficulty' => $z['difficulty'], 'questionCount' => (int) $z['question_count'], 'ratingAverage' => $z['rating'] === null ? null : (float) $z['rating'], 'ratingCount' => (int) $z['rating_n']], $quizzes)];
     }
 

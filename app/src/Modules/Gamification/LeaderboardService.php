@@ -5,6 +5,7 @@ namespace AryaHub\Modules\Gamification;
 
 use AryaHub\Core\Clock;
 use AryaHub\Database\Database;
+use AryaHub\Modules\Auth\PersonName;
 
 /**
  * Transparent, single-metric rankings: XP earned in the period (ties share a rank), and creator score (distinct OTHER students who
@@ -19,7 +20,7 @@ final class LeaderboardService
     public function __construct(private readonly Database $db) {}
 
     /** @return array<string, mixed> */
-    public function xp(string $me, string $period): array
+    public function xp(string $me, string $period, bool $viewerIsAdmin = false): array
     {
         $since = $period === 'week' ? Clock::plus('-7 days') : '1970-01-01 00:00:00.000';
         $rows = $this->db->all("SELECT u.id, u.display_name, SUM(x.amount) AS xp, (SELECT COALESCE(SUM(t.amount), 0) FROM xp_events t WHERE t.user_id = u.id) AS total, p.show_on_leaderboard AS visible
@@ -29,7 +30,7 @@ final class LeaderboardService
         $entries = []; $meRow = null;
         foreach ($rows as $r) {
             $rank = 1 + count(array_filter($rows, static fn(array $o): bool => (int) $o['xp'] > (int) $r['xp'] && ((int) $o['visible'] === 1 || $o['id'] === $r['id'])));
-            $e = ['rank' => $rank, 'displayName' => $r['display_name'], 'level' => XpRules::level((int) $r['total']), 'xp' => (int) $r['xp'], 'isMe' => $r['id'] === $me];
+            $e = ['rank' => $rank, 'displayName' => PersonName::forViewer($r['display_name'], $viewerIsAdmin || $r['id'] === $me), 'level' => XpRules::level((int) $r['total']), 'xp' => (int) $r['xp'], 'isMe' => $r['id'] === $me];
             if ($e['isMe']) { $meRow = $e + ['hidden' => (int) $r['visible'] === 0]; }
             if (count($entries) < 20 && ((int) $r['visible'] === 1)) { $entries[] = $e; }
         }
@@ -37,7 +38,7 @@ final class LeaderboardService
     }
 
     /** @return array<string, mixed> */
-    public function creators(): array
+    public function creators(?string $me = null, bool $viewerIsAdmin = false): array
     {
         $rows = $this->db->all("SELECT u.id, u.display_name, COUNT(DISTINCT a.user_id) AS completers, COUNT(DISTINCT z.id) AS quizzes,
                 (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r JOIN quizzes z2 ON z2.id = r.quiz_id WHERE z2.created_by = u.id AND z2.quiz_type = 'community') AS rating
@@ -47,7 +48,7 @@ final class LeaderboardService
             GROUP BY u.id, u.display_name ORDER BY completers DESC, rating DESC, u.id LIMIT 20");
         $rank = 0; $prev = null; $i = 0; $out = [];
         foreach ($rows as $r) { $i++; if ($prev !== (int) $r['completers']) { $rank = $i; $prev = (int) $r['completers']; }
-            $out[] = ['rank' => $rank, 'creatorId' => $r['id'], 'displayName' => $r['display_name'], 'creatorScore' => (int) $r['completers'], 'publishedQuizzes' => (int) $r['quizzes'], 'averageRating' => $r['rating'] === null ? null : (float) $r['rating']]; }
+            $out[] = ['rank' => $rank, 'creatorId' => $r['id'], 'displayName' => PersonName::forViewer($r['display_name'], $viewerIsAdmin || $r['id'] === $me), 'creatorScore' => (int) $r['completers'], 'publishedQuizzes' => (int) $r['quizzes'], 'averageRating' => $r['rating'] === null ? null : (float) $r['rating']]; }
         return ['formula' => self::FORMULA_CREATORS, 'entries' => $out];
     }
 }
