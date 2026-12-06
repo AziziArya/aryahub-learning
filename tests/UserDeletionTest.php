@@ -15,7 +15,17 @@ final class UserDeletionTest extends ApiTestCase
 
     private function remove(Client $adm, string $id, string $confirm): Response
     {
-        return $adm->call('DELETE', "/api/admin/users/$id", ['confirmEmail' => $confirm]);
+        $r = $adm->call('DELETE', "/api/admin/users/$id", ['confirmEmail' => $confirm]);
+        if ($r->status === 500) { $this->fail('DELETE answered 500; the kernel logged: ' . $this->lastUnhandledError()); }   // the response hides the exception, the log does not
+        return $r;
+    }
+
+    /** The newest "Unhandled error" line of today's test log (class, message, file and line of the swallowed exception). */
+    private function lastUnhandledError(): string
+    {
+        $file = sys_get_temp_dir() . '/aryahub-test-logs/app-' . gmdate('Y-m-d') . '.log';
+        $lines = is_file($file) ? preg_grep('/Unhandled error/', file($file, FILE_IGNORE_NEW_LINES) ?: []) : [];
+        return $lines === [] ? "(no 'Unhandled error' line in $file)" : (string) end($lines);
     }
 
     /** @return list<array{0: string, 1: string}> every [table, column] with a foreign key to users.id, read from the database itself */
@@ -89,10 +99,10 @@ final class UserDeletionTest extends ApiTestCase
             $this->assertSame(200, $r->status, $ds);
             foreach ($private as $p) { $this->assertNotContains($p, $r->contents(), "export $ds holds '$p'"); }
         }
-        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM users WHERE email = ?', [DeletedAccount::EMAIL]), 'nothing was handed over, so no placeholder account was created');
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM users WHERE ' . str_replace('NOT LIKE', 'LIKE', DeletedAccount::notDeleted())), 'nothing depended on the account, so no anonymised row stays');
     }
 
-    public function testQuizzesOthersNeverSawAreDeletedAndUsedOnesGoToThePlaceholder(): void
+    public function testQuizzesOthersNeverSawAreDeletedAndUsedOnesAreArchivedAndTheAccountIsAnonymised(): void
     {
         $this->freezeAt('2026-05-10 10:00:00');
         $adm = $this->admin();
@@ -108,7 +118,9 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertTrue(in_array($other->post("/api/quizzes/$live/rating", ['rating' => 5])->status, [200, 201], true));
         $this->assertSame(201, $other->post("/api/quizzes/$live/reports", ['reason' => 'Spam content'])->status);
         $attempt = (string) $this->db->value('SELECT id FROM quiz_attempts WHERE user_id = ?', [$this->userId('other@example.test')]);
-        $versions = $this->count('SELECT COUNT(*) FROM quiz_versions WHERE quiz_id = ?', [$live]);
+        $versions = $this->count('SELECT COUNT(*) FROM quiz_versions WHERE quiz_id = ? AND created_by = ?', [$live, $crId]);
+        $analyticsBefore = (string) $this->db->value('SELECT analytics_id FROM users WHERE id = ?', [$crId]);
+        $this->assertTrue($versions > 0);
 
         $d = $this->json($adm->get("/api/admin/users/$crId"))['user'];
         $this->assertSame([3, 1, 2, 1], [$d['activity']['createdQuizzes'], $d['activity']['publishedQuizzes'], $d['deletion']['quizzesDeleted'], $d['deletion']['quizzesArchived']]);
@@ -122,12 +134,18 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM question_options WHERE question_id NOT IN (SELECT id FROM questions)'));
         $this->assertSame([], $this->json($adm->get('/api/admin/moderation/queue'))['queue'], 'the pending quiz left the moderation queue');
 
-        $ph = $this->db->one('SELECT id, email, display_name, role, account_status, password_hash FROM users WHERE email = ?', [DeletedAccount::EMAIL]);
-        $this->assertTrue($ph !== null, 'the placeholder exists');
-        $this->assertSame([PersonName::DELETED, 'student', 'disabled'], [$ph['display_name'], $ph['role'], $ph['account_status']]);
+        // The account row stays, anonymised in place; nothing in the frozen quiz versions is rewritten.
+        $row = $this->db->one('SELECT email, display_name, role, account_status, password_hash, analytics_id, last_login_at FROM users WHERE id = ?', [$crId]);
+        $this->assertTrue($row !== null, 'the row stays because the published quiz points at it');
+        $this->assertSame([DeletedAccount::emailFor($crId), PersonName::DELETED, 'student', 'disabled', DeletedAccount::PASSWORD_HASH, null],
+            [$row['email'], $row['display_name'], $row['role'], $row['account_status'], $row['password_hash'], $row['last_login_at']]);
+        $this->assertTrue($row['analytics_id'] !== $analyticsBefore, 'a new analytics id, so old exports cannot be linked to the row');
+        foreach (['sessions', 'devices', 'user_preferences', 'group_memberships', 'tasks', 'notes', 'goals', 'user_streaks'] as $t) {
+            $this->assertSame(0, $this->count("SELECT COUNT(*) FROM `$t` WHERE user_id = ?", [$crId]), "$t of the account are gone");
+        }
         $z = $this->db->one('SELECT created_by, status, pending_review_version, reviewed_by FROM quizzes WHERE id = ?', [$live]);
-        $this->assertSame([$ph['id'], 'archived', null], [$z['created_by'], $z['status'], $z['pending_review_version']], 'the used quiz is archived under the placeholder');
-        $this->assertSame($versions, $this->count('SELECT COUNT(*) FROM quiz_versions WHERE quiz_id = ? AND created_by = ?', [$live, $ph['id']]));
+        $this->assertSame([$crId, 'archived', null, null], [$z['created_by'], $z['status'], $z['pending_review_version'], $z['reviewed_by']], 'the used quiz is archived');
+        $this->assertSame($versions, $this->count('SELECT COUNT(*) FROM quiz_versions WHERE quiz_id = ? AND created_by = ?', [$live, $crId]), 'frozen versions are untouched');
         $this->assertSame(1, $this->count('SELECT COUNT(*) FROM quiz_attempts WHERE id = ?', [$attempt]), 'the other student keeps the attempt');
         $this->assertSame(200, $other->get("/api/attempts/$attempt/result")->status, 'and can still read the result');
         $this->assertSame(1, $this->count('SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = ?', [$live]), 'the other student\'s rating stays');
@@ -136,13 +154,13 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertSame([], array_keys(array_column($this->json($other->get('/api/quizzes?type=community'))['quizzes'], null, 'id')));
         $this->assertSame(PersonName::DELETED, PersonName::forOthers(PersonName::DELETED), 'the placeholder name is never shortened');
 
-        // A later deletion with nothing to hand over reuses the account and creates no second one.
+        // A later deletion with nothing that depends on the account removes the row completely.
         $this->student('plain@example.test', 'Plain Student');
         $this->assertSame(204, $this->remove($adm, $this->userId('plain@example.test'), 'plain@example.test')->status);
-        $this->assertSame([1, $ph['id']], [$this->count('SELECT COUNT(*) FROM users WHERE email = ?', [DeletedAccount::EMAIL]), $this->db->value('SELECT id FROM users WHERE email = ?', [DeletedAccount::EMAIL])]);
+        $this->assertSame(1, $this->count('SELECT COUNT(*) FROM users WHERE ' . str_replace('NOT LIKE', 'LIKE', DeletedAccount::notDeleted())), 'only the first account left a row');
     }
 
-    public function testThePlaceholderCannotSignInAndIsInvisibleEverywhere(): void
+    public function testAnAnonymisedAccountCannotSignInAndIsInvisibleEverywhere(): void
     {
         $this->freezeAt('2026-05-10 10:00:00');
         $adm = $this->admin();
@@ -151,24 +169,27 @@ final class UserDeletionTest extends ApiTestCase
         $this->json($cr->post("/api/my/quizzes/$live/submit-for-review"));
         $this->json($adm->post("/api/admin/moderation/quizzes/$live/approve", []));
         $this->takeQuiz($other, $live, true);
-        $this->assertSame(204, $this->remove($adm, $this->userId('cr@example.test'), 'cr@example.test')->status);
-        $ph = (string) $this->db->value('SELECT id FROM users WHERE email = ?', [DeletedAccount::EMAIL]);
+        $ph = $this->userId('cr@example.test');
+        $this->assertSame(204, $this->remove($adm, $ph, 'cr@example.test')->status);
+        $deletedEmail = DeletedAccount::emailFor($ph);
         $analytics = (string) $this->db->value('SELECT analytics_id FROM users WHERE id = ?', [$ph]);
 
         foreach (['password', 'correct horse battery', '!', DeletedAccount::PASSWORD_HASH] as $pw) {
-            $r = $this->client()->login(DeletedAccount::EMAIL, $pw);
-            $this->assertSame(401, $r->status, 'no password signs in as the placeholder: ' . var_export($pw, true));
+            foreach ([$deletedEmail, 'cr@example.test'] as $email) {
+                $this->assertSame(401, $this->client()->login($email, $pw)->status, 'nobody signs in as the anonymised account: ' . var_export($pw, true));
+            }
         }
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM sessions WHERE user_id = ?', [$ph]));
-        $this->assertSame(202, $this->client()->post('/api/auth/forgot-password', ['email' => DeletedAccount::EMAIL])->status);
+        $this->assertSame(202, $this->client()->post('/api/auth/forgot-password', ['email' => $deletedEmail])->status);
         $this->assertSame(0, count($this->mailer->sent), 'nothing is mailed');
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM password_reset_tokens WHERE user_id = ?', [$ph]), 'no reset link for a disabled account');
+        $this->assertSame(400, $this->client()->post('/api/auth/register', ['email' => 'someone@' . DeletedAccount::DOMAIN, 'password' => 'correct horse battery staple', 'displayName' => 'Some One', 'inviteCode' => 'invite-123'])->status, 'the reserved domain cannot be registered');
 
         $this->assertSame(0, $this->json($adm->get('/api/admin/users?q=aryahub.invalid'))['total'], 'not in the admin list');
-        $this->assertNotContains(DeletedAccount::EMAIL, $adm->get('/api/admin/users?pageSize=100')->body);
+        $this->assertNotContains($deletedEmail, $adm->get('/api/admin/users?pageSize=100')->body);
         $this->assertSame(404, $adm->get("/api/admin/users/$ph")->status);
         $this->assertSame(404, $adm->patch("/api/admin/users/$ph", ['accountStatus' => 'active'])->status, 'it cannot be re-enabled');
-        $this->assertSame(404, $this->remove($adm, $ph, DeletedAccount::EMAIL)->status);
+        $this->assertSame(404, $this->remove($adm, $ph, $deletedEmail)->status, 'and cannot be deleted a second time');
         $this->assertSame('disabled', $this->db->value('SELECT account_status FROM users WHERE id = ?', [$ph]));
 
         foreach (['/api/leaderboard?period=all', '/api/leaderboard/creators', '/api/leaderboard'] as $path) {
@@ -220,13 +241,14 @@ final class UserDeletionTest extends ApiTestCase
         $s = $this->student('s@example.test', 'Some Student'); $this->takeQuiz($s, $quiz, true);
         $this->assertSame(200, $adm->patch("/api/admin/users/$bid", ['role' => 'student'])->status);
         $this->assertSame(204, $this->remove($adm, $bid, 'second@example.test')->status);
-        $ph = (string) $this->db->value('SELECT id FROM users WHERE email = ?', [DeletedAccount::EMAIL]);
         $z = $this->db->one('SELECT created_by, status, quiz_type FROM quizzes WHERE id = ?', [$quiz]);
-        $this->assertSame([$ph, 'published', 'official'], [$z['created_by'], $z['status'], $z['quiz_type']], 'official content stays live under the placeholder');
-        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quiz_versions WHERE created_by = ?', [$bid]));
-        foreach ($this->pointingAt($bid) as $where => $n) { $this->assertSame(0, $n, $where); }
+        $this->assertSame([$bid, 'published', 'official'], [$z['created_by'], $z['status'], $z['quiz_type']], 'official content stays live, still pointing at the anonymised row');
+        $this->assertSame([DeletedAccount::emailFor($bid), PersonName::DELETED, 'disabled'], array_values($this->db->one('SELECT email, display_name, account_status FROM users WHERE id = ?', [$bid]) ?? []));
+        foreach (['sessions.user_id', 'devices.user_id', 'user_preferences.user_id', 'quiz_attempts.user_id', 'xp_events.user_id', 'analytics_events.user_id'] as $k) {
+            $this->assertSame(0, $this->pointingAt($bid)[$k], "$k is gone");
+        }
         $this->assertSame(1, $this->count('SELECT COUNT(*) FROM quiz_attempts WHERE user_id = ?', [$this->userId('s@example.test')]));
-        $this->assertSame(0, $this->count("SELECT COUNT(*) FROM audit_log WHERE actor_user_id IS NOT NULL AND actor_user_id = ?", [$bid]));
-        $this->assertTrue($this->count('SELECT COUNT(*) FROM audit_log WHERE actor_user_id IS NULL') > 0, 'the audit rows of the deleted admin stay, with the actor cleared by the foreign key');
+        $this->assertTrue($this->count('SELECT COUNT(*) FROM audit_log WHERE actor_user_id = ?', [$bid]) > 0, 'the audit rows of the former admin stay, with the internal id only');
+        $this->assertNotContains('second@example.test', json_encode($this->db->all('SELECT * FROM audit_log'), JSON_THROW_ON_ERROR), 'no e-mail in the audit log');
     }
 }

@@ -61,6 +61,7 @@ final class AuthService
         if ($invite !== null && !(isset($in['inviteCode']) && hash_equals(Crypto::sha256($invite), Crypto::sha256($in['inviteCode'])))) {
             throw HttpException::forbidden('A valid invite code is required to register.');
         }
+        if (\AryaHub\Modules\Admin\DeletedAccount::isDeletedEmail($in['email'])) { throw HttpException::validation([['field' => 'email', 'message' => 'This e-mail domain is reserved.']]); }
         $this->assertPasswordAcceptable($in['password'], $in['email'], $in['displayName']);
         $hash = $this->passwords->hash($in['password']);
 

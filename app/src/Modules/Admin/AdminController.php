@@ -34,8 +34,8 @@ final class AdminController
         ]);
         $page = $q['page'] ?? 1;
         $size = $q['pageSize'] ?? 25;
-        $conds = ['u.email <> ?'];   // the placeholder of deleted accounts is not a person
-        $params = [DeletedAccount::EMAIL];
+        $conds = [DeletedAccount::notDeleted('u.email')];   // the anonymised rows of deleted accounts are not people
+        $params = [];
         if (($q['q'] ?? '') !== '') {
             $like = '%' . preg_replace('/[|%_]/', '|$0', $q['q']) . '%';   // '|' is the LIKE escape character
             $conds[] = "(u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|')";
@@ -64,7 +64,7 @@ final class AdminController
     {
         $actor = $req->principal ?? throw HttpException::unauthorized();
         $id = self::id($p);
-        $u = $this->db->one('SELECT id, email, display_name, role, account_status, created_at, last_login_at FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL])
+        $u = $this->db->one('SELECT id, email, display_name, role, account_status, created_at, last_login_at FROM users WHERE id = ? AND ' . DeletedAccount::notDeleted(), [$id])
             ?? throw HttpException::notFound('User not found.');
         $n = fn(string $sql): int => (int) $this->db->value($sql, [$id]);
         $blockers = [];
@@ -108,7 +108,7 @@ final class AdminController
         if ($id === $actor->userId) {
             throw new HttpException(403, 'CANNOT_MODIFY_SELF', 'Ask another administrator to change your own role or status.');
         }
-        $before = $this->db->one('SELECT role, account_status, display_name FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL]);
+        $before = $this->db->one('SELECT role, account_status, display_name FROM users WHERE id = ? AND ' . DeletedAccount::notDeleted(), [$id]);
         if ($before === null) { throw HttpException::notFound('User not found.'); }
         // A changed name needs a first and a last name; sending the current name back (an older one-word account) is not a change.
         $renamed = isset($patch['displayName']) && $patch['displayName'] !== PersonName::normalize($before['display_name']);
