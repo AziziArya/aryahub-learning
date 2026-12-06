@@ -14,7 +14,7 @@ export async function render({ query, go }) {
   const recent = progress.recentActivity ?? [];
   return h('div', { class: 'student-page stack' },
     ...header(title, '', go),
-    h('div', { class: 'filter-bar' }, ...[7, 14, 30, 90].map((n) => h('button', { type: 'button', class: `filter-chip ${days === n ? 'filter-chip--active' : ''}`, onClick: () => go('/workspace/progress', { days: n }) }, `${faNumber(n)} ${fa.workspace.days}`))),
+    h('div', { class: 'filter-bar' }, ...[7, 14, 30, 90].map((n) => h('button', { type: 'button', class: `filter-chip ${days === n ? 'filter-chip--active' : ''}`, 'aria-pressed': String(days === n), onClick: () => go('/workspace/progress', { days: n }) }, `${faNumber(n)} ${fa.workspace.days}`))),
     h('section', { class: 'stats-grid' },
       card([h('p', { class: 'stat-card__label' }, fa.workspace.quizAttempts), h('strong', { class: 'stat-card__value' }, faNumber(progress.quizzes.attempts)), h('p', { class: 'stat-card__note' }, progress.quizzes.averagePercentage === null ? '—' : percent(progress.quizzes.averagePercentage))], 'stat-card'),
       card([h('p', { class: 'stat-card__label' }, fa.workspace.assignmentsCompleted), h('strong', { class: 'stat-card__value' }, faNumber(progress.assignments.completedInWindow))], 'stat-card'),

@@ -2,6 +2,30 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { formatDateTime, faNumber } from '../../core/format.js';
 import { pageHeader, card, statusBadge } from './common.js';
+import { messageFor } from '../../core/errors.js';
+
+/** Wraps an action handler: while it runs the control is disabled; a refusal is shown in Persian next to it instead of failing silently. */
+export function guard(fn) {
+  return async (event) => {
+    event.preventDefault();
+    const target = event.currentTarget;
+    const host = target.closest('form, article, section, .student-page') ?? target.parentElement;
+    const button = target.tagName === 'BUTTON' ? target : event.submitter;
+    host.querySelector(':scope > .alert--error')?.remove();
+    if (button) { button.disabled = true; }
+    try { await fn(); } catch (error) { host.append(h('p', { class: 'alert alert--error', role: 'alert' }, messageFor(error))); }
+    finally { if (button) { button.disabled = false; } }
+  };
+}
+
+/** ISO instant to the value of a datetime-local input, in the browser's own time (slicing the ISO text would show UTC and drift on every save). */
+export function localInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+let fieldId = 0;
 
 export function header(title, text, go) {
   return [
@@ -31,9 +55,10 @@ export function pagination(page, pageSize, total, go, path, query = {}) {
 }
 
 export function field(label, value = '', options = {}) {
-  const input = h(options.tag ?? 'input', { class: 'field__input', name: options.name ?? '', type: options.type, value, maxlength: options.maxlength, required: options.required ?? false, placeholder: options.placeholder, dir: options.dir });
+  const id = `ws-field-${++fieldId}`;
+  const input = h(options.tag ?? 'input', { id, class: 'field__input', name: options.name ?? '', type: options.type, value, maxlength: options.maxlength, required: options.required ?? false, placeholder: options.placeholder, dir: options.dir });
   if (options.tag === 'textarea') { input.textContent = value; input.setAttribute('rows', options.rows ?? '6'); }
-  return h('div', { class: 'field' }, h('label', { class: 'field__label' }, label, options.required ? ' *' : ''), input);
+  return h('div', { class: 'field' }, h('label', { class: 'field__label', for: id }, label, options.required ? ' *' : ''), input);
 }
 
 export function selectField(label, name, options, selected) {
@@ -42,8 +67,9 @@ export function selectField(label, name, options, selected) {
 }
 
 export function formSheet(title, children, onSubmit) {
-  const form = h('form', { class: 'sheet sheet--wide stack', onSubmit: async (e) => { e.preventDefault(); await onSubmit(new FormData(form), form); } },
-    h('h2', {}, title), ...children);
+  const form = h('form', { class: 'sheet sheet--wide stack', onSubmit: guard(() => onSubmit(new FormData(form), form)) },
+    h('h2', {}, title), ...children,
+    h('button', { type: 'submit', class: 'btn' }, fa.workspace.save));
   return form;
 }
 

@@ -3,16 +3,17 @@ import { fa } from '../../core/fa.js';
 import { formatDateTime } from '../../core/format.js';
 import { workspaceApi } from '../../api/workspace.js';
 import { emptyState } from '../../ui/feedback.js';
-import { header, field, selectField, formSheet, pagination } from './workspace-common.js';
+import { header, field, selectField, formSheet, pagination, guard } from './workspace-common.js';
+import { academicApi } from '../../api/academic.js';
 import { card, statusBadge } from './common.js';
 
 export const title = fa.workspace.notes;
 
-function noteForm(note, go) {
+function noteForm(note, subjects, go) {
   return formSheet(note ? fa.workspace.edit : fa.workspace.newNote, [
     field(fa.workspace.titleField, note?.title ?? '', { name: 'title', maxlength: 200, required: true }),
     field(fa.workspace.content, note?.content ?? '', { tag: 'textarea', name: 'content', maxlength: 20000, rows: 10 }),
-    field(fa.workspace.subject, note?.subjectId ?? '', { name: 'subjectId', maxlength: 36 }),
+    selectField(fa.workspace.subject, 'subjectId', [['', '—'], ...subjects.map((s) => [s.id, s.name])], note?.subjectId ?? ''),
     note ? h('label', { class: 'field' }, h('span', { class: 'field__label' }, fa.workspace.archived), h('input', { type: 'checkbox', name: 'archived', checked: note.archived })) : null,
   ], async (fd) => {
     const body = { title: fd.get('title'), content: fd.get('content'), subjectId: fd.get('subjectId') || null };
@@ -25,11 +26,12 @@ function noteForm(note, go) {
 export async function render({ query, go }) {
   const archived = query.archived ?? 'false';
   const data = await workspaceApi.notes({ q: query.q ?? '', archived, subjectId: query.subjectId, page: query.page ?? 1, pageSize: 20 });
-  if (query.new === '1') return h('div', { class: 'student-page stack' }, ...header(title, '', go), noteForm(null, go));
-  const editing = query.edit ? data.notes.find((x) => x.id === query.edit) : null;
-  if (editing) {
-    const full = await workspaceApi.note(editing.id);
-    return h('div', { class: 'student-page stack' }, ...header(title, '', go), noteForm(full.note, go));
+  if (query.new === '1' || query.edit) {
+    const { subjects } = await academicApi.subjects();
+    const note = query.edit ? (await workspaceApi.note(query.edit)).note : null;   // by id: an archived or later-page note can be edited too
+    // A subject that is no longer active stays selectable, so saving the note does not drop it.
+    if (note?.subjectId && !subjects.some((x) => x.id === note.subjectId)) { subjects.push({ id: note.subjectId, name: fa.workspace.subject }); }
+    return h('div', { class: 'student-page stack' }, ...header(title, '', go), noteForm(note, subjects, go));
   }
   const search = h('form', { class: 'filter-bar filter-bar--form', onSubmit: (e) => { e.preventDefault(); const fd = new FormData(e.currentTarget); go('/workspace/notes', { q: fd.get('q'), archived }); } },
     field(fa.workspace.search, query.q ?? '', { name: 'q', maxlength: 100, required: false, placeholder: fa.workspace.search }),
@@ -45,7 +47,7 @@ export async function render({ query, go }) {
       h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(note.updatedAt))),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/notes', { edit: note.id }) }, fa.workspace.edit),
-        h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteNote(note.id); go('/workspace/notes', { archived }); } } }, fa.workspace.delete)
+        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteNote(note.id); go('/workspace/notes', { archived }); } }) }, fa.workspace.delete)
       )
     ]))) : emptyState({ title: fa.workspace.noNotes }),
     pagination(data.page, data.pageSize, data.total, go, '/workspace/notes', { q: query.q ?? '', archived })

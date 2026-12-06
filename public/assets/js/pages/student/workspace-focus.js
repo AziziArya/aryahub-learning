@@ -3,7 +3,7 @@ import { fa } from '../../core/fa.js';
 import { faNumber, formatDateTime } from '../../core/format.js';
 import { workspaceApi } from '../../api/workspace.js';
 import { emptyState } from '../../ui/feedback.js';
-import { header, field, selectField, pagination } from './workspace-common.js';
+import { header, field, selectField, pagination, guard } from './workspace-common.js';
 import { card, statusBadge } from './common.js';
 
 export const title = fa.workspace.focus;
@@ -14,12 +14,12 @@ function clock(seconds) {
 }
 
 function startForm(go) {
-  const form = h('form', { class: 'sheet stack', onSubmit: async (e) => {
-    e.preventDefault(); const fd = new FormData(form);
+  const form = h('form', { class: 'sheet stack', onSubmit: guard(async () => {
+    const fd = new FormData(form);
     const type = fd.get('timerType'); const body = { timerType: type };
     if (type === 'custom') body.plannedMinutes = Number(fd.get('plannedMinutes'));
     await workspaceApi.startFocus(body); go('/workspace/focus');
-  }},
+  }) },
     h('h2', {}, fa.workspace.startFocus),
     selectField(fa.workspace.focusTitle, 'timerType', Object.entries(fa.workspace.focusTypes), 'focus_25'),
     field(fa.workspace.minutes, '', { name: 'plannedMinutes', type: 'number', required: false, placeholder: '۱ تا ۱۸۰' }),
@@ -30,13 +30,16 @@ function startForm(go) {
 
 function liveCard(session, go) {
   let remaining = session.remainingSeconds ?? 0;
-  const time = h('strong', { class: 'focus-clock', 'aria-live': 'polite' }, clock(remaining));
+  const time = h('strong', { class: 'focus-clock', role: 'timer' }, clock(remaining));
   let timer = null;
   const renderTime = () => { time.textContent = clock(remaining); };
   if (session.status === 'active') {
-    timer = window.setInterval(() => { remaining = Math.max(0, remaining - 1); renderTime(); }, 1000);
+    timer = window.setInterval(() => {
+      if (!time.isConnected) { clearInterval(timer); return; }   // the page was left
+      remaining = Math.max(0, remaining - 1); renderTime();
+    }, 1000);
   }
-  const action = (name, label) => h('button', { type: 'button', class: 'btn', onClick: async () => { if (timer) clearInterval(timer); await workspaceApi.focusAction(session.id, name); go('/workspace/focus'); } }, label);
+  const action = (name, label) => h('button', { type: 'button', class: 'btn', onClick: guard(async () => { await workspaceApi.focusAction(session.id, name); if (timer) clearInterval(timer); go('/workspace/focus'); }) }, label);
   return card([
     h('div', { class: 'card__topline' }, statusBadge(session.status === 'active' ? fa.workspace.inProgress : fa.workspace.pending, 'warn')),
     h('h2', {}, fa.workspace.focusTypes[session.timerType] ?? session.timerType),

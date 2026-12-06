@@ -96,4 +96,19 @@ final class FrontendNavTest extends TestCase
         $this->assertSame($tabs[1], array_values(array_unique($tabs[1])), 'admin tab labels are unique');
         $this->assertContains("['exams','امتحان‌ها']", $this->src('pages/admin/content.js'));
     }
+
+    /** 0.4.2 and earlier: the task, note and goal forms had no submit button, so nothing could be saved. */
+    public function testTheWorkspaceFormsCanBeSubmittedAndShowRefusals(): void
+    {
+        $common = $this->src('pages/student/workspace-common.js');
+        $this->assertContains("h('button', { type: 'submit', class: 'btn' }, fa.workspace.save)", $common);
+        $this->assertContains("onSubmit: guard(() => onSubmit(new FormData(form), form)) },", $common);
+        $this->assertContains("role: 'alert'", $common);
+        foreach (['tasks', 'notes', 'goals'] as $page) {
+            $src = $this->src("pages/student/workspace-$page.js");
+            $this->assertContains('return formSheet(', $src, "$page uses the shared form");
+            $this->assertNotContains('.slice(0, 16)', $src, "$page does not put a UTC time into a local input");
+        }
+        $this->assertNotContains("name: 'subjectId', maxlength: 36", $this->src('pages/student/workspace-notes.js'), 'the subject is chosen, not typed as an id');
+    }
 }
