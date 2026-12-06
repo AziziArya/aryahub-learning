@@ -28,6 +28,7 @@ How the base path works: the web server sets `SCRIPT_NAME` (`/learning/index.php
 - `bin/` goes to `AryaHubPrivate/bin/` (scripts refuse to run from the web). Cron, hourly: `/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/cron.php >/dev/null 2>&1` (take the PHP path from cPanel's Cron page).
 - Fonts: put `Vazirmatn-Variable.woff2` and `OFL.txt` in `learning/assets/fonts/`. Until then the system font stack is used.
 - Never edit files directly on the host: every change comes from a commit, so the host can be compared with the repository.
+- **Updating: never delete `learning/` or `AryaHubPrivate/` before extracting a zip.** Extract overwrites files and keeps the rest. Three things exist only on the host and are not in any normal update zip: `learning/root.php`, `AryaHubPrivate/config/config.php` (holds the secrets) and `AryaHubPrivate/storage/`. Deleting the folders removes them (this happened once, see Recovery below).
 
 **Checking the database without changing anything:**
 1. `https://aryahub.ir/learning/api/health` → `{"status":"ok"}` means config is valid and the database answers (it only runs `SELECT 1`).
@@ -91,6 +92,30 @@ cPanel > **Cron Jobs**, hourly:
 4. Argon2id availability (the pre-flight page shows it; needed from Stage 3).
 5. `.htaccess` rewriting and the deny rules under your Apache/LiteSpeed.
 6. Whether `public_html/root.php` is the right pointer (the 503 error page + `storage/logs/php-error.log` will say if not).
+
+## Recovery: the host folders were deleted
+Symptoms seen: first a 500 (without `root.php`, `index.php` looks for `public_html/app/autoload.php`), then after a hand-made `root.php` a 503 `UNAVAILABLE`, because `App::run` cannot load `config/config.php` (the details go only to `storage/logs/php-error.log`). The **database is not affected**: it lives in MariaDB, not in these folders.
+
+1. Upload a full recovery pair (`learning.zip` + `AryaHubPrivate.zip`, built from a green commit) to `public_html` and Extract. Nothing is deleted first. The recovery pair differs from a normal update pair in what it adds:
+   - `learning/root.php`, exactly `<?php return dirname(__DIR__) . '/AryaHubPrivate';` (no BOM).
+   - `AryaHubPrivate/config/` with its `.htaccess` and `config.example.php` only (placeholders, no secrets).
+   - `AryaHubPrivate/storage/` skeleton (`cache/`, `logs/`, `uploads/` and the protective `.htaccess`).
+2. Create `AryaHubPrivate/config/config.php` in File Manager: your own saved copy, or `config.example.php` filled in. The values:
+
+| Key | Value | Can it be recreated? |
+|---|---|---|
+| `env`, `app_url` | `production`, `https://aryahub.ir` (scheme and host only) | yes |
+| `db.host/name/user/pass` | from cPanel > MySQL Databases (never `aryahubi_comments`) | the password can be reset in cPanel; the data is unaffected |
+| `app_secret` | 32+ random characters | **yes.** It only signs CSRF tokens (open pages need a reload) and keys the rate-limit buckets (counters restart). Sessions, reset tokens, passwords and `users.analytics_id` do not depend on it: sessions and tokens are plain `sha256` hashes in the database, and `analytics_id` is a random UUID stored in `users` (`AuthService`, migration 001). Dataset exports stay joinable. |
+| `setup_token` | empty (`/setup` off) or 24+ random characters | yes; empty is right once the database is migrated and an admin exists |
+| `registration_invite_code` | the class code | the old value is only in the lost config. Existing accounts are unaffected. **Do not leave `CHANGE_ME_...`** (config validation does not reject it, so it would become the real code); empty means open registration |
+| `default_group_name` | the name the existing group already has | **do not change.** If it differs from `user_groups.name`, the next registration creates a second group |
+| `mail`, `session_*`, `max_recognized_devices`, `password`, `trusted_proxy_header` | as in `config.example.php` | old values are unknown after a loss; the defaults are safe |
+
+3. Check `/learning/api/health`, then sign in. If it is still 503, read `AryaHubPrivate/storage/logs/php-error.log`: the line starting `[aryahub] bootstrap failure` names the cause.
+4. Re-check what lives outside these folders: the cron job in cPanel, and the font file in `learning/assets/fonts/` if you had uploaded one.
+
+Keep an offline copy of `config.php` (and write down the invite code and group name), because nothing else can restore them.
 
 ## Backup and restore
 - Database: phpMyAdmin > Export > Custom > all tables > include "Add DROP TABLE" and "structure and data"; keep the file off the server. cPanel > Backup also offers database downloads.
