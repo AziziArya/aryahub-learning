@@ -96,11 +96,12 @@ cPanel > **Cron Jobs**, hourly:
 ## Recovery: the host folders were deleted
 Symptoms seen: first a 500 (without `root.php`, `index.php` looks for `public_html/app/autoload.php`), then after a hand-made `root.php` a 503 `UNAVAILABLE`, because `App::run` cannot load `config/config.php` (the details go only to `storage/logs/php-error.log`). The **database is not affected**: it lives in MariaDB, not in these folders.
 
-1. Upload a full recovery pair (`learning.zip` + `AryaHubPrivate.zip`, built from a green commit) to `public_html` and Extract. Nothing is deleted first. The recovery pair differs from a normal update pair in what it adds:
+1. Build the FULL package from a commit whose CI is green: `python tools/build-deploy-zip.py full <out-dir>` gives one `aryahub-full.zip` (it refuses to overwrite an existing file and verifies itself). Download the current `config.php` first if the host still has one: **FULL replaces it with a placeholder**. Upload it to `public_html` and Extract. Nothing is deleted first. Compared with an UPDATE package it adds:
    - `learning/root.php`, exactly `<?php return dirname(__DIR__) . '/AryaHubPrivate';` (no BOM).
-   - `AryaHubPrivate/config/` with its `.htaccess` and `config.example.php` only (placeholders, no secrets).
+   - `AryaHubPrivate/config/config.php`: a byte-for-byte copy of `config.example.php` with `CHANGE_ME` placeholders, plus `config.example.php` and the protective `.htaccess`. No secrets. Production refuses to start (503 `UNAVAILABLE`) until it is filled in.
    - `AryaHubPrivate/storage/` skeleton (`cache/`, `logs/`, `uploads/` and the protective `.htaccess`).
-2. Create `AryaHubPrivate/config/config.php` in File Manager: your own saved copy, or `config.example.php` filled in. The values:
+   - Every entry is a file with an explicit unix mode: 0644, and 0640 for `root.php` and `config.php`. There are no directory entries and no 666/777. If PHP cannot read a 0640 file on this host (500), set it to 0644. Whether cPanel's Extract applies the zip modes or its own umask is unverified on this host.
+2. Edit `AryaHubPrivate/config/config.php` in File Manager: paste your saved copy, or fill in the placeholders. The values:
 
 | Key | Value | Can it be recreated? |
 |---|---|---|
@@ -112,10 +113,14 @@ Symptoms seen: first a 500 (without `root.php`, `index.php` looks for `public_ht
 | `default_group_name` | the name the existing group already has | **do not change.** If it differs from `user_groups.name`, the next registration creates a second group |
 | `mail`, `session_*`, `max_recognized_devices`, `password`, `trusted_proxy_header` | as in `config.example.php` | old values are unknown after a loss; the defaults are safe |
 
-3. Check `/learning/api/health`, then sign in. If it is still 503, read `AryaHubPrivate/storage/logs/php-error.log`: the line starting `[aryahub] bootstrap failure` names the cause.
+3. Check `/learning/api/health`, then sign in.
+   - **503 `UNAVAILABLE`:** read `AryaHubPrivate/storage/logs/php-error.log`. The line starting `[aryahub] bootstrap failure` names the cause.
+   - **500 with an empty body:** `index.php` failed before the app started, usually because `root.php` or `AryaHubPrivate/app/autoload.php` is missing or misplaced. The message is in PHP's default log: cPanel > Metrics > Errors, or an `error_log` file next to `index.php` (the exact place depends on the host).
 4. Re-check what lives outside these folders: the cron job in cPanel, and the font file in `learning/assets/fonts/` if you had uploaded one.
 
 Keep an offline copy of `config.php` (and write down the invite code and group name), because nothing else can restore them.
+
+**Normal updates** use `python tools/build-deploy-zip.py update <out-dir>`: `learning.zip` + `AryaHubPrivate.zip`, without `root.php`, `config/` or `storage/`, so extracting them over the live folders keeps the host-only files. Use FULL only for a first install or a recovery.
 
 ## Backup and restore
 - Database: phpMyAdmin > Export > Custom > all tables > include "Add DROP TABLE" and "structure and data"; keep the file off the server. cPanel > Backup also offers database downloads.
