@@ -14,7 +14,7 @@ final class FullNameTest extends ApiTestCase
 
     private function register(Client $c, string $email, mixed $name): Response
     {
-        return $c->post('/api/auth/register', ['email' => $email, 'password' => self::PW, 'displayName' => $name]);
+        return $c->post('/api/auth/register', ['email' => $email, 'password' => self::PW, 'displayName' => $name, 'inviteCode' => 'invite-123']);
     }
 
     private function users(string $email): int { return $this->count('SELECT COUNT(*) FROM users WHERE email = ?', [$email]); }
