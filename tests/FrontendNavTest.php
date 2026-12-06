@@ -57,6 +57,9 @@ final class FrontendNavTest extends TestCase
         // Signed out: to the login page. Signed in but not an admin: the forbidden page, and the page module is never loaded.
         $this->assertContains("if (found?.route.access === 'admin' && status !== 'authenticated') { router.go('/login', { next: path }); return; }", $main);
         $this->assertContains("if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }", $main);
+        // A student who types #/admin goes to their own home; every other admin page still shows the forbidden page.
+        $this->assertContains("if (path === '/admin' && status === 'authenticated' && !isAdmin()) { router.go('/'); return; }", $main);
+        $this->assertTrue(strpos($main, "path === '/admin' && status") < strpos($main, "replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden())"), 'the redirect precedes the forbidden page');
         $this->assertSame(1, preg_match('/\bconst page = found \? await found\.route\.load\(\)/', $main), 'the page is loaded only after the access checks');
         $this->assertTrue(strpos($main, '!isAdmin()') < strpos($main, 'await found.route.load()'), 'the role check comes before the page loads');
         $this->assertContains("export const isAdmin = () => auth.get().user?.role === 'admin';", $this->src('core/auth.js'));

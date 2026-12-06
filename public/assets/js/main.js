@@ -56,6 +56,7 @@ async function show({ path, query }) {
   const status = auth.get().status;
   if (found?.route.access === 'auth' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
   if (found?.route.access === 'admin' && status !== 'authenticated') { router.go('/login', { next: path }); return; }
+  if (path === '/admin' && status === 'authenticated' && !isAdmin()) { router.go('/'); return; }   // a student who types #/admin lands on their own home
   if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }
   if (found?.route.access === 'anon' && status === 'authenticated') { router.go('/'); return; }
   setBusy(main, true);
