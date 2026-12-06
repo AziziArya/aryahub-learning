@@ -96,3 +96,15 @@ jobs:
             node --input-type=module --check < "$f" || { echo "::error file=$f::syntax error"; fail=1; }
           done < <(git ls-files -z 'public/assets/js/*.js')
           exit $fail
+
+  js-import:
+    name: JavaScript page modules load (Node, DOM stub)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Import every page module main.js can load
+        # js-syntax only parses. A page that reads a missing text group (`fa.quiz.title`) parses fine but throws while it loads.
+        # This is not a browser test: nothing is rendered or clicked.
+        run: node tools/check-js-imports.mjs public/assets/js
