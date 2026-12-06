@@ -251,4 +251,64 @@ final class UserDeletionTest extends ApiTestCase
         $this->assertTrue($this->count('SELECT COUNT(*) FROM audit_log WHERE actor_user_id = ?', [$bid]) > 0, 'the audit rows of the former admin stay, with the internal id only');
         $this->assertNotContains('second@example.test', json_encode($this->db->all('SELECT * FROM audit_log'), JSON_THROW_ON_ERROR), 'no e-mail in the audit log');
     }
+
+    public function testAnAnonymisedRowKeepsNoPersonalColumnAndNoRowOfTheCascadeTables(): void
+    {
+        $this->freezeAt('2026-05-10 10:00:00');
+        $adm = $this->admin();
+        $cr = $this->student('cr@example.test', 'Quiz Maker'); $other = $this->student('other@example.test', 'Other Student');
+        $id = $this->userId('cr@example.test');
+        $live = $this->json($cr->post('/api/my/quizzes', ['definition' => $this->sampleQuiz()]), 201)['quizId'];
+        $this->json($cr->post("/api/my/quizzes/$live/submit-for-review"));
+        $this->json($adm->post("/api/admin/moderation/quizzes/$live/approve", []));
+        $this->takeQuiz($other, $live, true);
+        $this->json($cr->post('/api/workspace/tasks', ['title' => 'task']), 201);
+        $this->json($cr->post('/api/workspace/notes', ['title' => 'note', 'content' => 'text']), 201);
+        $this->json($cr->post('/api/workspace/goals', ['title' => 'goal', 'targetValue' => 5]), 201);
+        $this->json($cr->post('/api/workspace/focus', ['timerType' => 'focus_25']), 201);
+        $this->db->exec('UPDATE users SET avatar_ref = ? WHERE id = ?', ['avatars/me.png', $id]);
+        $this->db->exec('UPDATE user_preferences SET timezone = ?, language = ? WHERE user_id = ?', ['Asia/Tehran', 'fa', $id]);
+        $before = $this->db->one('SELECT analytics_id FROM users WHERE id = ?', [$id]);
+        $refs = $this->pointingAt($id);
+        foreach (['sessions.user_id', 'devices.user_id', 'tasks.user_id', 'notes.user_id', 'goals.user_id', 'focus_sessions.user_id', 'user_preferences.user_id', 'group_memberships.user_id'] as $k) {
+            $this->assertTrue($refs[$k] > 0, "the test data reaches $k");
+        }
+
+        $this->assertSame(204, $this->remove($adm, $id, 'cr@example.test')->status);
+
+        // Only the rows that other people's data depends on may still point at the row; every other table, cascade or not, is empty for it.
+        $allowed = ['quizzes.created_by', 'quiz_versions.created_by', 'audit_log.actor_user_id'];
+        foreach ($this->pointingAt($id) as $where => $n) {
+            if (!in_array($where, $allowed, true)) { $this->assertSame(0, $n, "nothing in $where is left for the anonymised account"); }
+        }
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM note_links WHERE note_id NOT IN (SELECT id FROM notes)'));
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quiz_attempts WHERE user_id = ?', [$id]));
+        $this->assertTrue($this->pointingAt($id)['quizzes.created_by'] > 0, 'this is the anonymising path');
+
+        // Every column of users, each one checked: nothing that identifies the person is left.
+        $row = $this->db->one('SELECT * FROM users WHERE id = ?', [$id]);
+        $this->assertSame(['id', 'analytics_id', 'email', 'password_hash', 'display_name', 'avatar_ref', 'role', 'account_status', 'created_at', 'updated_at', 'last_login_at'], array_keys($row),
+            'users has a new column: decide whether deleting must clear it, then update UserDeletion and this test');
+        $this->assertSame(DeletedAccount::emailFor($id), $row['email']);
+        $this->assertSame(PersonName::DELETED, $row['display_name']);
+        $this->assertSame(DeletedAccount::PASSWORD_HASH, $row['password_hash']);
+        $this->assertNull($row['avatar_ref']);
+        $this->assertNull($row['last_login_at']);
+        $this->assertTrue($row['analytics_id'] !== $before['analytics_id'], 'a new analytics id');
+        $this->assertSame(['student', 'disabled'], [$row['role'], $row['account_status']]);
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM sessions WHERE user_id = ?', [$id]), 'no session at all, so none is live');
+
+        // Invisible where people are shown.
+        $this->assertSame(401, $cr->get('/api/auth/me')->status);
+        $this->assertSame(404, $other->get("/api/creators/$id")->status, 'no creator card');
+        foreach (['/api/leaderboard?period=all', '/api/leaderboard/creators'] as $path) { $this->assertNotContains($id, $other->get($path)->body, $path); }
+        $this->assertNotContains($id, $adm->get('/api/admin/users?pageSize=100')->body);
+        $this->assertSame(404, $adm->get("/api/admin/users/$id")->status);
+        foreach (array_keys(DatasetExporter::COLUMNS) as $ds) {
+            $r = $adm->get("/api/admin/export/$ds?" . self::WINDOW . '&format=json');
+            if ($r->status === 409) { continue; }
+            $this->assertNotContains($before['analytics_id'], $r->contents(), "export $ds: the old analytics id is gone");
+            $this->assertNotContains((string) $row['analytics_id'], $r->contents(), "export $ds: the new analytics id is not exported either");
+        }
+    }
 }
