@@ -131,4 +131,16 @@ final class FrontendTextKeysTest extends TestCase
             $this->assertTrue(is_string($fa['errors'][$code] ?? null) && $fa['errors'][$code] !== '', "fa.errors.$code has a Persian text");
         }
     }
+
+    public function testEveryBadgeAndCategoryHasAPersianText(): void
+    {
+        $fa = $this->faTable();
+        $src = (string) file_get_contents(dirname(__DIR__) . '/app/src/Modules/Gamification/BadgeService.php');
+        preg_match_all("/^\s+\['([a-z0-9_]+)', '[^']*', '[^']*', '([a-z]+)', \[/m", $src, $m, PREG_SET_ORDER);
+        $this->assertTrue(count($m) >= 11, 'the badge catalogue was found: ' . count($m));
+        foreach ($m as [, $code, $category]) {
+            $this->assertTrue(is_string($fa['badges']['catalog'][$code]['name'] ?? null) && is_string($fa['badges']['catalog'][$code]['description'] ?? null), "fa.badges.catalog.$code has a name and a description");
+            $this->assertTrue(is_string($fa['badges']['categories'][$category] ?? null), "fa.badges.categories.$category");
+        }
+    }
 }

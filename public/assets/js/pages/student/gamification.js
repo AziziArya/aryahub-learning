@@ -3,6 +3,7 @@ import { gamificationApi } from '../../api/gamification.js';
 import { emptyState } from '../../ui/feedback.js';
 import { pageHeader, card, statusBadge } from './common.js';
 import { faNumber, formatDateTime } from '../../core/format.js';
+import { fa } from '../../core/fa.js';
 
 export const title = 'امتیاز و پیشرفت';
 
@@ -22,9 +23,9 @@ function overviewCard(g) {
 
 function badgeCard(b) {
   return card([
-    h('div', { class: 'card__topline' }, statusBadge(b.category), b.earned ? statusBadge('کسب‌شده', 'ok') : statusBadge('در مسیر')),
-    h('h3', {}, b.name),
-    h('p', {}, b.description),
+    h('div', { class: 'card__topline' }, statusBadge(fa.badges.categories[b.category] ?? b.category), b.earned ? statusBadge('کسب‌شده', 'ok') : statusBadge('در مسیر')),
+    h('h3', {}, fa.badges.catalog[b.code]?.name ?? b.name),
+    h('p', {}, fa.badges.catalog[b.code]?.description ?? b.description),
     progressBar(b.progress.current, b.progress.target),
     b.awardedAt ? h('p', { class: 'meta' }, `کسب‌شده در ${formatDateTime(b.awardedAt)}`) : null,
   ], 'badge-card');
@@ -72,6 +73,7 @@ export async function render() {
     ], 'stat-card')),
     h('section', { class: 'section' }, [
       h('div', { class: 'section-header' }, h('h2', {}, 'نشان‌ها')),
+      h('p', { class: 'meta' }, fa.badges.intro),
       earned.length ? h('div', { class: 'card-grid' }, earned.map(badgeCard)) : emptyState({ title: 'هنوز نشانی ندارید.' }),
     ]),
     h('section', { class: 'section' }, [

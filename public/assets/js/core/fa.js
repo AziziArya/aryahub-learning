@@ -188,6 +188,23 @@ export const fa = {
     RATE_LIMITED: 'درخواست‌ها زیاد بود. کمی صبر کنید و دوباره تلاش کنید.', INTERNAL: 'مشکلی در سرور پیش آمد. کمی بعد دوباره تلاش کنید.',
     GENERIC: 'کار انجام نشد. دوباره تلاش کنید.',
   },
+  badges: {
+    intro: 'نشان‌ها فقط با کارهای واقعی شما در سامانه به‌دست می‌آیند. نوار هر نشان نشان می‌دهد چقدر مانده است.',
+    categories: { learning: 'یادگیری', consistency: 'پیوستگی', creation: 'ساخت‌وساز', exploration: 'کاوش', challenge: 'چالش' },
+    catalog: {
+      first_quiz: { name: 'اولین گام', description: 'نخستین آزمون خود را کامل کنید.' },
+      quiz_5: { name: 'آزمون‌بازِ همیشگی', description: 'پنج آزمونِ متفاوت را کامل کنید.' },
+      perfect_score: { name: 'بی‌نقص', description: 'به همهٔ سؤال‌های یک آزمون (دست‌کم سه سؤال) درست پاسخ دهید.' },
+      assignments_3: { name: 'همیشه به‌روز', description: 'سه تکلیف را کامل کنید.' },
+      tasks_10: { name: 'منظم', description: 'ده کار شخصی را انجام‌شده کنید.' },
+      focus_5: { name: 'متمرکز', description: 'پنج جلسهٔ تمرکز دست‌کم پنج‌دقیقه‌ای را به پایان برسانید.' },
+      streak_3: { name: 'سه روز پشت‌سرهم', description: 'سه روز پیاپی فعالیت یادگیری داشته باشید.' },
+      streak_7: { name: 'یک هفتهٔ کامل', description: 'هفت روز پیاپی فعالیت یادگیری داشته باشید.' },
+      first_creation: { name: 'سازنده', description: 'آزمونی که ساخته‌اید تأیید و منتشر شود.' },
+      explorer: { name: 'کاوشگر', description: 'پنج منبعِ متفاوت را باز کنید.' },
+      challenger: { name: 'چالش‌جو', description: 'یک چالش را تکمیل کنید.' },
+    },
+  },
 };
 // The invite code and registration-closed case both arrive as FORBIDDEN from the server; the register page words it itself.
 export const faRegisterForbidden = 'کد دعوت درست نیست یا ثبت‌نام برای شما باز نیست.';
