@@ -223,6 +223,7 @@ final class App
         $r->add('PATCH', '/api/admin/challenges/{id}', $gamC->adminUpdate(...), $admin);
         $r->add('GET', '/api/admin/badges', $gamC->adminBadges(...), $admin);
         $r->add('GET', '/api/admin/users', $adminC->users(...), $admin);
+        $r->add('GET', '/api/admin/users/{id}', $adminC->user(...), $admin);
         $r->add('PATCH', '/api/admin/users/{id}', $adminC->patchUser(...), $admin);
         $r->add('GET', '/api/admin/devices', $adminC->devices(...), $admin);
         $r->add('PATCH', '/api/admin/devices/{id}', $adminC->patchDevice(...), $admin);

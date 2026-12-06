@@ -27,17 +27,23 @@ final class AdminController
     {
         $q = Validator::query($req->query, [
             'q' => ['type' => 'string', 'trim' => true, 'max' => 100],
+            'role' => ['type' => 'string', 'enum' => ['student', 'admin']],
+            'accountStatus' => ['type' => 'string', 'enum' => ['active', 'suspended', 'disabled', 'pending']],
             'page' => ['type' => 'int', 'min' => 1], 'pageSize' => ['type' => 'int', 'min' => 1, 'max' => 100],
         ]);
         $page = $q['page'] ?? 1;
         $size = $q['pageSize'] ?? 25;
-        $where = '';
-        $params = [];
+        $conds = ['u.email <> ?'];   // the placeholder of deleted accounts is not a person
+        $params = [DeletedAccount::EMAIL];
         if (($q['q'] ?? '') !== '') {
             $like = '%' . preg_replace('/[|%_]/', '|$0', $q['q']) . '%';   // '|' is the LIKE escape character
-            $where = "WHERE (u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|')";
-            $params = [$like, $like];
+            $conds[] = "(u.email LIKE ? ESCAPE '|' OR u.display_name LIKE ? ESCAPE '|')";
+            array_push($params, $like, $like);
         }
+        foreach (['role' => 'u.role', 'accountStatus' => 'u.account_status'] as $key => $column) {
+            if (isset($q[$key])) { $conds[] = "$column = ?"; $params[] = $q[$key]; }
+        }
+        $where = 'WHERE ' . implode(' AND ', $conds);
         $total = (int) $this->db->value("SELECT COUNT(*) FROM users u $where", $params);
         $rows = $this->db->all(
             "SELECT u.id, u.email, u.display_name, u.role, u.account_status, u.created_at, u.last_login_at,
@@ -52,6 +58,41 @@ final class AdminController
     }
 
     /** @param array<string, string> $p */
+    /** One account for the admin: profile, what it has done, and whether it can be deleted. @param array<string, string> $p */
+    public function user(Request $req, array $p): Response
+    {
+        $actor = $req->principal ?? throw HttpException::unauthorized();
+        $id = self::id($p);
+        $u = $this->db->one('SELECT id, email, display_name, role, account_status, created_at, last_login_at FROM users WHERE id = ? AND email <> ?', [$id, DeletedAccount::EMAIL])
+            ?? throw HttpException::notFound('User not found.');
+        $n = fn(string $sql): int => (int) $this->db->value($sql, [$id]);
+        $blockers = [];
+        if ($id === $actor->userId) { $blockers[] = 'self'; }
+        if ($u['role'] !== 'student') { $blockers[] = 'not_student'; }
+        return Response::json(['user' => [
+            'id' => $u['id'], 'email' => $u['email'], 'displayName' => $u['display_name'], 'role' => $u['role'], 'accountStatus' => $u['account_status'],
+            'createdAt' => Clock::iso($u['created_at']), 'lastLoginAt' => Clock::iso($u['last_login_at']),
+            'activity' => [
+                'devices' => $n('SELECT COUNT(*) FROM devices WHERE user_id = ?'),
+                'flaggedDevices' => $n("SELECT COUNT(*) FROM devices WHERE user_id = ? AND status = 'flagged'"),
+                'quizAttempts' => $n('SELECT COUNT(*) FROM quiz_attempts WHERE user_id = ?'),
+                'submittedAttempts' => $n("SELECT COUNT(*) FROM quiz_attempts WHERE user_id = ? AND status = 'submitted'"),
+                'createdQuizzes' => $n('SELECT COUNT(*) FROM quizzes WHERE created_by = ?'),
+                'publishedQuizzes' => $n('SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND published_at IS NOT NULL'),
+                'ratings' => $n('SELECT COUNT(*) FROM quiz_ratings WHERE user_id = ?'),
+                'reports' => $n('SELECT COUNT(*) FROM quiz_reports WHERE reporter_user_id = ?'),
+                'feedback' => $n('SELECT COUNT(*) FROM feedback WHERE user_id = ?'),
+                'tasks' => $n('SELECT COUNT(*) FROM tasks WHERE user_id = ?'),
+                'notes' => $n('SELECT COUNT(*) FROM notes WHERE user_id = ?'),
+                'goals' => $n('SELECT COUNT(*) FROM goals WHERE user_id = ?'),
+                'focusSessions' => $n('SELECT COUNT(*) FROM focus_sessions WHERE user_id = ?'),
+                'badges' => $n('SELECT COUNT(*) FROM user_badges WHERE user_id = ?'),
+                'xp' => $n('SELECT COALESCE(SUM(amount), 0) FROM xp_events WHERE user_id = ?'),
+            ],
+            'deletion' => ['allowed' => $blockers === [], 'blockers' => $blockers],
+        ]]);
+    }
+
     public function patchUser(Request $req, array $p): Response
     {
         $actor = $req->principal ?? throw HttpException::unauthorized();
