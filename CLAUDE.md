@@ -86,13 +86,14 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - `config/config.php` و `storage/` را دست نزن، نخوان و چاپ نکن. `learning/root.php` روی هاست هست و باید بماند.
 - این‌ها را وارد اسنپ‌شات نکن: `tests/`، `docs/`، `CLAUDE.md`، `.gitignore`، `*.bak`، `*.zip`، `root.php.example`، `B*-MANIFEST*` و هر چیز داخل `.git`.
 - بعد از کپی، `git hash-object` هر فایل مدیریت‌شده را با blob در HEAD مقایسه کن و نتیجه را گزارش کن.
-- zip را فقط بعد از «آماده آپلود» و سبز بودن CI بساز، در `C:\Users\Administrator\Downloads\ready-to-upload\` با دو فایل `learning.zip` و `AryaHubPrivate.zip`:
-  - ریشهٔ هر zip همان پوشهٔ داخلی است (`learning/...` و `AryaHubPrivate/...`) تا Extract در `public_html` درست بنشیند.
-  - مسیرها با `/` باشند (با Python `zipfile`، نه `Compress-Archive`). `.htaccess` داخل zip باشد.
-  - **فایل‌های مخصوص هاست وارد zip نشوند:** `AryaHubPrivate/config/`، `AryaHubPrivate/storage/` و `learning/root.php`. Extract نباید نسخهٔ روی هاست را بازنویسی کند.
-  - zip قدیمی را بازنویسی نکن؛ اگر هست، اول از مالک بپرس.
-  - بعد از ساخت، hash هر entry را با blob در HEAD مقایسه کن و تعداد را گزارش کن.
-- گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر دو zip، و این خط: «حالا هر دو zip را در public_html آپلود و Extract کن».
+- zip را فقط بعد از «آماده آپلود» و سبز بودن CI بساز. **همیشه با `tools/build-deploy-zip.py`** (Python stdlib)، نه دستی، نه `Compress-Archive`:
+  - `python tools/build-deploy-zip.py update <پوشه>`: به‌روزرسانی عادی. خروجی `learning.zip` و `AryaHubPrivate.zip` است، بدون `root.php`، `config/` و `storage/`. Extract فایل‌های مخصوص هاست را دست نمی‌زند.
+  - `python tools/build-deploy-zip.py full <پوشه>`: فقط برای نصب اول یا بازیابی. خروجی `aryahub-full.zip` است، با `learning/root.php`، یک `config/config.php` **جای‌نگهدار** و اسکلت `storage/`. روی هاست سالم Extract نشود، چون `config.php` واقعی را بازنویسی می‌کند.
+  - اسکریپت فقط فایل‌های commit‌شدهٔ ref (پیش‌فرض HEAD) را برمی‌دارد. entry پوشه نمی‌سازد، مسیرها با `/` هستند، mode صریح است (0644؛ `root.php` و `config.php` 0640؛ هیچ 666/777/000)، و zip موجود را بازنویسی نمی‌کند.
+  - zip را دوباره می‌خواند و مسیر، mode و برابری بایتی با blobها را چک می‌کند؛ هر مشکلی آن را با خطا متوقف می‌کند.
+  - خروجی در `C:\Users\Administrator\Downloads\ready-to-upload\<commit کوتاه>\` است، و برای FULL در `...\full\`.
+  - **پیش از تحویل هر بسته گزارش بده:** تعداد entry، خلاصهٔ mode‌ها، نبود backslash، وجود یا نبود `root.php`، `config/` و `storage/`، تعداد `.htaccess`، و برابری hash با HEAD.
+- گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر zipها، و این خط: «حالا zip را در public_html آپلود و Extract کن؛ هیچ پوشه‌ای را پاک نکن».
 - hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
 
 **آخرین commit مستقرشده:** `2bedeed` (B5.1، ناوبری بدون اسکرول افقی و `no-cache` برای js/css، نسخهٔ 0.3.1؛ مستقر و تأییدشده توسط مالک در ۲۰۲۶-۱۲-۰۶).
