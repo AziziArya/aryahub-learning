@@ -80,3 +80,19 @@ jobs:
           TEST_DB_USER: arya_ci
           TEST_DB_PASS: arya_ci_test_password
         run: php tests/run.php
+
+  js-syntax:
+    name: JavaScript syntax (ES modules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Check every browser module parses
+        # `node --check file.js` silently passes ES-module files; reading stdin as a module really parses them.
+        run: |
+          fail=0
+          while IFS= read -r -d '' f; do
+            node --input-type=module --check < "$f" || { echo "::error file=$f::syntax error"; fail=1; }
+          done < <(git ls-files -z 'public/assets/js/*.js')
+          exit $fail

@@ -44,7 +44,7 @@ export async function render({ query, go }) {
       h('p', { class: 'progress-value' }, percent(goal.progressPercent)),
       h('div', { class: 'progress-track' }, h('span', { class: 'progress-track__bar', vars: { '--progress': `${goal.progressPercent}%` } })),
       h('p', { class: 'meta' }, `${fa.workspace.current}: ${faNumber(goal.currentValue)} / ${faNumber(goal.targetValue)} ${goal.unit ?? ''}`),
-      goal.endAt ? h('p', { class: 'meta' }, `${fa.workspace.endAt}: `, h('bdi', {}, formatDateTime(goal.endAt))),
+      goal.endAt ? h('p', { class: 'meta' }, `${fa.workspace.endAt}: `, h('bdi', {}, formatDateTime(goal.endAt))) : null,
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/goals', { status, edit: goal.id }) }, fa.workspace.edit),
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteGoal(goal.id); go('/workspace/goals', { status }); } } }, fa.workspace.delete)
