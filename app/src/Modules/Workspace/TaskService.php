@@ -16,7 +16,7 @@ final class TaskService
     public const MAX_OPEN = 500;
     private const PREFIX = ['assignment' => 'Do: ', 'exam' => 'Prepare for: ', 'resource' => 'Study: ', 'quiz' => 'Practice: '];
 
-    public function __construct(private readonly Database $db, private readonly EventRecorder $events, private readonly Gamification $gam, private readonly SourceGuard $src) {}
+    public function __construct(private readonly Database $db, private readonly EventRecorder $events, private readonly Gamification $gam, private readonly SourceGuard $src, private readonly PlannerService $planner) {}
 
     /** @param array<string, mixed> $t @return array<string, mixed> */
     public static function present(array $t): array
@@ -27,7 +27,7 @@ final class TaskService
     }
 
     /** @return array{items: list<array<string, mixed>>, total: int} */
-    public function list(string $uid, ?string $status, ?string $due, ?string $sourceType, int $page, int $size): array
+    public function list(string $uid, ?string $status, ?string $due, ?string $sourceType, int $page, int $size, array $find = []): array
     {
         $now = Clock::db(); $open = "t.status IN ('pending','in_progress')";
         $w = ['t.user_id = ?']; $p = [$uid];   // conditions are assembled here: comparing a bound parameter to a literal breaks under the connection collation
@@ -35,24 +35,40 @@ final class TaskService
         if ($sourceType !== null) { $w[] = 't.source_type = ?'; $p[] = $sourceType; }
         if ($due === 'overdue') { $w[] = "$open AND t.due_at < ?"; $p[] = $now; }
         elseif ($due === 'week') { $w[] = "$open AND t.due_at BETWEEN ? AND ?"; array_push($p, $now, Clock::plus('+7 days')); }
+        if (($find['q'] ?? '') !== '') { $w[] = "t.title LIKE ? ESCAPE '!'"; $p[] = '%' . strtr($find['q'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%'; }
+        if (isset($find['priority'])) { $w[] = 't.priority = ?'; $p[] = $find['priority']; }
+        if (isset($find['subjectId']) || isset($find['important'])) {
+            $this->planner->requireTables();
+            if (isset($find['subjectId'])) { $w[] = 't.id IN (SELECT task_id FROM task_plans WHERE subject_id = ?)'; $p[] = $find['subjectId']; }
+            if (isset($find['important'])) { $w[] = 't.id IN (SELECT task_id FROM task_plans WHERE important = 1)'; }
+        }
         $where = implode(' AND ', $w);
         $total = (int) $this->db->value("SELECT COUNT(*) FROM tasks t WHERE $where", $p);
         $rows = $this->db->all("SELECT t.* FROM tasks t WHERE $where ORDER BY (t.status IN ('completed','cancelled')), (t.due_at IS NULL), t.due_at, t.created_at DESC, t.id LIMIT ? OFFSET ?", [...$p, $size, ($page - 1) * $size]);
-        return ['items' => array_map(self::present(...), $rows), 'total' => $total];
+        return ['items' => $this->planner->decorate($uid, array_map(self::present(...), $rows)), 'total' => $total];
     }
 
     /** @return array<string, mixed> */
-    private function insert(string $uid, string $title, ?string $desc, string $priority, ?string $dueDb, string $type, ?string $sourceId): array
+    private function insert(string $uid, string $title, ?string $desc, string $priority, ?string $dueDb, string $type, ?string $sourceId, array $plan = []): array
     {
         if ((int) $this->db->value("SELECT COUNT(*) FROM tasks WHERE user_id = ? AND status IN ('pending','in_progress')", [$uid]) >= self::MAX_OPEN) {
             throw HttpException::conflict('TOO_MANY_TASKS', 'You have too many open tasks. Finish or cancel some first.');
         }
         $id = Ids::uuidv7(); $now = Clock::db();
-        $this->db->transaction(function () use ($id, $uid, $title, $desc, $priority, $dueDb, $type, $sourceId, $now): void {
+        $this->db->transaction(function () use ($id, $uid, $title, $desc, $priority, $dueDb, $type, $sourceId, $now, $plan): void {
             $this->db->exec('INSERT INTO tasks (id, user_id, title, description, priority, due_at, source_type, source_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)', [$id, $uid, mb_substr($title, 0, 200), $desc, $priority, $dueDb, $type, $sourceId, $now, $now]);
+            $this->planner->save($uid, $id, $plan);
             $this->events->record($uid, 'task_created', null, 'task', $id, ['sourceType' => $type]);
         });
-        return self::present($this->db->one('SELECT * FROM tasks WHERE id = ?', [$id]));
+        return $this->planner->decorate($uid, [self::present($this->db->one('SELECT * FROM tasks WHERE id = ?', [$id]))])[0];
+    }
+
+    /** Planning details in a request need the planner tables. @param array<string, mixed> $in @return array<string, mixed> */
+    private function plan(array $in): array
+    {
+        if (!isset($in['plan'])) { return []; }
+        $this->planner->requireTables();
+        return $this->planner->columns($in['plan']);
     }
 
     /** @param array<string, mixed> $in validated @return array<string, mixed> */
@@ -64,7 +80,7 @@ final class TaskService
             if (!isset($in['sourceId'])) { throw HttpException::validation([['field' => 'sourceId', 'message' => 'Required for this source type.']]); }
             $this->src->resolve($uid, $type, $in['sourceId']);
         }
-        return $this->insert($uid, $in['title'], $in['description'] ?? null, $in['priority'] ?? 'normal', isset($in['dueAt']) ? self::date($in['dueAt']) : null, $type, $in['sourceId'] ?? null);
+        return $this->insert($uid, $in['title'], $in['description'] ?? null, $in['priority'] ?? 'normal', isset($in['dueAt']) ? self::date($in['dueAt']) : null, $type, $in['sourceId'] ?? null, $this->plan($in));
     }
 
     /** Assignment/exam/resource/quiz -> personal task. Idempotent: an open task for the same source is returned instead of duplicated. @return array{task: array<string, mixed>, created: bool} */
@@ -83,7 +99,8 @@ final class TaskService
     {
         $seen = $in['ifUpdatedAt'] ?? null; unset($in['ifUpdatedAt']);
         if ($in === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
-        $this->db->transaction(function () use ($uid, $id, $in, $seen): void {
+        $plan = $this->plan($in);
+        $this->db->transaction(function () use ($uid, $id, $in, $seen, $plan): void {
             $t = $this->db->one('SELECT * FROM tasks WHERE id = ? AND user_id = ? FOR UPDATE', [$id, $uid]) ?? throw HttpException::notFound('Task not found.');
             if ($seen !== null && $seen !== Clock::iso($t['updated_at'])) { throw HttpException::conflict('EDIT_CONFLICT', 'This task changed since you opened it.'); }
             $set = ['updated_at = ?']; $p = [Clock::db()];
@@ -96,12 +113,14 @@ final class TaskService
                 elseif ($in['status'] !== 'completed' && $t['status'] === 'completed') { $set[] = 'completed_at = NULL'; }
             }
             $this->db->exec('UPDATE tasks SET ' . implode(', ', $set) . ' WHERE id = ?', [...$p, $id]);
+            $this->planner->save($uid, $id, $plan);
             if ($completing) {
                 $this->events->record($uid, 'task_completed', null, 'task', $id, ['sourceType' => $t['source_type']], 'task_completed:' . $id);   // first completion only
                 $this->gam->onTaskCompleted($uid, $id);
+                $this->planner->repeat($this->db->one('SELECT * FROM tasks WHERE id = ?', [$id]));
             }
         });
-        return self::present($this->db->one('SELECT * FROM tasks WHERE id = ?', [$id]));
+        return $this->planner->decorate($uid, [self::present($this->db->one('SELECT * FROM tasks WHERE id = ?', [$id]))])[0];
     }
 
     public function delete(string $uid, string $id): void

@@ -592,6 +592,46 @@ CREATE TABLE review_prefs (
   CONSTRAINT chk_review_cap CHECK (daily_cap BETWEEN 5 AND 100),
   CONSTRAINT fk_review_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 015_planner.sql
+-- Planner: planning details of a task, the student's daily time budget and saved week templates. Additive only.
+CREATE TABLE task_plans (
+  task_id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  subject_id UUID NULL,
+  planned_date DATE NULL,
+  estimate_minutes INT NULL,
+  block_start INT NULL,
+  block_end INT NULL,
+  checklist TEXT NULL,
+  important TINYINT(1) NOT NULL DEFAULT 0,
+  repeat_rule VARCHAR(40) NULL,
+  repeated TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (task_id),
+  KEY idx_plan_day (user_id, planned_date),
+  CONSTRAINT chk_plan_estimate CHECK (estimate_minutes IS NULL OR estimate_minutes BETWEEN 1 AND 1440),
+  CONSTRAINT chk_plan_block CHECK ((block_start IS NULL AND block_end IS NULL) OR (block_start >= 0 AND block_end <= 1440 AND block_end > block_start)),
+  CONSTRAINT fk_plan_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+  CONSTRAINT fk_plan_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_plan_subject FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE planner_prefs (
+  user_id UUID NOT NULL,
+  daily_minutes INT NOT NULL,
+  updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (user_id),
+  CONSTRAINT chk_planner_minutes CHECK (daily_minutes BETWEEN 15 AND 960),
+  CONSTRAINT fk_planner_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE planner_templates (
+  id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  items TEXT NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_templates_user (user_id),
+  CONSTRAINT fk_template_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -605,6 +645,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('011_content_
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('012_temporary_passwords.sql', '4ba042cdd1afd544f1dd1819feddd17a4b08673e6d5202a14c6f0a21087bbf09', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('013_app_settings.sql', '5981d540986e36ff97408f500e31a859b2a3ce484d4845bceb32e27185759280', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('014_review.sql', 'fad942aef88e8a7fef4c73763c9ed5c65fa19831e57cdf23c8ea657309144f86', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('015_planner.sql', '0b0121833536b42eeef560a0de64e2b70aa633c73e8b90237d7def4b8a0aca70', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

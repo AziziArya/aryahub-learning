@@ -14,6 +14,7 @@ import { startSync, unsentCount, clearQueue } from './core/sync.js';
 const routes = [
   { path: '/', access: 'auth', load: () => import('./pages/student/dashboard.js') },
   { path: '/workspace', access: 'auth', load: () => import('./pages/student/workspace.js') },
+  { path: '/workspace/planner', access: 'auth', load: () => import('./pages/student/workspace-planner.js') },
   { path: '/workspace/tasks', access: 'auth', load: () => import('./pages/student/workspace-tasks.js') },
   { path: '/workspace/notes', access: 'auth', load: () => import('./pages/student/workspace-notes.js') },
   { path: '/workspace/goals', access: 'auth', load: () => import('./pages/student/workspace-goals.js') },

@@ -7,6 +7,14 @@ export const workspaceApi = {
   updateTask: (id, body) => api.patch(`/api/workspace/tasks/${encodeURIComponent(id)}`, body),
   deleteTask: (id) => api.delete(`/api/workspace/tasks/${encodeURIComponent(id)}`),
 
+  planner: (from, to) => api.get('/api/workspace/planner', { query: { from, to } }),
+  plannerDraft: () => api.get('/api/workspace/planner/draft'),
+  reminders: () => api.get('/api/workspace/planner/reminders'),
+  plannerSettings: (body) => api.put('/api/workspace/planner/settings', body),
+  templates: () => api.get('/api/workspace/planner/templates'),
+  addTemplate: (body) => api.post('/api/workspace/planner/templates', body),
+  deleteTemplate: (id) => api.delete(`/api/workspace/planner/templates/${encodeURIComponent(id)}`),
+
   notes: (query = {}) => api.get('/api/workspace/notes', { query }),
   createNote: (body) => api.post('/api/workspace/notes', body),
   note: (id) => api.get(`/api/workspace/notes/${encodeURIComponent(id)}`),

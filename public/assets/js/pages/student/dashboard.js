@@ -74,6 +74,9 @@ function reasonedStep(next) {
   ], 'card--ribbon next-step');
 }
 
+const reminderLine = ({ overdue, today: due }) => (overdue || due ? h('p', { class: 'alert', role: 'status' },
+  h('a', { href: '#/workspace/planner' }, [due ? `${faNumber(due)} ${fa.planner.reminder}` : null, overdue ? `${faNumber(overdue)} ${fa.planner.reminderOverdue}` : null].filter(Boolean).join(' · '))) : null);
+
 function mission({ mission: m, streak, review }) {
   const t = fa.today;
   return h('div', { class: 'stack' },
@@ -108,8 +111,8 @@ function weekChart({ xp }) {
 
 export async function render({ go }) {
   const { dashboard } = await academicApi.dashboard();
-  const [today, quizzes, tasks, xp, community] = await Promise.allSettled([
-    reviewApi.today(), quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
+  const [today, reminders, quizzes, tasks, xp, community] = await Promise.allSettled([
+    reviewApi.today(), workspaceApi.reminders(), quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
   ]);
   const retry = () => go('/', { t: Date.now() });
   const quiz = quizzes.status === 'fulfilled' ? suggestedQuiz(quizzes.value.quizzes) : null;
@@ -119,6 +122,7 @@ export async function render({ go }) {
   return h('div', { class: 'student-page dashboard' },
     h('header', { class: 'page-header' }, h('h1', {}, `${fa.dash.hello} `, h('bdi', {}, name)), h('p', { class: 'page-header__text' }, fa.dash.intro)),
     today.status === 'fulfilled' && today.value.next.reason !== 'none' && !dashboard.openAttempts[0] ? reasonedStep(today.value.next) : nextStep(dashboard, quiz),
+    reminders.status === 'fulfilled' ? reminderLine(reminders.value) : null,
     h('div', { class: 'card-grid dashboard__grid' },
       section(fa.today.mission, null, part(today, mission, retry)),
       today.status === 'fulfilled' && today.value.exams.length ? section(fa.today.exams, '/exams', countdown(today.value.exams)) : null,

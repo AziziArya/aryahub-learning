@@ -253,3 +253,7 @@ The chatbot import page records nothing about the pasted text. Saving a quiz rec
 New event `review_answered` (in the `events` export): entity is the question, `metadata` holds `known` (true = "می‌دانم", false = "برای مرور", self-reported, never scored) and `quizId`. It is written only when the student's review is enabled.
 
 Stored but not exported as a dataset: `review_items` (user, question, source quiz/flashcard, box 0-4, lapses, due time, last review) and `review_prefs` (on/off, daily limit). Deleted with the account. The review page says what is stored ("جزئیات").
+
+## Planner (0.7.0, migration 015)
+
+No new events. Stored for the student only and not exported as a dataset: `task_plans` (planned day, estimate, time block, subject, checklist, bookmark, repeat rule), `planner_prefs` (daily minutes), `planner_templates` (name and tasks). Time spent comes from the existing focus sessions. Deleted with the account. The planner page says this ("جزئیات"). A repeating task creates its next occurrence on completion without a `task_created` event.

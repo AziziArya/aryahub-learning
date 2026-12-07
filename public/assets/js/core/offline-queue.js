@@ -2,7 +2,7 @@
 // Conflict rule: an edit carries the "updatedAt" it was made from. If the stored item changed (or was deleted) since then,
 // nothing is overwritten: the offline text is saved as a new copy. Ticking a task done/undone has no text to lose and just applies.
 
-const CREATABLE = { task: ['title', 'description', 'priority', 'dueAt'], note: ['title', 'content', 'subjectId'] };
+const CREATABLE = { task: ['title', 'description', 'priority', 'dueAt', 'plan'], note: ['title', 'content', 'subjectId'] };
 const METHODS = { task: ['createTask', 'updateTask'], note: ['createNote', 'updateNote'] };
 export const queueKey = (userId) => `aryahub.queue.${userId}`;
 
@@ -21,7 +21,8 @@ export function createQueue({ storage, userId, api, copySuffix, now = Date.now }
     const list = read();
     const same = targetId && list.find((item) => item.kind === kind && item.targetId === targetId);
     if (same) {
-      same.body = { ...same.body, ...body }; same.base ??= base; same.rev += 1; same.error = null;
+      const plan = same.body.plan || body.plan ? { plan: { ...same.body.plan, ...body.plan } } : {};
+      same.body = { ...same.body, ...body, ...plan }; same.base ??= base; same.rev += 1; same.error = null;
     } else {
       list.push({ id: `${now().toString(36)}-${(counter += 1)}-${Math.floor(Math.random() * 1e9).toString(36)}`, kind, targetId, body, base, rev: 0, error: null });
     }

@@ -290,3 +290,14 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .speak { min-inline-size: var(--target); min-block-size: var(--target); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); cursor: pointer; }
 .match-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .match-chip { padding: var(--s-1) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); cursor: grab; }
+.planner-period { justify-content: space-between; }
+.planner-week { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.planner-column { display: grid; align-content: start; gap: var(--s-2); min-inline-size: 0; }
+.planner-column--today { outline: 2px solid var(--line-strong); outline-offset: 2px; border-radius: var(--r-2); }
+.planner-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+.planner-month__head { text-align: center; }
+.planner-month__day { display: grid; justify-items: center; align-content: start; min-block-size: 4rem; padding: var(--s-1); border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--leaf); text-decoration: none; }
+.planner-month__exam { inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--r-pill); background: var(--accent); }
+.planner-steps { list-style: none; padding: 0; margin: 0; }
+.planner-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.site-nav__links a[data-count]::after { content: attr(data-count); min-inline-size: 1.25rem; padding-inline: var(--s-1); border-radius: var(--r-pill); background: var(--accent); color: var(--ink); font-size: 0.75rem; text-align: center; }

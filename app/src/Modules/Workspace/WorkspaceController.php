@@ -13,23 +13,24 @@ final class WorkspaceController extends ApiController
 {
     private const SRC = ['assignment', 'exam', 'quiz', 'resource', 'goal', 'manual'];
 
-    public function __construct(private readonly TaskService $tasks, private readonly NoteService $notes, private readonly GoalService $goals, private readonly FocusService $focus, private readonly ProgressService $progress) {}
+    public function __construct(private readonly TaskService $tasks, private readonly NoteService $notes, private readonly GoalService $goals, private readonly FocusService $focus, private readonly ProgressService $progress, private readonly PlannerService $planner) {}
 
     private static function text(int $max, bool $nullable = false, bool $trim = true): array { return ['type' => 'string', 'trim' => $trim, 'min' => 1, 'max' => $max] + ($nullable ? ['nullable' => true] : []); }
 
     // ---- tasks ----
     public function listTasks(Request $r): Response
     {
-        $q = Validator::query($r->query, self::PAGE + ['status' => ['type' => 'string', 'enum' => ['open', 'pending', 'in_progress', 'completed', 'cancelled']], 'due' => ['type' => 'string', 'enum' => ['overdue', 'week']], 'sourceType' => ['type' => 'string', 'enum' => self::SRC]]);
+        $q = Validator::query($r->query, self::PAGE + ['status' => ['type' => 'string', 'enum' => ['open', 'pending', 'in_progress', 'completed', 'cancelled']], 'due' => ['type' => 'string', 'enum' => ['overdue', 'week']], 'sourceType' => ['type' => 'string', 'enum' => self::SRC],
+            'q' => ['type' => 'string', 'max' => 100], 'priority' => ['type' => 'string', 'enum' => ['low', 'normal', 'high']], 'subjectId' => ['type' => 'string', 'uuid' => true], 'important' => ['type' => 'string', 'enum' => ['true']]]);
         [$page, $size] = self::paging($q);
-        $res = $this->tasks->list($this->me($r)->userId, $q['status'] ?? null, $q['due'] ?? null, $q['sourceType'] ?? null, $page, $size);
+        $res = $this->tasks->list($this->me($r)->userId, $q['status'] ?? null, $q['due'] ?? null, $q['sourceType'] ?? null, $page, $size, $q);
         return Response::json(['tasks' => $res['items'], 'total' => $res['total'], 'page' => $page, 'pageSize' => $size]);
     }
 
     public function createTask(Request $r): Response
     {
         $in = Validator::validate($r->json(), ['title' => self::text(200) + ['required' => true], 'description' => ['type' => 'string', 'max' => 5000, 'nullable' => true], 'priority' => ['type' => 'string', 'enum' => ['low', 'normal', 'high']],
-            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'sourceType' => ['type' => 'string', 'enum' => self::SRC], 'sourceId' => ['type' => 'string', 'uuid' => true]]);
+            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'sourceType' => ['type' => 'string', 'enum' => self::SRC], 'sourceId' => ['type' => 'string', 'uuid' => true], 'plan' => ['type' => 'any']]);
         return Response::json(['task' => $this->tasks->create($this->me($r)->userId, $in)], 201);
     }
 
@@ -43,11 +44,39 @@ final class WorkspaceController extends ApiController
     public function updateTask(Request $r, array $p): Response
     {
         $in = Validator::validate($r->json(), ['title' => self::text(200), 'description' => ['type' => 'string', 'max' => 5000, 'nullable' => true], 'priority' => ['type' => 'string', 'enum' => ['low', 'normal', 'high']],
-            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'completed', 'cancelled']], 'ifUpdatedAt' => ['type' => 'string', 'max' => 40]]);
+            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'completed', 'cancelled']], 'ifUpdatedAt' => ['type' => 'string', 'max' => 40], 'plan' => ['type' => 'any']]);
         return Response::json(['task' => $this->tasks->update($this->me($r)->userId, self::id($p), $in)]);
     }
 
     public function deleteTask(Request $r, array $p): Response { $this->tasks->delete($this->me($r)->userId, self::id($p)); return Response::noContent(); }
+
+    // ---- planner ----
+    public function planner(Request $r): Response
+    {
+        $q = Validator::query($r->query, ['from' => ['type' => 'string', 'required' => true], 'to' => ['type' => 'string', 'required' => true]]);
+        return Response::json($this->planner->range($this->me($r)->userId, PlannerService::day($q['from'], 'from'), PlannerService::day($q['to'], 'to')));
+    }
+
+    public function plannerDraft(Request $r): Response { return Response::json(['items' => $this->planner->draft($this->me($r)->userId)]); }
+
+    public function reminders(Request $r): Response { return Response::json($this->planner->reminders($this->me($r)->userId)); }
+
+    public function plannerSettings(Request $r): Response
+    {
+        $in = Validator::validate($r->json(), ['dailyMinutes' => ['type' => 'int', 'required' => true, 'min' => 15, 'max' => 960]]);
+        $this->planner->setDailyMinutes($this->me($r)->userId, $in['dailyMinutes']);
+        return Response::json(['dailyMinutes' => $in['dailyMinutes']]);
+    }
+
+    public function templates(Request $r): Response { return Response::json(['templates' => $this->planner->templates($this->me($r)->userId)]); }
+
+    public function addTemplate(Request $r): Response
+    {
+        $in = Validator::validate($r->json(), ['name' => self::text(100) + ['required' => true], 'items' => ['type' => 'any', 'required' => true]]);
+        return Response::json(['template' => $this->planner->addTemplate($this->me($r)->userId, $in['name'], $in['items'])], 201);
+    }
+
+    public function deleteTemplate(Request $r, array $p): Response { $this->planner->deleteTemplate($this->me($r)->userId, self::id($p)); return Response::noContent(); }
 
     // ---- notes ----
     public function listNotes(Request $r): Response

@@ -10,6 +10,7 @@ import { pwa, install, applyUpdate } from './pwa.js';
 import { sync, flushQueue, discardFailed } from '../core/sync.js';
 import { faNumber } from '../core/format.js';
 import { confirmDialog } from './feedback.js';
+import { workspaceApi } from '../api/workspace.js';
 
 const ICONS = { '/': 'home', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
 // "Learning" is one destination with four pages; its link stays current on all of them.
@@ -67,6 +68,20 @@ export function mountShell(root, { onLogout }) {
     updateNav();
   };
 
+  // A quiet count on the workspace link: tasks for today and past their time. Refreshed at most once a minute.
+  let remindedAt = 0;
+  const remind = async () => {
+    const state = auth.get();
+    if (state.status !== 'authenticated' || state.user.mustChangePassword || Date.now() - remindedAt < 15000) { return; }
+    remindedAt = Date.now();
+    try {
+      const { overdue, today } = await workspaceApi.reminders();
+      const link = root.querySelector('[data-nav="/workspace"]');
+      const count = overdue + today;
+      if (count) { link.setAttribute('data-count', faNumber(count)); link.setAttribute('title', `${faNumber(count)} ${fa.planner.reminder}`); } else { link.removeAttribute('data-count'); link.removeAttribute('title'); }
+    } catch { /* offline or not ready: the badge is only a hint */ }
+  };
+
   const updateNav = () => {
     const path = (window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
     const learning = LEARNING.some(([target]) => under(path, target));
@@ -84,6 +99,7 @@ export function mountShell(root, { onLogout }) {
     if (focus) { exit.setAttribute('href', `#${focus[1]}`); }
     learningTabs.hidden = !learning;
     setOpen(false);
+    remind();
   };
 
   nav.append(

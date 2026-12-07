@@ -50,6 +50,7 @@ use AryaHub\Modules\Workspace\NoteService;
 use AryaHub\Modules\Workspace\ProgressService;
 use AryaHub\Modules\Workspace\SourceGuard;
 use AryaHub\Modules\Workspace\TaskService;
+use AryaHub\Modules\Workspace\PlannerService;
 use AryaHub\Modules\Workspace\WorkspaceController;
 use AryaHub\Modules\Quiz\AnswerHistory;
 use AryaHub\Modules\Quiz\AttemptService;
@@ -109,7 +110,7 @@ final class App
         $academic->onAssignmentCompleted($gam->onAssignmentCompleted(...));
         $src = new SourceGuard($db);
         $focus = new FocusService($db, $events, $gam, $src);
-        $wsC = new WorkspaceController(new TaskService($db, $events, $gam, $src), new NoteService($db, $events, $src), new GoalService($db, $events), $focus, new ProgressService($db, $gam));
+        $wsC = new WorkspaceController(new TaskService($db, $events, $gam, $src, $planner = new PlannerService($db)), new NoteService($db, $events, $src), new GoalService($db, $events), $focus, new ProgressService($db, $gam), $planner);
         $community = new CommunityService($db, $quizzes, $events, $audit, $gam, $config->community());
         $commC = new CommunityController($community, $quizzes);
         $aiC = new QuizAiController($quizzes, $community);
@@ -190,6 +191,13 @@ final class App
         $r->add('DELETE', '/api/review/items/{id}', $reviewC->remove(...));
 
         // workspace (student-private)
+        $r->add('GET', '/api/workspace/planner', $wsC->planner(...));
+        $r->add('GET', '/api/workspace/planner/draft', $wsC->plannerDraft(...));
+        $r->add('GET', '/api/workspace/planner/reminders', $wsC->reminders(...));
+        $r->add('PUT', '/api/workspace/planner/settings', $wsC->plannerSettings(...));
+        $r->add('GET', '/api/workspace/planner/templates', $wsC->templates(...));
+        $r->add('POST', '/api/workspace/planner/templates', $wsC->addTemplate(...));
+        $r->add('DELETE', '/api/workspace/planner/templates/{id}', $wsC->deleteTemplate(...));
         $r->add('GET', '/api/workspace/tasks', $wsC->listTasks(...));
         $r->add('POST', '/api/workspace/tasks', $wsC->createTask(...));
         $r->add('POST', '/api/workspace/tasks/from-source', $wsC->taskFromSource(...));

@@ -30,6 +30,7 @@ export function header(title, text, go) {
     h('nav', { class: 'workspace-tabs', 'aria-label': fa.nav.workspace },
       ...[
         ['/workspace', fa.workspace.title],
+        ['/workspace/planner', fa.planner.title],
         ['/workspace/tasks', fa.workspace.tasks],
         ['/workspace/notes', fa.workspace.notes],
         ['/workspace/goals', fa.workspace.goals],

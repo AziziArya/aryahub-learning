@@ -15,7 +15,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | D quiz engine v2, AI import | done | see git log (phase D) | PHP 8.4.28 and 8.3.37: 354 tests, 353 passed, 1 skipped; js-syntax 76/0; js-import 42/0; node tests 14/0; headless Chrome: prompt, errors, preview, save, matching/ordering/fill-blank attempt and result, admin pages |
 | E language quizzes | done | see git log (phases E and F) | PHP 8.4.28 and 8.3.37: 360 tests, 359 passed, 1 skipped; js-syntax 79/0; js-import 43/0; node tests 14/0; headless Chrome: notebook, flashcard, dashboard cards at 390px and 1280px |
 | F mistakes, spaced repetition, missions | done | see git log (phases E and F) | same run |
-| G planner | todo | | |
+| G planner | done | see git log (phase G) | PHP 8.4.28 and 8.3.37: 366 tests, 365 passed, 1 skipped; js-syntax 81/0; js-import 44/0; node tests 17/0; headless Chrome: create, checklist, proposal, move, four views at 390px and 1280px |
 | H community groups, weekly challenge, search | todo | | |
 | I dark theme, font size, my data | todo | | |
 | J admin tools | todo | | |
@@ -34,3 +34,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Phase D unverified: real chatbot outputs (the broken-input tests are hand-written imitations).
 - Phases E and F: migration 014_review.sql (gate: before it the notebook and settings are off; flashcards of a quiz still work). The streak freeze is a separate 'gentle' count on the mission card (one rest day in seven); the official streak is unchanged. A quiz that hides answers never enters the notebook.
 - Phases E and F unverified (UNKNOWN): speech on real devices (voices differ per device; the button hides without a matching voice), mouse drag in matching.
+- Phase G: migration 015_planner.sql (gate: the planner page says it is not active; tasks work as before). No system notifications: without a push service the browser could only notify while the page is open, so none were written; reminders are in-app (nav count, dashboard line).
+- Phase G unverified (UNKNOWN): drag and drop with a real mouse, offline create from the planner in a browser (the queue itself is tested).
