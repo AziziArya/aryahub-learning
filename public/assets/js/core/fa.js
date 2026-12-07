@@ -1,6 +1,6 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
-  app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب' },
+  app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب', madeBy: 'طراحی و ساخت: آریا عزیزی' },
   nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای شخصی', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   roles: { student: 'دانش‌آموز', admin: 'مدیر' },
   academic: {

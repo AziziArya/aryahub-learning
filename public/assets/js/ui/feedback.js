@@ -5,7 +5,7 @@ import { messageFor } from '../core/errors.js';
 
 export function skeleton() {
   return h('div', { class: 'skeleton', 'aria-busy': 'true', role: 'status' },
-    h('span', { class: 'visually-hidden' }, fa.common.loading), h('div', { class: 'skeleton__line' }), h('div', { class: 'skeleton__line' }), h('div', { class: 'skeleton__line' }));
+    h('span', { class: 'visually-hidden' }, fa.common.loading), [1, 2, 3, 4].map(() => h('div', { class: 'skeleton__line' })));
 }
 
 export function emptyState({ title, text, action }) {

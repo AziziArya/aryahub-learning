@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="app-base" content="<?= $e($v['base'] ?? '') ?>">
 <title><?= $e($v['title'] ?? 'AryaHub Learning') ?></title>
 <link rel="stylesheet" href="<?= $e($v['base'] ?? '') ?>/assets/css/fonts.css?v=<?= $e($v['version'] ?? '') ?>">

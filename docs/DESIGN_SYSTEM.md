@@ -1,0 +1,55 @@
+# AryaHub Learning — Design System v1 («مرکب و زعفران»)
+
+Status: PROPOSED, owner-approved direction (2026-12-07). Visual reference: the design canvas
+https://claude.ai/artifact/BqT1q1kbVpob8NgLkx9oUw (boards: Main, Components, Dashboard, Quiz, Result, Focus, Mobile, Login, Workspace, Progress).
+Scope: UI/UX layer ONLY. No backend, DB, API, route, or auth changes.
+
+## Philosophy
+Calm paper-and-ink notebook. One important thing per screen. Show progress, not pressure (no punishing red, a wrong answer is "برای مرور"). Be transparent about data collection (short sentence + "جزئیات" link wherever behaviour is recorded).
+Signature element: the **bookmark ribbon** (نشانک), a small saffron tab hanging from a card's top edge.
+
+## Credit (required)
+Footer line on main screens and a prominent line on the login screen:
+"AryaHub Learning · طراحی و ساخت: آریا عزیزی" with a small ribbon mark. Must be visible, not hidden.
+
+## Tokens
+Colors
+- paper #F4EFE4 (page) · leaf #FFFCF5 (cards/fields) · line #E3DAC6 · line-strong #C9BDA4
+- ink #16263A (text, nav rail, focus mode) · ink-2 #4B5B6B · ink-3 #5A6675 (labels)
+- indigo #25396B (primary action, links) · indigo-soft #E6E9F4
+- saffron #E9A53A (emphasis/progress; ONLY as background with ink text, never as text on paper) · saffron-soft #FBEBC8 (text #7A4B00)
+- sage #2E7D5A (correct/done) · sage-soft #DDEFE5 (text #1F5A40)
+- clay #B5452E (error/review) · clay-soft #F6DDD5 (text #8E3320)
+Status is never color-only: always icon or text label too.
+
+Type: Vazirmatn (already self-hosted). Scale (px size/line-height/weight): display 40/52/800, h1 28/36/700, h2 20/30/700, body 16/30/400, small 14/24/400, label 12/18/600 (12px is the minimum). Persian digits in UI; math expressions dir="ltr".
+Spacing (4-base): 4 8 12 16 24 32 48 64. Card padding 24, gap between cards 20, between sections 48-64.
+Radius: control 10-12, option 14, card 18-22, pill 999.
+Elevation: 0 = line only; 1 = 0 1px 0 rgba(22,38,58,.04), 0 8px 24px rgba(22,38,58,.06); 2 = 0 16px 40px rgba(22,38,58,.14).
+Motion: 120/240/480ms, ease-out, opacity/transform only; celebration = ribbon unfurls (no confetti); honor prefers-reduced-motion.
+Focus ring: 3px indigo, 2px offset, always visible.
+Touch targets >= 44px; controls 48px high.
+Breakpoints: 600 / 960 / 1280. Content max 1120.
+
+## Layout and navigation
+- Desktop: ink nav rail on the right (96px), 6 destinations: خانه، یادگیری، کوییز، فضای کار، جامعه، پیشرفت.
+- Mobile (<600): bottom bar, 5 items (4 + «بیشتر»). Rail becomes bottom bar.
+- Quiz/exam/focus: no global nav (focus mode), only exit + progress.
+- Every page designs 6 states: loading (skeleton), empty (one sentence + one action), error (human text + retry), offline, forbidden, success.
+
+## Components (see Components board)
+Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(outline clay), disabled, loading. Fields: default/focus/error/disabled with label above. Chips: new / in-progress / done / late, each with icon. Progress: bar, ring, segments. Answer option: default / selected / correct / review / disabled. Alerts: info/success/warning/error with icon. Card with ribbon. Empty state, skeleton.
+
+## Implementation rules for Claude Code
+1. Do NOT change API contracts, routes, backend, DB, tests' expected behaviour. Keep existing ids/data attributes the JS uses.
+2. Step 1 only: CSS tokens (custom properties in one file, e.g. `assets/css/tokens.css`) and base components in `components.css`; keep old class names working or migrate them in the same step. Reuse `fa.js` texts; add new texts there.
+3. Then migrate pages one at a time, in this order: login/register, shell/nav, dashboard, quiz (attempt) + result, workspace, progress/achievements, community, admin.
+4. Keep RTL, a11y (real buttons/links/labels, aria-current, aria-pressed), reduced-motion support.
+5. After each step: run php tests, JS syntax and import checks, report exact numbers; bump version; no deploy claims without evidence.
+6. Provide before/after screenshots at 390px and 1280px for each migrated page.
+
+## Known risks
+- Warm background may look yellow on weak school projectors: test.
+- Contrast ratios in the canvas are computed estimates; verify with a tool.
+- Dark theme exists only for focus mode.
+- Sample numbers/names in the mockups are fictional.
