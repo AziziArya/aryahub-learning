@@ -2,6 +2,7 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { login } from '../../core/auth.js';
 import { safeNext } from '../../core/router.js';
+import { authLayout } from '../../ui/auth-layout.js';
 import { field, errorSummary, submitButton, showServerError, isEmail } from '../../ui/form.js';
 
 export const title = fa.auth.loginTitle;
@@ -25,8 +26,8 @@ export function render({ query, go }) {
     finally { busy = false; button.setBusy(false); }
   };
 
-  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.loginTitle), h('p', { class: 'meta' }, fa.auth.oneDevice),
+  return authLayout(h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.loginTitle), h('p', { class: 'meta' }, fa.auth.oneDevice),
     query.reason === 'replaced' ? h('p', { class: 'alert alert--error', role: 'alert' }, fa.errors.SESSION_REPLACED) : null, summary.el,
     h('form', { class: 'stack', novalidate: true, onSubmit }, email.root, password.root, button.el),
-    h('p', {}, h('a', { href: '#/forgot' }, fa.auth.toForgot)), h('p', {}, h('a', { href: '#/register' }, fa.auth.toRegister)));
+    h('p', {}, h('a', { href: '#/forgot' }, fa.auth.toForgot)), h('p', {}, h('a', { href: '#/register' }, fa.auth.toRegister))));
 }

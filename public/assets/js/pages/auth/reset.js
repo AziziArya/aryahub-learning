@@ -2,13 +2,14 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { api } from '../../core/api.js';
+import { authLayout } from '../../ui/auth-layout.js';
 import { field, errorSummary, submitButton, showServerError } from '../../ui/form.js';
 
 export const title = fa.auth.resetTitle;
 
 export function render({ resetToken }) {
   if (!resetToken) {
-    return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.resetTitle), h('div', { class: 'alert alert--error', role: 'alert' }, fa.auth.resetNoToken), h('p', {}, h('a', { href: '#/forgot' }, fa.auth.toForgotAgain)));
+    return authLayout(h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.resetTitle), h('div', { class: 'alert alert--error', role: 'alert' }, fa.auth.resetNoToken), h('p', {}, h('a', { href: '#/forgot' }, fa.auth.toForgotAgain))));
   }
   const password = field({ id: 'password', label: fa.auth.passwordNew, type: 'password', autocomplete: 'new-password', dir: 'ltr', hint: fa.auth.passwordHint });
   const repeat = field({ id: 'repeat', label: fa.auth.passwordRepeat, type: 'password', autocomplete: 'new-password', dir: 'ltr' });
@@ -32,5 +33,5 @@ export function render({ resetToken }) {
   };
 
   section.append(h('h1', {}, fa.auth.resetTitle), summary.el, h('form', { class: 'stack', novalidate: true, onSubmit }, password.root, repeat.root, button.el));
-  return section;
+  return authLayout(section);
 }

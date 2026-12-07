@@ -30,7 +30,7 @@
 .site-header--open .user-menu { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-block: var(--s-3); }
 .user-menu a { display: inline-flex; align-items: center; min-block-size: var(--target); color: inherit; }
 .user-menu .btn--ghost { color: inherit; }
-.shell--anon .site-nav, .shell--focus .site-header, .shell--focus .sub-tabs, .shell--focus .site-footer { display: none; }
+.shell--anon .site-nav, .shell--anon .site-footer, .shell--focus .site-header, .shell--focus .sub-tabs, .shell--focus .site-footer { display: none; }
 .shell--focus { padding-block-end: 0; }
 .focus-bar { display: flex; justify-content: flex-end; padding-block-start: var(--s-3); }
 

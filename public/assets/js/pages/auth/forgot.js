@@ -1,6 +1,7 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { api } from '../../core/api.js';
+import { authLayout } from '../../ui/auth-layout.js';
 import { field, errorSummary, submitButton, showServerError, isEmail } from '../../ui/form.js';
 
 export const title = fa.auth.forgotTitle;
@@ -25,5 +26,5 @@ export function render() {
   };
 
   section.append(h('h1', {}, fa.auth.forgotTitle), summary.el, h('form', { class: 'stack', novalidate: true, onSubmit }, email.root, button.el), h('p', {}, h('a', { href: '#/login' }, fa.auth.toLogin)));
-  return section;
+  return authLayout(section);
 }

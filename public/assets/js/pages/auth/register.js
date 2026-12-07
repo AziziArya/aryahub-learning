@@ -2,6 +2,7 @@ import { h } from '../../core/dom.js';
 import { fa, faRegisterForbidden } from '../../core/fa.js';
 import { register } from '../../core/auth.js';
 import { digitsToLatin } from '../../core/format.js';
+import { authLayout } from '../../ui/auth-layout.js';
 import { field, errorSummary, submitButton, showServerError, isEmail } from '../../ui/form.js';
 
 export const title = fa.auth.registerTitle;
@@ -32,7 +33,7 @@ export function render({ go }) {
     finally { busy = false; button.setBusy(false); }
   };
 
-  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.registerTitle), h('p', { class: 'meta' }, fa.auth.oneDevice), summary.el,
+  return authLayout(h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.registerTitle), h('p', { class: 'meta' }, fa.auth.oneDevice), summary.el,
     h('form', { class: 'stack', novalidate: true, onSubmit }, displayName.root, email.root, password.root, inviteCode.root, button.el),
-    h('p', {}, h('a', { href: '#/login' }, fa.auth.toLogin)));
+    h('p', {}, h('a', { href: '#/login' }, fa.auth.toLogin))));
 }

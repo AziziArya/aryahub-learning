@@ -1,7 +1,11 @@
 import { h, replaceChildrenOf } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
-import { pageHeader, card, statusBadge } from './common.js';
+import { statusBadge } from './common.js';
+import { optionText } from './quiz-common.js';
+import { faNumber } from '../../core/format.js';
+import { messageFor } from '../../core/errors.js';
+import { transparency } from '../../ui/auth-layout.js';
 
 export const title = fa.quiz.title;
 
@@ -10,7 +14,7 @@ function questionAnswer(question, current, onChange) {
     return h('div', { class: 'field' },
       h('label', { class: 'field__label', for: `answer-${question.id}` }, fa.quiz.shortAnswer),
       h('input', {
-        id: `answer-${question.id}`, class: 'field__input', type: 'text',
+        id: `answer-${question.id}`, class: 'field__input', type: 'text', dir: 'auto',
         value: current?.text ?? '', autocomplete: 'off',
         onChange: (event) => onChange({ text: event.currentTarget.value }),
       }),
@@ -22,6 +26,7 @@ function questionAnswer(question, current, onChange) {
     h('legend', { class: 'field__label' }, multiple ? fa.quiz.chooseMany : fa.quiz.chooseOne),
     question.options.map((option) => h('label', { class: 'quiz-option' },
       h('input', {
+        id: `option-${option.id}`,
         type: multiple ? 'checkbox' : 'radio',
         name: `question-${question.id}`,
         value: option.id,
@@ -35,7 +40,7 @@ function questionAnswer(question, current, onChange) {
           }
         },
       }),
-      h('span', {}, option.text),
+      h('span', { dir: 'auto' }, optionText(question, option)),
     )),
   );
 }
@@ -43,7 +48,7 @@ function questionAnswer(question, current, onChange) {
 function formatTimer(seconds) {
   if (seconds === null || seconds === undefined) return fa.quiz.noLimit;
   const safe = Math.max(0, seconds);
-  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+  return `${faNumber(Math.floor(safe / 60), { minimumIntegerDigits: 2 })}:${faNumber(safe % 60, { minimumIntegerDigits: 2 })}`;
 }
 
 export async function render({ params, go }) {
@@ -58,7 +63,9 @@ export async function render({ params, go }) {
     index: 0,
     answers: { ...(attempt.answers ?? {}) },
     saving: false,
+    saved: false,
     submitting: false,
+    failure: null,
   };
 
   const root = h('div', { class: 'student-page stack quiz-player' });
@@ -85,18 +92,19 @@ export async function render({ params, go }) {
   document.addEventListener('visibilitychange', onVisibility);
   const stop = () => { clearInterval(timerId); document.removeEventListener('visibilitychange', onVisibility); };
 
+  const answered = (a) => Boolean(a) && ((a.optionIds?.length ?? 0) > 0 || String(a.text ?? '').trim() !== '');
+
   const renderView = () => {
+    const focused = document.activeElement?.id;   // the view is rebuilt: keyboard users must stay on the control they used
     const q = state.attempt.questions[state.index];
-    const answeredCount = Object.keys(state.answers).filter((key) => {
-      const a = state.answers[key];
-      return a && ((a.optionIds?.length ?? 0) > 0 || String(a.text ?? '').trim() !== '');
-    }).length;
+    const answeredCount = Object.values(state.answers).filter(answered).length;
     const total = state.attempt.questions.length;
     showQuestion(q.id);
 
     const save = async (answer) => {
       state.answers[q.id] = answer;
       state.saving = true;
+      state.failure = null;
       pause();
       const visibleMs = Math.round(pendingMs[q.id] ?? 0);
       resume();
@@ -106,66 +114,77 @@ export async function render({ params, go }) {
         pendingMs[q.id] = Math.max(0, (pendingMs[q.id] ?? 0) - visibleMs);
       } catch (error) {
         state.saving = false;
+        state.failure = { text: `${fa.quiz.saveFailed} ${messageFor(error)}`, retry: () => save(answer) };
         renderView();
-        throw error;
+        return;
       }
       state.saving = false;
+      state.saved = true;
       renderView();
     };
 
-    const question = h('section', { class: 'quiz-question card', 'aria-labelledby': 'quiz-question-title' },
+    const question = h('section', { class: 'quiz-question card card--ribbon', 'aria-labelledby': 'quiz-question-title' },
       h('div', { class: 'card__topline' },
-        statusBadge(`${fa.quiz.question} ${state.index + 1} ${fa.quiz.of} ${total}`, 'info'),
-        q.points ? statusBadge(`${q.points} ${fa.quiz.score}`) : null,
+        statusBadge(`${fa.quiz.question} ${faNumber(state.index + 1)} ${fa.quiz.of} ${faNumber(total)}`, 'info'),
+        q.points ? statusBadge(`${faNumber(q.points)} ${fa.quiz.score}`) : null,
       ),
-      h('h2', { id: 'quiz-question-title' }, q.prompt),
+      h('h1', { id: 'quiz-question-title', class: 'quiz-question__prompt', dir: 'auto' }, q.prompt),
       questionAnswer(q, state.answers[q.id], save),
     );
+
+    const segments = h('div', { class: 'segments', 'aria-hidden': 'true' }, state.attempt.questions.map((item, i) =>
+      h('span', { class: i === state.index ? 'segments__current' : answered(state.answers[item.id]) ? 'segments__done' : '' })));
 
     const nav = h('nav', { class: 'quiz-question-nav', 'aria-label': fa.quiz.quizNavigation },
       ...state.attempt.questions.map((item, i) => h('button', {
         type: 'button',
-        class: `quiz-question-nav__item ${i === state.index ? 'quiz-question-nav__item--active' : ''}`,
-        'aria-label': `${fa.quiz.question} ${i + 1}`,
+        id: `jump-${item.id}`,
+        class: `quiz-question-nav__item ${i === state.index ? 'quiz-question-nav__item--active' : answered(state.answers[item.id]) ? 'quiz-question-nav__item--done' : ''}`,
+        'aria-label': `${fa.quiz.question} ${i + 1}: ${answered(state.answers[item.id]) ? fa.quiz.answered : fa.quiz.unanswered}`,
         'aria-current': i === state.index ? 'step' : null,
         onClick: () => { state.index = i; renderView(); },
-      }, String(i + 1))),
+      }, faNumber(i + 1))),
     );
 
     const actions = h('div', { class: 'quiz-actions' },
-      h('button', { type: 'button', class: 'btn btn--quiet', disabled: state.index === 0, onClick: () => { state.index -= 1; renderView(); } }, fa.quiz.previous),
+      h('button', { type: 'button', id: 'quiz-previous', class: 'btn btn--quiet', disabled: state.index === 0, onClick: () => { state.index -= 1; renderView(); } }, fa.quiz.previous),
       state.index < total - 1
-        ? h('button', { type: 'button', class: 'btn', onClick: () => { state.index += 1; renderView(); } }, fa.quiz.next)
-        : h('button', { type: 'button', class: 'btn', disabled: state.submitting, onClick: async () => {
+        ? h('button', { type: 'button', id: 'quiz-next', class: 'btn', onClick: () => { state.index += 1; renderView(); } }, fa.quiz.next)
+        : h('button', { type: 'button', id: 'quiz-submit', class: 'btn btn--accent', disabled: state.submitting, onClick: async () => {
             if (!window.confirm(fa.quiz.submitConfirm)) return;
-            state.submitting = true; renderView();
+            state.submitting = true; state.failure = null; renderView();
             try {
               await quizApi.submit(state.attempt.attemptId);
               go(`/attempts/${state.attempt.attemptId}/result`);
             } catch (error) {
-              state.submitting = false; renderView();
-              throw error;
+              state.submitting = false;
+              state.failure = { text: `${fa.quiz.submitFailed} ${messageFor(error)}` };
+              renderView();
             }
           } }, state.submitting ? fa.auth.busy : fa.quiz.submit),
     );
 
     const progress = h('div', { class: 'quiz-progress' },
       h('div', { class: 'quiz-progress__meta' },
-        h('strong', {}, `${answeredCount} / ${total}`),
-        h('span', {}, state.saving ? fa.common.loading : fa.quiz.answered),
+        h('strong', {}, `${faNumber(answeredCount)} / ${faNumber(total)}`),
+        h('span', {}, fa.quiz.answered),
+        h('span', { class: 'meta', role: 'status' }, state.saving ? fa.quiz.saving : state.saved ? `✓ ${fa.quiz.saved}` : fa.quiz.autosave),
       ),
-      h('div', { class: 'quiz-timer', role: 'timer', 'aria-live': 'polite' },
+      h('div', { class: 'quiz-timer', role: 'timer' },
         h('span', {}, fa.quiz.timeRemaining),
         h('strong', { id: 'quiz-time' }, formatTimer(state.attempt.remainingSeconds)),
       ),
+      segments,
     );
 
     replaceChildrenOf(root,
-      pageHeader(fa.quiz.title),
       progress,
+      state.failure ? h('div', { class: 'alert alert--error', role: 'alert' }, h('p', {}, state.failure.text),
+        state.failure.retry ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: state.failure.retry }, fa.common.retry) : null) : null,
       question,
       nav,
       actions,
+      transparency(),
       h('button', {
         type: 'button', class: 'link-button',
         onClick: async () => {
@@ -175,6 +194,7 @@ export async function render({ params, go }) {
         },
       }, fa.quiz.abandon),
     );
+    if (focused) { root.querySelector(`#${CSS.escape(focused)}`)?.focus({ preventScroll: true }); }
   };
 
   const tick = () => {
