@@ -42,6 +42,7 @@ const routes = [
   { path: '/community/new', access: 'auth', load: () => import('./pages/student/community-new.js') },
   { path: '/profile', access: 'auth', load: () => import('./pages/student/profile.js') },
   { path: '/gamification', access: 'auth', load: () => import('./pages/student/gamification.js') },
+  { path: '/review', access: 'auth', load: () => import('./pages/student/review.js') },
   { path: '/quiz-ai', access: 'auth', load: () => import('./pages/student/quiz-ai.js') },
   { path: '/quizzes', access: 'auth', load: () => import('./pages/student/quizzes.js') },
   { path: '/quizzes/:id/history', access: 'auth', load: () => import('./pages/student/quiz-history.js') },

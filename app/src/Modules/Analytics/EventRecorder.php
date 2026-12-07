@@ -22,6 +22,7 @@ final class EventRecorder
         'community_quiz_created', 'community_quiz_published', 'community_quiz_attempted', 'challenge_started', 'challenge_completed',
         'badge_awarded', 'xp_awarded', 'streak_updated',
         'feedback_submitted', 'content_reported',
+        'review_answered',
     ];
 
     public function __construct(private readonly Database $db) {}

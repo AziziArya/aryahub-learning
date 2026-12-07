@@ -8,6 +8,7 @@ import { workspaceApi } from '../../api/workspace.js';
 import { quizApi } from '../../api/quiz.js';
 import { gamificationApi } from '../../api/gamification.js';
 import { communityApi } from '../../api/community.js';
+import { reviewApi } from '../../api/review.js';
 import { emptyState } from '../../ui/feedback.js';
 import { card, sectionHeader, statusBadge, assignmentState, examLabel } from './common.js';
 
@@ -58,6 +59,36 @@ function todayTasks({ tasks }, retry) {
     } }, fa.dash.done)))), error);
 }
 
+/** The next step chosen by clear server rules, with the rule shown as its reason. */
+function reasonedStep(next) {
+  const t = fa.today;
+  const href = { exam_soon: next.subjectId ? `#/review?scope=all&subjectId=${next.subjectId}` : `#/exams/${next.id}`, review_due: '#/review?scope=due', task_overdue: '#/workspace/tasks', weak_subject: '#/quizzes' }[next.reason];
+  const action = next.reason === 'exam_soon' && !next.reviewCount ? fa.academic.open : t.actions[next.reason];
+  return card([
+    h('p', { class: 'eyebrow' }, fa.dash.nextTitle),
+    h('h2', {}, t.reasons[next.reason]),
+    next.title ? h('p', { class: 'next-step__name', dir: 'auto' }, next.title) : null,
+    h('p', { class: 'meta' }, `${t.why} `, next.reason === 'exam_soon' ? (next.days === 0 ? t.today : `${faNumber(next.days)} ${t.daysLeft}`)
+      : next.reason === 'review_due' ? `${faNumber(next.count)} ${t.cards}` : next.reason === 'weak_subject' ? `${t.average}: ${faNumber(next.percentage)}٪` : t.reasons.task_overdue),
+    h('a', { class: 'btn btn--accent', href: next.reason === 'exam_soon' && !next.reviewCount ? `#/exams/${next.id}` : href }, action),
+  ], 'card--ribbon next-step');
+}
+
+function mission({ mission: m, streak, review }) {
+  const t = fa.today;
+  return h('div', { class: 'stack' },
+    h('ul', { class: 'item-list' },
+      m.cards ? h('li', {}, h('span', {}, `${t.cards}: ${faNumber(m.reviewed)} / ${faNumber(m.cards)}`), m.reviewed >= m.cards ? statusBadge(fa.dash.done, 'ok') : h('a', { href: '#/review?scope=due' }, t.start)) : null,
+      h('li', {}, m.taskDone ? statusBadge(`${t.task}: ${fa.dash.done}`, 'ok') : m.task ? h('a', { href: '#/workspace/tasks', dir: 'auto' }, `${t.task}: ${m.task.title}`) : h('span', {}, t.noTask))),
+    h('p', { class: 'meta', role: 'status' }, m.done ? t.done : t.calm),
+    streak > 1 ? h('p', { class: 'meta' }, `${faNumber(streak)} ${t.streak}`) : null,
+    review.available ? h('a', { class: 'link-button', href: '#/review' }, fa.review.title) : null);
+}
+
+const countdown = (exams) => h('ul', { class: 'item-list' }, exams.slice(0, 4).map((e) => h('li', {},
+  h('a', { href: `#/exams/${e.id}`, dir: 'auto' }, e.title), statusBadge(e.daysLeft === 0 ? fa.today.today : `${faNumber(e.daysLeft)} ${fa.today.daysLeft}`, e.daysLeft <= 3 ? 'warn' : 'info'),
+  e.reviewCount ? h('a', { href: `#/review?scope=all&subjectId=${e.subjectId}` }, `${fa.today.reviewFor} (${faNumber(e.reviewCount)})`) : null)));
+
 /** Seven bars, one per local day, from the XP ledger. */
 function weekChart({ xp }) {
   const today = dayKey();
@@ -77,8 +108,8 @@ function weekChart({ xp }) {
 
 export async function render({ go }) {
   const { dashboard } = await academicApi.dashboard();
-  const [quizzes, tasks, xp, community] = await Promise.allSettled([
-    quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
+  const [today, quizzes, tasks, xp, community] = await Promise.allSettled([
+    reviewApi.today(), quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
   ]);
   const retry = () => go('/', { t: Date.now() });
   const quiz = quizzes.status === 'fulfilled' ? suggestedQuiz(quizzes.value.quizzes) : null;
@@ -87,8 +118,10 @@ export async function render({ go }) {
 
   return h('div', { class: 'student-page dashboard' },
     h('header', { class: 'page-header' }, h('h1', {}, `${fa.dash.hello} `, h('bdi', {}, name)), h('p', { class: 'page-header__text' }, fa.dash.intro)),
-    nextStep(dashboard, quiz),
+    today.status === 'fulfilled' && today.value.next.reason !== 'none' && !dashboard.openAttempts[0] ? reasonedStep(today.value.next) : nextStep(dashboard, quiz),
     h('div', { class: 'card-grid dashboard__grid' },
+      section(fa.today.mission, null, part(today, mission, retry)),
+      today.status === 'fulfilled' && today.value.exams.length ? section(fa.today.exams, '/exams', countdown(today.value.exams)) : null,
       section(fa.dash.today, '/workspace/tasks', part(tasks, (v) => todayTasks(v, retry), retry)),
       section(fa.dash.upcoming, '/assignments', a.open.length ? h('ul', { class: 'item-list' }, a.open.map((x) => {
         const [label, kind] = assignmentState(x.state);

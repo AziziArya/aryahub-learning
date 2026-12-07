@@ -4,6 +4,7 @@ import { quizApi } from '../../api/quiz.js';
 import { statusBadge } from './common.js';
 import { optionText } from './quiz-common.js';
 import { matchingAnswer, orderingAnswer } from './question-types.js';
+import { speakButton } from '../../ui/speak.js';
 import { faNumber } from '../../core/format.js';
 import { messageFor } from '../../core/errors.js';
 import { transparency } from '../../ui/auth-layout.js';
@@ -11,8 +12,8 @@ import { confirmDialog } from '../../ui/feedback.js';
 
 export const title = fa.quiz.title;
 
-function questionAnswer(question, current, onChange) {
-  if (question.type === 'matching') { return matchingAnswer(question, current, onChange); }
+function questionAnswer(question, current, onChange, language) {
+  if (question.type === 'matching') { return matchingAnswer(question, current, onChange, language); }
   if (question.type === 'ordering') { return orderingAnswer(question, current, onChange); }
   if (question.type === 'short_answer' || question.type === 'fill_blank') {
     return h('div', { class: 'field' },
@@ -133,7 +134,8 @@ export async function render({ params, go }) {
         q.points ? statusBadge(`${faNumber(q.points)} ${fa.quiz.score}`) : null,
       ),
       h('h1', { id: 'quiz-question-title', class: 'quiz-question__prompt', dir: 'auto' }, q.prompt),
-      questionAnswer(q, state.answers[q.id], save),
+      speakButton(q.prompt, state.attempt.language),
+      questionAnswer(q, state.answers[q.id], save, state.attempt.language),
       q.hint ? h('details', { class: 'transparency' }, h('summary', {}, fa.quiz.hintShow), h('p', { dir: 'auto' }, q.hint)) : null,
     );
 

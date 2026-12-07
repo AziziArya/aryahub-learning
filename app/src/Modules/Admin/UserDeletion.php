@@ -122,6 +122,10 @@ final class UserDeletion
                     $this->db->exec("DELETE FROM $table WHERE user_id = ?", [$id]);
                 }
                 (new \AryaHub\Modules\Auth\TemporaryPasswords($this->db))->clear($id);
+                // The mistake notebook (migration 014); the row stays, so the cascade does not run.
+                if ($this->db->value('SELECT 1 FROM schema_migrations WHERE name = ?', ['014_review.sql']) !== null) {
+                    foreach (['review_items', 'review_prefs'] as $table) { $this->db->exec("DELETE FROM $table WHERE user_id = ?", [$id]); }
+                }
                 $this->db->exec("UPDATE users SET email = ?, password_hash = ?, display_name = ?, avatar_ref = NULL, account_status = 'disabled', analytics_id = ?, last_login_at = NULL, updated_at = ? WHERE id = ? AND role = 'student'",
                     [DeletedAccount::emailFor($id), DeletedAccount::PASSWORD_HASH, PersonName::DELETED, Ids::uuidv7(), $now, $id]);
             }

@@ -60,6 +60,7 @@ export async function render({ params, go }) {
                 }
               } }, fa.quiz.start)
             : h('span', { class: 'badge badge--bad' }, fa.quiz.attemptsRemaining === 0 ? fa.quiz.noAttemptsLeft : fa.errors.GENERIC),
+        quiz.attemptsUsed > 0 || quiz.own ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go('/review', { scope: 'quiz', quizId: quiz.id }) }, fa.quiz.flashcards) : null,
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go(`/quizzes/${quiz.id}/history`) }, fa.quiz.historyTitle),
       ),
     ]),

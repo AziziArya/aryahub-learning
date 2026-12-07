@@ -1,22 +1,35 @@
 // Answer controls of the matching and ordering questions. Both work with a keyboard and by touch (selects and buttons).
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
+import { speakButton } from '../../ui/speak.js';
 
-export function matchingAnswer(question, current, onChange) {
+export function matchingAnswer(question, current, onChange, language) {
   const matches = { ...(current?.matches ?? {}) };
+  // A choice belongs to one row only: giving it to another row moves it.
+  const assign = (leftId, value) => {
+    for (const [key, choice] of Object.entries(matches)) { if (choice === value) { delete matches[key]; } }
+    if (value) { matches[leftId] = value; } else { delete matches[leftId]; }
+    onChange({ matches: { ...matches } });
+  };
   return h('fieldset', { class: 'quiz-options' },
     h('legend', { class: 'field__label' }, fa.quiz.matchPrompt),
-    question.options.map((left) => h('div', { class: 'match-row' },
-      h('label', { for: `match-${left.id}`, dir: 'auto' }, left.text),
+    h('p', { class: 'meta' }, fa.quiz.dragHint),
+    h('div', { class: 'match-chips', 'aria-hidden': 'true' }, question.choices.map((c) => h('span', {
+      class: 'match-chip', draggable: 'true', dir: 'auto', onDragstart: (event) => { event.dataTransfer.setData('text/plain', c.id); },
+    }, c.text))),
+    question.options.map((left) => h('div', {
+      class: 'match-row',
+      onDragover: (event) => { event.preventDefault(); },
+      onDrop: (event) => {
+        event.preventDefault();
+        const id = event.dataTransfer.getData('text/plain');
+        if (question.choices.some((c) => c.id === id)) { assign(left.id, id); }
+      },
+    },
+      h('span', {}, h('label', { for: `match-${left.id}`, dir: 'auto' }, left.text), ' ', speakButton(left.text, language)),
       h('select', {
         id: `match-${left.id}`, class: 'field__input', dir: 'auto',
-        onChange: (event) => {
-          const value = event.currentTarget.value;
-          // A choice belongs to one row only: picking it again moves it.
-          for (const [key, choice] of Object.entries(matches)) { if (choice === value) { delete matches[key]; } }
-          if (value) { matches[left.id] = value; } else { delete matches[left.id]; }
-          onChange({ matches: { ...matches } });
-        },
+        onChange: (event) => assign(left.id, event.currentTarget.value),
       },
       h('option', { value: '' }, fa.quiz.choose),
       question.choices.map((c) => h('option', { value: c.id, selected: matches[left.id] === c.id }, c.text))))),

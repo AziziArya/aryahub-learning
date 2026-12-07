@@ -566,6 +566,32 @@ CREATE TABLE app_settings (
   updated_at DATETIME(3) NOT NULL,
   PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 014_review.sql
+-- Mistake notebook with spaced repetition, and each student's own on/off switch and daily limit. Additive only.
+CREATE TABLE review_items (
+  user_id UUID NOT NULL,
+  question_id UUID NOT NULL,
+  source ENUM('quiz','flashcard') NOT NULL,
+  box TINYINT NOT NULL DEFAULT 0,
+  lapses INT NOT NULL DEFAULT 0,
+  due_at DATETIME(3) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  last_reviewed_at DATETIME(3) NULL,
+  PRIMARY KEY (user_id, question_id),
+  KEY idx_review_due (user_id, due_at),
+  CONSTRAINT chk_review_box CHECK (box BETWEEN 0 AND 4),
+  CONSTRAINT fk_review_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_review_question FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE review_prefs (
+  user_id UUID NOT NULL,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  daily_cap INT NOT NULL DEFAULT 20,
+  updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (user_id),
+  CONSTRAINT chk_review_cap CHECK (daily_cap BETWEEN 5 AND 100),
+  CONSTRAINT fk_review_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -578,6 +604,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('010_answer_s
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('011_content_suggestions.sql', 'a3ed8fe5c5e5ac9738be08f74b1fe8f4d7ac6d62118bb26cf405097ec2a44d0d', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('012_temporary_passwords.sql', '4ba042cdd1afd544f1dd1819feddd17a4b08673e6d5202a14c6f0a21087bbf09', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('013_app_settings.sql', '5981d540986e36ff97408f500e31a859b2a3ce484d4845bceb32e27185759280', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('014_review.sql', 'fad942aef88e8a7fef4c73763c9ed5c65fa19831e57cdf23c8ea657309144f86', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

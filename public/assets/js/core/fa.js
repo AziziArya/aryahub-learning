@@ -1,7 +1,7 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
   app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب', madeBy: 'طراحی و ساخت: آریا عزیزی' },
-  nav: { main: 'ناوبری اصلی', home: 'خانه', learning: 'یادگیری', quiz: 'کوییز', community: 'جامعه', progress: 'پیشرفت', more: 'بیشتر', exit: 'خروج از حالت تمرکز', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای کار', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
+  nav: { main: 'ناوبری اصلی', home: 'خانه', learning: 'یادگیری', quiz: 'کوییز', community: 'جامعه', progress: 'پیشرفت', more: 'بیشتر', exit: 'خروج از حالت تمرکز', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', review: 'مرور', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای کار', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   pwa: { install: 'افزودن به صفحهٔ اصلی', iosSteps: 'در Safari دکمهٔ Share (اشتراک‌گذاری) را بزنید و «Add to Home Screen» را انتخاب کنید.', updateReady: 'نسخهٔ جدید آماده است.', reload: 'بارگذاری مجدد' },
   offline: { saved: 'روی این دستگاه ذخیره شد و وقتی وصل شوید فرستاده می‌شود.', details: 'جزئیات', detailsText: 'متن این کار یا یادداشت تا زمان ارسال فقط در حافظهٔ همین مرورگر می‌ماند. با ارسال یا خروج از حساب پاک می‌شود. روی دستگاه مشترک این را در نظر بگیرید.', pending: 'مورد در این دستگاه منتظر ارسال است', failed: 'مورد پذیرفته نشد', copied: 'چون نسخهٔ سرور تغییر کرده بود، متن آفلاین به‌صورت یک نسخهٔ جدا ذخیره شد.', send: 'ارسال', discard: 'حذف موارد پذیرفته‌نشده', discardConfirm: 'موارد پذیرفته‌نشده حذف شوند؟', copySuffix: ' (نسخهٔ آفلاین)', logoutTitle: 'موارد ارسال‌نشده پاک شوند؟', logoutText: 'یادداشت‌ها یا کارهایی هنوز فرستاده نشده‌اند. با خروج از حساب از این دستگاه پاک می‌شوند.', back: 'بازگشت به فضای کار' },
   quizAi: {
@@ -29,6 +29,17 @@ export const fa = {
       byType: { multiple_choice: 'multiple_choice: ۳ تا ۵ گزینهٔ متفاوت در options و متن دقیق گزینهٔ درست در answer.', true_false: 'true_false: مقدار answer فقط true یا false.', fill_blank: 'fill_blank: در text جای خالی را با ___ نشان بده و همهٔ پاسخ‌های قابل قبول را در answers بنویس.', matching: 'matching: ۳ تا ۶ جفت در pairs؛ هیچ left یا right تکرار نشود.', ordering: 'ordering: موارد را در items به ترتیب درست بنویس.' },
       levels: { easy: 'آسان', medium: 'متوسط', hard: 'سخت' }, languages: { fa: 'فارسی', en: 'انگلیسی', ar: 'عربی', fr: 'فرانسوی', de: 'آلمانی' },
     },
+  },
+  review: {
+    title: 'دفتر مرور', intro: 'سؤال‌هایی که «برای مرور» مانده‌اند، در فاصله‌های ۱، ۳، ۷، ۱۴ و ۳۰ روز برمی‌گردند.', cards: 'فلش‌کارت', show: 'نمایش پاسخ', known: 'می‌دانم', again: 'برای مرور', back: 'بازگشت به دفتر مرور', finished: 'تمام شد. می‌دانستید:',
+    dueNow: 'مرور امروز', inNotebook: 'در دفتر', startDue: 'شروع مرور امروز', practise: 'تمرین همین‌ها', allSubjects: 'همهٔ درس‌ها', due: 'نوبت', remove: 'حذف از دفتر', empty: 'دفتر مرور خالی است. سؤال‌هایی که در آزمون جا بمانند اینجا می‌آیند.', nothingDue: 'برای امروز مروری نمانده است.', noQuizCards: 'فلش‌کارت این آزمون بعد از اولین باری که آن را ثبت کنید باز می‌شود.',
+    unavailable: 'دفتر مرور هنوز روی این سایت فعال نشده است.', settings: 'تنظیم مرور', enabled: 'یادآوری مرور فعال باشد', cap: 'سقف مرور در روز', saved: 'ذخیره شد.',
+    recordShort: 'پاسخ «می‌دانم / برای مرور» شما ثبت می‌شود.', recordDetail: 'برای زمان‌بندی مرور، سؤال‌های دفتر، نوبت بعدی و اینکه هر بار «می‌دانم» زدید یا «برای مرور» ذخیره می‌شود. امتیازی ندارد و می‌توانید هر مورد را حذف یا یادآوری را خاموش کنید.',
+  },
+  today: {
+    mission: '۵ دقیقه امروز', cards: 'مرور سؤال', task: 'یک کار', noTask: 'کار بازی ندارید', done: 'ماموریت امروز انجام شد.', calm: 'هر وقت فرصت شد؛ یک روز استراحت چیزی را خراب نمی‌کند.', streak: 'روز همراهی (با یک روز استراحت در هفته)', start: 'شروع مرور', exams: 'شمارش معکوس امتحان‌ها', daysLeft: 'روز مانده', today: 'امروز', reviewFor: 'مرور پیشنهادی', why: 'چرا؟', average: 'میانگین شما',
+    reasons: { exam_soon: 'امتحان نزدیک است', review_due: 'وقت مرور سؤال‌هاست', task_overdue: 'یک کار از مهلتش گذشته', weak_subject: 'در این درس میانگین ۳۰ روز اخیر زیر ۶۰٪ است' },
+    actions: { exam_soon: 'مرور این درس', review_due: 'شروع مرور', task_overdue: 'دیدن کارها', weak_subject: 'آزمون‌های این درس' },
   },
   roles: { student: 'دانش‌آموز', admin: 'مدیر' },
   academic: {
@@ -158,6 +169,7 @@ export const fa = {
     matchPrompt: 'هر مورد را به جفت درستش وصل کنید.', choose: '— انتخاب کنید —', orderPrompt: 'با دکمه‌ها به ترتیب درست بچینید.', moveUp: 'بالا بردن', moveDown: 'پایین بردن', keepOrder: 'همین ترتیب درست است',
     hintShow: 'راهنما', hintLabel: 'راهنما', correctOrderLabel: 'ترتیب درست', yourOrderLabel: 'ترتیب شما', pairChosen: 'انتخاب شما', fillBlank: 'جای خالی را پر کنید',
     report: 'گزارش این کوییز', reportReason: 'چه مشکلی دارد؟', reportSend: 'فرستادن گزارش', reported: 'گزارش ثبت شد و مدیر آن را می‌بیند.', makeWithAi: 'ساخت کوییز با هوش مصنوعی',
+    speak: 'شنیدن تلفظ', dragHint: 'می‌توانید واژه را بکشید و روی ردیف رها کنید، یا از فهرست انتخاب کنید.', flashcards: 'مرور با فلش‌کارت',
     toReview: 'برای مرور', notYet: 'هنوز به حد قبولی نرسیدید', newBadge: 'نشان تازه', yourScore: 'امتیاز شما', noneCorrect: 'این بار پاسخ درستی ثبت نشد.', noneToReview: 'چیزی برای مرور نمانده است.',
     correctOption: 'پاسخ درست', recorded: 'پاسخ‌ها و مدت نمایش هر سؤال ثبت می‌شوند.',
   },

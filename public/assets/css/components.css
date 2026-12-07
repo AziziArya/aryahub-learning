@@ -287,3 +287,6 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .order-list li > span { display: inline-block; min-inline-size: 8rem; vertical-align: middle; }
 .order-list li > .btn { margin-inline-start: var(--s-2); vertical-align: middle; }
 .check { display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--target); }
+.speak { min-inline-size: var(--target); min-block-size: var(--target); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); cursor: pointer; }
+.match-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.match-chip { padding: var(--s-1) var(--s-3); border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); cursor: grab; }

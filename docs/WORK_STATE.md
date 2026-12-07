@@ -13,8 +13,8 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | B foundations (time, dialog, password help, temporary password, backup, .htaccess) | done | see git log (phase B) | PHP 8.4.28 and 8.3.37: 338 tests, 337 passed, 1 skipped; js-syntax 70/0; js-import 41/0; node --test tests/js: 3/0 |
 | C PWA and offline queue | done | see git log (phase C) | PHP 8.4.28 and 8.3.37: 345 tests, 344 passed, 1 skipped; js-syntax 73/0; js-import 41/0; node tests 11/0; local headless Chrome: worker, install criteria, offline save, offline page, resend, update bar |
 | D quiz engine v2, AI import | done | see git log (phase D) | PHP 8.4.28 and 8.3.37: 354 tests, 353 passed, 1 skipped; js-syntax 76/0; js-import 42/0; node tests 14/0; headless Chrome: prompt, errors, preview, save, matching/ordering/fill-blank attempt and result, admin pages |
-| E language quizzes | todo | | |
-| F mistakes, spaced repetition, missions | todo | | |
+| E language quizzes | done | see git log (phases E and F) | PHP 8.4.28 and 8.3.37: 360 tests, 359 passed, 1 skipped; js-syntax 79/0; js-import 43/0; node tests 14/0; headless Chrome: notebook, flashcard, dashboard cards at 390px and 1280px |
+| F mistakes, spaced repetition, missions | done | see git log (phases E and F) | same run |
 | G planner | todo | | |
 | H community groups, weekly challenge, search | todo | | |
 | I dark theme, font size, my data | todo | | |
@@ -32,3 +32,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Phase C added an optional `ifUpdatedAt` field to PATCH tasks and notes (409 EDIT_CONFLICT).
 - Phase D: migration 013_app_settings.sql (gate: without it student quizzes always need approval). The new question types need no migration (questions.metadata.kind). Behaviour change to mention: a student can now take their own published private quiz; the two achievement counters for published community quizzes count public ones only.
 - Phase D unverified: real chatbot outputs (the broken-input tests are hand-written imitations).
+- Phases E and F: migration 014_review.sql (gate: before it the notebook and settings are off; flashcards of a quiz still work). The streak freeze is a separate 'gentle' count on the mission card (one rest day in seven); the official streak is unchanged. A quiz that hides answers never enters the notebook.
+- Phases E and F unverified (UNKNOWN): speech on real devices (voices differ per device; the button hides without a matching voice), mouse drag in matching.

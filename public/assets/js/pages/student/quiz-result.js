@@ -6,17 +6,18 @@ import { gamificationApi } from '../../api/gamification.js';
 import { emptyState } from '../../ui/feedback.js';
 import { card, statusBadge } from './common.js';
 import { optionText } from './quiz-common.js';
+import { speakButton } from '../../ui/speak.js';
 
 export const title = fa.quiz.result;
 
-function review(item, index) {
+function review(item, index, language) {
   const correct = item.status === 'correct';
   return card([
     h('div', { class: 'card__topline' },
       statusBadge(`${fa.quiz.question} ${faNumber(index + 1)}`),
       statusBadge(correct ? fa.quiz.correct : item.status === 'unanswered' ? fa.quiz.unanswered : fa.quiz.toReview, correct ? 'ok' : 'warn'),
     ),
-    h('h3', { dir: 'auto' }, item.prompt),
+    h('h3', { dir: 'auto' }, item.prompt, ' ', speakButton(item.prompt, language)),
     item.answer?.text ? h('p', {}, h('strong', {}, `${fa.quiz.answerLabel}: `), h('bdi', {}, item.answer.text)) : null,
     item.options?.length ? h('ul', { class: 'review-options' }, item.options.map((o) => h('li', {
       class: `quiz-option ${o.correct === true ? 'quiz-option--correct' : o.selected ? 'quiz-option--review' : ''}`,
@@ -50,7 +51,7 @@ export async function render({ params, go }) {
   const right = items.filter(([item]) => item.status === 'correct');
   const rest = items.filter(([item]) => item.status !== 'correct');
   const group = (heading, list, emptyText) => h('section', { class: 'section' }, h('h2', {}, `${heading} (${faNumber(list.length)})`),
-    list.length ? h('div', { class: 'stack' }, list.map(([item, index]) => review(item, index))) : emptyState({ title: emptyText, inline: true }));
+    list.length ? h('div', { class: 'stack' }, list.map(([item, index]) => review(item, index, result.language))) : emptyState({ title: emptyText, inline: true }));
 
   return h('div', { class: 'student-page stack quiz-result' },
     h('a', { class: 'link-button back-link', href: `#/quizzes/${result.quizId}` }, `‹ ${fa.quiz.backToQuiz}`),
@@ -72,6 +73,7 @@ export async function render({ params, go }) {
     result.answersRevealed === false ? h('p', { class: 'alert' }, fa.quiz.correctAnswerHidden) : null,
     group(fa.quiz.correct, right, fa.quiz.noneCorrect),
     group(fa.quiz.toReview, rest, fa.quiz.noneToReview),
+    result.answersRevealed === false ? null : h('a', { class: 'btn', href: `#/review?scope=quiz&quizId=${result.quizId}` }, fa.quiz.flashcards),
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go(`/quizzes/${result.quizId}/history`) }, fa.quiz.historyTitle),
   );
 }

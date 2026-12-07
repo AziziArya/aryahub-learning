@@ -247,3 +247,9 @@ Offline queue (0.7.0): a task or note created or edited without a connection is 
 `question_type` may also be `fill_blank`, `matching` or `ordering`. For `fill_blank`, `selected_option_ids`, `option_count` and `correct_option_ids` are empty (as for `short_answer`). For `matching` and `ordering` answers, `selected_option_ids` is empty and `correct_option_ids` is empty: the answer is a pairing or a sequence, and only `is_correct`, timing and the set/change/clear history are exported.
 
 The chatbot import page records nothing about the pasted text. Saving a quiz records the same events and audit entries as other quiz creation.
+
+## Review (0.7.0, migration 014)
+
+New event `review_answered` (in the `events` export): entity is the question, `metadata` holds `known` (true = "می‌دانم", false = "برای مرور", self-reported, never scored) and `quizId`. It is written only when the student's review is enabled.
+
+Stored but not exported as a dataset: `review_items` (user, question, source quiz/flashcard, box 0-4, lapses, due time, last review) and `review_prefs` (on/off, daily limit). Deleted with the account. The review page says what is stored ("جزئیات").

@@ -56,6 +56,8 @@ use AryaHub\Modules\Quiz\AttemptService;
 use AryaHub\Modules\Quiz\QuizAdminController;
 use AryaHub\Modules\Quiz\QuizController;
 use AryaHub\Modules\Quiz\QuizService;
+use AryaHub\Modules\Review\ReviewController;
+use AryaHub\Modules\Review\ReviewService;
 use AryaHub\Modules\Quiz\QuizAiController;
 use AryaHub\Security\Cookies;
 use AryaHub\Security\Passwords;
@@ -94,6 +96,10 @@ final class App
         $quizzes = new QuizService($db, $audit);
         $attempts = new AttemptService($db, $quizzes, $events, new AnswerHistory($db));
         $academic = new AcademicService($db, $events);
+
+        $review = new ReviewService($db, $quizzes, $events, $academic);
+        $attempts->onSubmitted($review->onQuizSubmitted(...));
+        $reviewC = new ReviewController($review);
 
         // Wave 2: gamification first (workspace/community call into it); rewards are decided server-side from events, never from requests.
         $xp = new XpService($db, $events); $streaks = new StreakService($db, $events);
@@ -175,6 +181,13 @@ final class App
         $r->add('POST', '/api/admin/moderation/quizzes/{id}/hide', $commC->hide(...), $admin);
         $r->add('GET', '/api/admin/settings/community-publishing', $commC->publishingSetting(...), $admin);
         $r->add('PUT', '/api/admin/settings/community-publishing', $commC->setPublishingSetting(...), $admin);
+
+        // mistake notebook, flashcards, daily mission
+        $r->add('GET', '/api/review/today', $reviewC->today(...));
+        $r->add('GET', '/api/review/cards', $reviewC->deck(...));
+        $r->add('POST', '/api/review/answer', $reviewC->answer(...), ['rateLimit' => [120, 60], 'skipGlobalLimit' => true]);
+        $r->add('PUT', '/api/review/settings', $reviewC->settings(...));
+        $r->add('DELETE', '/api/review/items/{id}', $reviewC->remove(...));
 
         // workspace (student-private)
         $r->add('GET', '/api/workspace/tasks', $wsC->listTasks(...));
