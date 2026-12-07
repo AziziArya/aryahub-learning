@@ -265,3 +265,7 @@ No new events. Stored and not exported as a dataset: `study_groups`, `study_grou
 ## My data and display settings (0.7.0)
 
 No new events or tables. `GET /api/me/export` returns the caller's own rows (no password, token or device hashes) and is not recorded. Theme, text size and motion are kept in the browser's local storage only. Self-deletion uses the same routine as admin deletion and leaves the same `user.deleted` audit row (internal id and counts), with no actor and `self: true`.
+
+## Admin views (0.7.0)
+
+No new data. `GET /api/admin/analytics/learning` aggregates submitted student attempts (question and quiz text, counts, percentages, seconds; no user id). `GET /api/admin/status` reads session times, the newest backup file time, applied migrations and the app log, with e-mails, quoted values, tokens and paths removed.

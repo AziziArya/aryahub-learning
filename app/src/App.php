@@ -20,6 +20,8 @@ use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
 use AryaHub\Modules\Admin\MyData;
+use AryaHub\Modules\Admin\SiteStatus;
+use AryaHub\Modules\Analytics\LearningStats;
 use AryaHub\Modules\Admin\MyDataController;
 use AryaHub\Modules\Analytics\AnalyticsController;
 use AryaHub\Modules\Analytics\DatasetExporter;
@@ -129,7 +131,7 @@ final class App
         $adminC = new AdminController($db, $auth, $audit, $deletion = new UserDeletion($db, $audit));
         $myC = new MyDataController(new MyData($db), $deletion);
         $logsC = new LogsController($db);
-        $analyticsC = new AnalyticsController(new OverviewService($db));
+        $analyticsC = new AnalyticsController(new OverviewService($db), new LearningStats($db), new SiteStatus($db, $config->storagePath(), $config->root() . '/database/migrations'));
         $exportC = new ExportController(new DatasetExporter($db), $audit);
         $quizC = new QuizController($attempts);
         $quizAdminC = new QuizAdminController($db, $quizzes);
@@ -303,6 +305,8 @@ final class App
         $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);
         $r->add('GET', '/api/admin/security-events', $logsC->securityEvents(...), $admin);
         $r->add('GET', '/api/admin/analytics/overview', $analyticsC->overview(...), $admin + ['rateLimit' => [30, 60]]);
+        $r->add('GET', '/api/admin/analytics/learning', $analyticsC->learning(...), $admin + ['rateLimit' => [30, 60]]);
+        $r->add('GET', '/api/admin/status', $analyticsC->status(...), $admin + ['rateLimit' => [30, 60]]);
         // Research datasets (pseudonymous). 10 exports per hour per admin; each one is audited.
         $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
         foreach (['subjects', 'topics', 'assignments', 'exams', 'resources'] as $entity) {

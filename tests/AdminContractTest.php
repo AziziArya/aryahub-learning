@@ -21,8 +21,13 @@ final class AdminContractTest extends ApiTestCase
         ],
         'analytics.js' => [
             'requests' => ['/api/admin/analytics/overview?days=30' => ['overview.activeUsers', 'overview.signedInUsers', 'overview.quizzes.attempts',
-                'overview.quizzes.averagePercentage', 'overview.dailyActiveUsers[].date', 'overview.dailyActiveUsers[].activeUsers']],
-            'js' => ['adminApi.overview(30)', 'a=d.overview??{}', 'a.quizzes?.averagePercentage', 'a.dailyActiveUsers', 'x.date,x.activeUsers'],
+                'overview.quizzes.averagePercentage', 'overview.dailyActiveUsers[].date', 'overview.dailyActiveUsers[].activeUsers'],
+                '/api/admin/analytics/learning?days=30' => ['learning.hardest[].prompt', 'learning.hardest[].quizTitle', 'learning.hardest[].answers', 'learning.hardest[].pct', 'learning.weak', 'learning.slowest', 'learning.changed', 'learning.historyAvailable']],
+            'js' => ['adminApi.learning(30)', 'l.hardest', 'x.prompt', 'x.quizTitle,x.answers,x.pct', 'l.weak', 'x.subject,x.topic', 'l.historyAvailable', 'l.slowest', 'x.seconds', 'l.changed', 'x.changes', 'adminApi.overview(30)', 'a=d.overview??{}', 'a.quizzes?.averagePercentage', 'a.dailyActiveUsers', 'x.date,x.activeUsers'],
+        ],
+        'status.js' => [
+            'requests' => ['/api/admin/status' => ['version', 'activeDay', 'activeWeek', 'lastBackupAt', 'pendingMigrations', 'errors']],
+            'js' => ['adminApi.siteStatus()', 'd.activeDay', 'd.activeWeek', 'd.lastBackupAt', 'd.version', 'd.pendingMigrations', 'd.errors', 'date(x.at)', 'x.level', 'x.message'],
         ],
         'users.js' => [
             'requests' => [
@@ -42,10 +47,10 @@ final class AdminContractTest extends ApiTestCase
         ],
         'logs.js' => [
             'requests' => [
-                '/api/admin/audit?page=1&pageSize=50' => ['audit[].action', 'audit[].entityType', 'audit[].actor.displayName', 'audit[].createdAt'],
+                '/api/admin/audit?page=1&pageSize=50' => ['audit[].action', 'audit[].entityType', 'audit[].actor.displayName', 'audit[].createdAt', 'total', 'page', 'pageSize'],
                 '/api/admin/security-events?page=1&pageSize=50' => ['events[].type', 'events[].user.displayName', 'events[].device', 'events[].createdAt'],
             ],
-            'js' => ['adminApi.audit({page:1,pageSize:50})', 'adminApi.security({page:1,pageSize:50})', 'a.audit', 'x.action', 'x.entityType',
+            'js' => ['adminApi.audit(auditQuery(', 'actionPrefix', 'entityType', 'a.total', 'a.pageSize', 'a.page', 'adminApi.security({page:1,pageSize:50})', 'a.audit', 'x.action', 'x.entityType',
                 'x.actor?.displayName', 's.events', 'x.type', 'x.user?.displayName', 'x.device?.type', 'x.createdAt'],
         ],
         'feedback.js' => [

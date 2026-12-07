@@ -22,6 +22,8 @@ export const adminApi = {
   createChallenge: (body) => api.post('/api/admin/challenges', body),
   updateChallenge: (id, body) => api.patch(`/api/admin/challenges/${encodeURIComponent(id)}`, body),
   badges: () => api.get('/api/admin/badges'),
+  learning: (days = 30) => api.get('/api/admin/analytics/learning', { query: { days } }),
+  siteStatus: () => api.get('/api/admin/status'),
   weekly: () => api.get('/api/admin/weekly-challenges'),
   createWeekly: (body) => api.post('/api/admin/weekly-challenges', body),
   deleteWeekly: (id) => api.delete(`/api/admin/weekly-challenges/${encodeURIComponent(id)}`),

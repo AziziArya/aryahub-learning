@@ -18,8 +18,8 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | G planner | done | see git log (phase G) | PHP 8.4.28 and 8.3.37: 366 tests, 365 passed, 1 skipped; js-syntax 81/0; js-import 44/0; node tests 17/0; headless Chrome: create, checklist, proposal, move, four views at 390px and 1280px |
 | H community groups, weekly challenge, search | done | see git log (phase H) | PHP 8.4.28 and 8.3.37: 373 tests, 372 passed, 1 skipped; js-syntax 85/0; js-import 46/0; headless Chrome: create group, add quiz, search, admin weekly challenge, dashboard card |
 | I dark theme, font size, my data | done | see git log (phase I) | PHP 8.4.28 and 8.3.37: 375 tests, 374 passed, 1 skipped; js-syntax 88/0; js-import 47/0; node tests 20/0; contrast of the listed pairs: lowest 5.10 light, 7.22 dark; headless Chrome: dark and extra-large text on six pages at 390px, dashboard at 1280px |
-| J admin tools | todo | | |
-| K TOTP (optional) | todo | | |
+| J admin tools | done | see git log (phase J) | PHP 8.4.28 and 8.3.37: 378 tests, 377 passed, 1 skipped; js-syntax 89/0; js-import 48/0; headless Chrome: status, analytics, logs filter, moderation at 390px and 1280px |
+| K TOTP (optional) | not done (deliberate) | | |
 | Final: checks, docs, 0.7.0, zip | todo | | |
 
 ## Notes for the final report
@@ -39,3 +39,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Phase H: migration 016_study_groups.sql (gate: groups and weekly challenge off before it; search works without it). Group quizzes are limited to official or approved public quizzes, so a group never shows unreviewed content; private group-only quizzes are NOT built (needs the owner's decision). No QR code (it needs an encoder; none written). Short names and hiding from rankings already existed.
 - Phase H unverified (UNKNOWN): joining from a second real account in a browser (covered by PHP tests), clipboard copy of the share link.
 - Phase I: no migration. No automated accessibility audit tool was available; only the contrast pairs are measured. Screen reader and keyboard-only passes: UNKNOWN.
+- Phase J: no migration. FrontendNavTest's admin route/tab count went from 11 to 12 for the new status page. Moderation queue, reports and the publishing setting already existed; admin tables already scroll inside their box.
+- Phase K not done: with one admin, no SSH and no way to test the host clock or the owner's authenticator from here, the risk of a complete lock-out cannot be tested end to end; the task says not to build it in that case.

@@ -1,0 +1,6 @@
+import { h } from '../../core/dom.js'; import { adminApi } from '../../api/admin.js'; import { page,stat,table,badge,date,apiError } from './common.js'; export const title='وضعیت سایت';
+export async function render({go}){try{const d=await adminApi.siteStatus();return page(title,'کاربران فعال، پشتیبان، migrationها و آخرین خطاها.',go,'/admin/status',
+h('section',{class:'stats-grid'},stat('فعال در ۲۴ ساعت',d.activeDay),stat('فعال در ۷ روز',d.activeWeek)),
+h('section',{class:'section'},h('h2',{},'پشتیبان'),d.lastBackupAt?h('p',{},'آخرین پشتیبان: ',h('bdi',{},date(d.lastBackupAt))):h('p',{class:'alert alert--warn'},'هنوز هیچ فایل پشتیبانی پیدا نشد. cron پشتیبان را بررسی کنید.'),h('p',{class:'meta'},`نسخه: ${d.version}`)),
+h('section',{class:'section'},h('h2',{},'migrationهای اجرانشده'),d.pendingMigrations.length?h('ul',{},...d.pendingMigrations.map(x=>h('li',{},h('bdi',{dir:'ltr'},x)))):h('p',{},'همه اجرا شده‌اند.')),
+h('section',{class:'section'},h('h2',{},'آخرین خطاها'),d.errors.length?table(['زمان','سطح','پیام'],d.errors.map(x=>[date(x.at),badge(x.level,x.level==='error'?'bad':'warn'),h('bdi',{dir:'ltr'},x.message)])):h('p',{},'خطایی در گزارش‌ها نیست.')))}catch(e){return page(title,'وضعیت سایت.',go,'/admin/status',apiError(e))}}

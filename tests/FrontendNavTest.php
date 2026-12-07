@@ -51,7 +51,7 @@ final class FrontendNavTest extends TestCase
     {
         $main = $this->src('main.js');
         preg_match_all("/\{ path: '(\/admin[^']*)', access: '(\w+)'/", $main, $m, PREG_SET_ORDER);
-        $this->assertSame(11, count($m), 'eleven admin routes');
+        $this->assertSame(12, count($m), 'twelve admin routes (0.7.0 adds site status)');
         foreach ($m as [, $path, $access]) { $this->assertSame('admin', $access, "$path is an admin route"); }
         $this->assertContains("{ path: '/admin/export', access: 'admin', load: () => import('./pages/admin/export.js') }", $main);
         // Signed out: to the login page. Signed in but not an admin: the forbidden page, and the page module is never loaded.
@@ -92,7 +92,7 @@ final class FrontendNavTest extends TestCase
 
         $this->assertSame(1, preg_match('/export const adminNav=.*?\[(\[".*?"\])\]\.map/u', $this->src('pages/admin/common.js'), $m), 'the admin tab list is found');
         preg_match_all('/\["[^"]+","([^"]+)"\]/u', $m[1], $tabs);
-        $this->assertSame(11, count($tabs[1]), 'eleven admin tabs');
+        $this->assertSame(12, count($tabs[1]), 'twelve admin tabs (0.7.0 adds site status)');
         $this->assertSame($tabs[1], array_values(array_unique($tabs[1])), 'admin tab labels are unique');
         $this->assertContains("['exams','امتحان‌ها']", $this->src('pages/admin/content.js'));
     }
