@@ -12,7 +12,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | A preparation | done | this commit | baseline PHP 8.4.28: 327 tests, 326 passed, 1 skipped; js-syntax 69/0; js-import 40/0 |
 | B foundations (time, dialog, password help, temporary password, backup, .htaccess) | done | see git log (phase B) | PHP 8.4.28 and 8.3.37: 338 tests, 337 passed, 1 skipped; js-syntax 70/0; js-import 41/0; node --test tests/js: 3/0 |
 | C PWA and offline queue | done | see git log (phase C) | PHP 8.4.28 and 8.3.37: 345 tests, 344 passed, 1 skipped; js-syntax 73/0; js-import 41/0; node tests 11/0; local headless Chrome: worker, install criteria, offline save, offline page, resend, update bar |
-| D quiz engine v2, AI import | todo | | |
+| D quiz engine v2, AI import | done | see git log (phase D) | PHP 8.4.28 and 8.3.37: 354 tests, 353 passed, 1 skipped; js-syntax 76/0; js-import 42/0; node tests 14/0; headless Chrome: prompt, errors, preview, save, matching/ordering/fill-blank attempt and result, admin pages |
 | E language quizzes | todo | | |
 | F mistakes, spaced repetition, missions | todo | | |
 | G planner | todo | | |
@@ -30,3 +30,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Root cause of garbled date order: `bdi { direction: ltr }` in base.css (fixed).
 - Phase C unverified (UNKNOWN): real Android/iOS devices, the install prompt UI, iOS standalone and safe areas, LiteSpeed headers for sw.js and the manifest type. The desktop app browser pane cannot register service workers; the check used headless Chrome.
 - Phase C added an optional `ifUpdatedAt` field to PATCH tasks and notes (409 EDIT_CONFLICT).
+- Phase D: migration 013_app_settings.sql (gate: without it student quizzes always need approval). The new question types need no migration (questions.metadata.kind). Behaviour change to mention: a student can now take their own published private quiz; the two achievement counters for published community quizzes count public ones only.
+- Phase D unverified: real chatbot outputs (the broken-input tests are hand-written imitations).

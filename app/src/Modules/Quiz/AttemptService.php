@@ -43,9 +43,10 @@ final class AttemptService
     // ---------- discovery ----------
 
     /** Quizzes a student may start: published, with a frozen current version, official or public. @return array<string, mixed> */
-    public function visibleQuiz(string $quizId): array
+    public function visibleQuiz(string $quizId, string $viewerId): array
     {
-        $q = $this->db->one("SELECT * FROM quizzes WHERE id = ? AND status = 'published' AND current_version_id IS NOT NULL AND (quiz_type = 'official' OR visibility = 'public')", [$quizId]);
+        // A student's own published quiz is open to them even while it is not public.
+        $q = $this->db->one("SELECT * FROM quizzes WHERE id = ? AND status = 'published' AND current_version_id IS NOT NULL AND (quiz_type = 'official' OR visibility = 'public' OR created_by = ?)", [$quizId, $viewerId]);
         return $q ?? throw HttpException::notFound('Quiz not found.');
     }
 
@@ -60,16 +61,16 @@ final class AttemptService
                     (SELECT COUNT(*) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.user_id = ? AND a.status = 'submitted') AS my_attempts,
                     (SELECT MAX(a.percentage) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.user_id = ? AND a.status = 'submitted') AS my_best,
                     (SELECT a.id FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.user_id = ? AND a.status = 'in_progress' LIMIT 1) AS open_attempt
-               FROM quizzes z WHERE z.status = 'published' AND z.current_version_id IS NOT NULL AND (z.quiz_type = 'official' OR z.visibility = 'public')
+               FROM quizzes z WHERE z.status = 'published' AND z.current_version_id IS NOT NULL AND (z.quiz_type = 'official' OR z.visibility = 'public' OR z.created_by = ?)
                 AND (? IS NULL OR z.subject_id = ?) AND (? IS NULL OR z.quiz_type = ?) ORDER BY z.published_at DESC, z.id DESC LIMIT 200",
-            [$u->userId, $u->userId, $u->userId, $subjectId, $subjectId, $type, $type]);
+            [$u->userId, $u->userId, $u->userId, $u->userId, $subjectId, $subjectId, $type, $type]);
         return array_map(fn(array $r): array => $this->summary($r, $u) + ['myAttempts' => (int) $r['my_attempts'], 'myBestPercentage' => $r['my_best'] === null ? null : (float) $r['my_best'], 'openAttemptId' => $r['open_attempt']], $rows);
     }
 
     /** @return array<string, mixed> */
     public function detailFor(Principal $u, string $quizId): array
     {
-        $q = $this->visibleQuiz($quizId);
+        $q = $this->visibleQuiz($quizId, $u->userId);
         $s = $this->quizzes->settings($q['current_version_id']);
         $q['question_count'] = (int) $this->db->value('SELECT COUNT(*) FROM questions WHERE quiz_version_id = ?', [$q['current_version_id']]);
         $extra = $this->db->one('SELECT (SELECT display_name FROM users WHERE id = ?) AS creator_name, ROUND(AVG(rating), 1) AS rating_avg, COUNT(*) AS rating_n FROM quiz_ratings WHERE quiz_id = ?', [$q['created_by'], $quizId]);
@@ -77,7 +78,7 @@ final class AttemptService
         $used = (int) $this->db->value("SELECT COUNT(*) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status <> 'in_progress'", [$quizId, $u->userId]);
         $open = $this->db->value("SELECT a.id FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status = 'in_progress' LIMIT 1", [$quizId, $u->userId]);
         $this->events->record($u->userId, 'quiz_viewed', null, 'quiz', $quizId);
-        return $this->summary($q, $u) + ['attemptsUsed' => $used, 'attemptsRemaining' => $s['max_attempts'] === null ? null : max(0, $s['max_attempts'] - $used), 'openAttemptId' => $open];
+        return $this->summary($q, $u) + ['own' => $q['created_by'] === $u->userId, 'attemptsUsed' => $used, 'attemptsRemaining' => $s['max_attempts'] === null ? null : max(0, $s['max_attempts'] - $used), 'openAttemptId' => $open];
     }
 
     /** @param array<string, mixed> $q @return array<string, mixed> */
@@ -95,7 +96,7 @@ final class AttemptService
     /** Starts a new attempt or resumes the open one. @return array<string, mixed> */
     public function start(Principal $u, string $quizId): array
     {
-        $quiz = $this->visibleQuiz($quizId);
+        $quiz = $this->visibleQuiz($quizId, $u->userId);
         $vid = $quiz['current_version_id'];
         $settings = $this->quizzes->settings($vid);
         try {
@@ -142,7 +143,7 @@ final class AttemptService
         return [
             'attemptId' => $attemptId, 'status' => 'in_progress', 'quizId' => $this->db->value('SELECT quiz_id FROM quiz_versions WHERE id = ?', [$vid]),
             'startedAt' => Clock::iso($a['started_at']), 'expiresAt' => Clock::iso($expires), 'remainingSeconds' => $expires === null ? null : max(0, Clock::ts($expires) - Clock::now()->getTimestamp()),
-            'questions' => $this->studentQuestions($vid, $attemptId, $settings), 'answers' => $this->savedAnswers($attemptId),
+            'language' => $this->quizzes->language($vid), 'questions' => $this->studentQuestions($vid, $attemptId, $settings), 'answers' => $this->savedAnswers($attemptId),
         ];
     }
 
@@ -211,12 +212,22 @@ final class AttemptService
             $g = $graded[$q['id']] ?? null;
             $status = $g === null || $g['is_correct'] === null ? 'unanswered' : ((int) $g['is_correct'] === 1 ? 'correct' : 'incorrect');
             $item = ['questionId' => $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'points' => (int) $q['points'], 'pointsEarned' => $g === null ? 0 : (int) round((float) $g['points_earned']), 'status' => $status, 'answer' => $saved[$q['id']] ?? null];
-            if ($q['question_type'] !== 'short_answer') {
+            $text = in_array($q['question_type'], QuizSchema::TEXT_TYPES, true);
+            if ($q['question_type'] === 'matching') {
+                $rights = array_column($q['options'], 'match', 'key');
+                $given = $saved[$q['id']]['matches'] ?? [];
+                $item['pairs'] = array_map(static fn(array $o): array => ['left' => $o['option_text'], 'chosen' => $rights[$given[$o['id']] ?? ''] ?? null]
+                    + ($reveal ? ['right' => $o['match']] : []), $q['options']);
+            } elseif ($q['question_type'] === 'ordering') {
+                $texts = array_column($q['options'], 'option_text', 'key');
+                $item['yourOrder'] = array_map(static fn(string $k): ?string => $texts[$k] ?? null, $saved[$q['id']]['order'] ?? []);
+                if ($reveal) { $item['correctOrder'] = array_column($q['options'], 'option_text'); }
+            } elseif (!$text) {
                 $picked = $saved[$q['id']]['optionIds'] ?? [];
                 $item['options'] = array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text'], 'selected' => in_array($o['id'], $picked, true)] + ($reveal ? ['correct' => (bool) $o['is_correct']] : []), $q['options']);
             }
             if ($reveal) {
-                if ($q['question_type'] === 'short_answer') { $item['acceptedAnswers'] = array_column($q['options'], 'option_text'); }
+                if ($text) { $item['acceptedAnswers'] = array_column($q['options'], 'option_text'); }
                 $item['explanation'] = $q['explanation'];
             }
             $review[] = $item;
@@ -229,7 +240,7 @@ final class AttemptService
             'score' => (float) $a['score'], 'maxScore' => (float) $a['max_score'], 'percentage' => (float) $a['percentage'],
             'correct' => (int) $a['correct_count'], 'incorrect' => (int) $a['incorrect_count'], 'unanswered' => (int) $a['unanswered_count'],
             'passed' => $pass === null ? null : (float) $a['percentage'] >= $pass, 'timedOut' => (bool) $a['timed_out'],
-            'answersRevealed' => $reveal, 'questions' => $review,
+            'answersRevealed' => $reveal, 'language' => $this->quizzes->language($vid), 'questions' => $review,
         ];
     }
 
@@ -285,10 +296,24 @@ final class AttemptService
     private function studentQuestions(string $vid, string $seed, array $settings): array
     {
         $qs = [];
+        $mix = static function (array $list, string $salt) use ($seed): array {
+            usort($list, static fn(array $x, array $y): int => strcmp(Crypto::hmac($seed . $x['id'], $salt), Crypto::hmac($seed . $y['id'], $salt)));
+            return $list;
+        };
         foreach ($this->quizzes->questionRows($vid) as $q) {
-            $opts = array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], $q['question_type'] === 'short_answer' ? [] : $q['options']);   // never is_correct, never short answers
+            $meta = json_decode((string) $q['metadata'], true) ?: [];
+            $text = in_array($q['question_type'], QuizSchema::TEXT_TYPES, true);
+            $opts = array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], $text ? [] : $q['options']);   // never is_correct, never typed answers
+            $extra = isset($meta['hint']) ? ['hint' => $meta['hint']] : [];
+            if ($q['question_type'] === 'matching') {
+                $extra['choices'] = $mix(array_map(static fn(array $o): array => ['id' => $o['key'], 'text' => $o['match']], $q['options']), 'm');
+            } elseif ($q['question_type'] === 'ordering') {
+                $right = array_column($q['options'], 'key');
+                $opts = $mix(array_map(static fn(array $o): array => ['id' => $o['key'], 'text' => $o['option_text']], $q['options']), 'r');
+                if (array_column($opts, 'id') === $right) { $opts[] = array_shift($opts); }   // never hand out the solved order
+            }
             if ($settings['shuffle_options'] && in_array($q['question_type'], ['single_choice', 'multiple_choice'], true)) { usort($opts, fn($x, $y) => strcmp(Crypto::hmac($seed . $x['id'], 'o'), Crypto::hmac($seed . $y['id'], 'o'))); }
-            $qs[] = ['id' => $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'points' => (int) $q['points'], 'options' => $opts];
+            $qs[] = ['id' => $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'points' => (int) $q['points'], 'options' => $opts] + $extra;
         }
         if ($settings['shuffle_questions']) { usort($qs, fn($x, $y) => strcmp(Crypto::hmac($seed . $x['id'], 'q'), Crypto::hmac($seed . $y['id'], 'q'))); }
         return $qs;
@@ -328,7 +353,25 @@ final class AttemptService
         if ($payload === null) { return null; }
         $bad = static fn(string $f, string $m): HttpException => HttpException::validation([['field' => $f, 'message' => $m]]);
         if (!is_array($payload)) { throw $bad('answer', 'Send an object.'); }
-        if ($q['question_type'] === 'short_answer') {
+        if ($q['question_type'] === 'matching') {
+            if (array_keys($payload) !== ['matches'] || !is_array($payload['matches'])) { throw $bad('matches', 'Send {"matches": {optionId: choiceId}}.'); }
+            $lefts = array_column($q['options'], 'id'); $keys = array_column($q['options'], 'key'); $out = []; $used = [];
+            foreach ($payload['matches'] as $left => $choice) {
+                if (!in_array((string) $left, $lefts, true) || !is_string($choice) || !in_array($choice, $keys, true)) { throw new HttpException(422, 'INVALID_OPTION', 'That option does not belong to this question.'); }
+                if (isset($used[$choice])) { throw $bad('matches', 'Each choice can be used once.'); }
+                $used[$choice] = true; $out[(string) $left] = $choice;
+            }
+            return $out === [] ? null : ['matches' => $out];
+        }
+        if ($q['question_type'] === 'ordering') {
+            if (array_keys($payload) !== ['order'] || !is_array($payload['order']) || !array_is_list($payload['order'])) { throw $bad('order', 'Send {"order": ["..."]}.'); }
+            if ($payload['order'] === []) { return null; }
+            $keys = array_column($q['options'], 'key');
+            foreach ($payload['order'] as $k) { if (!is_string($k) || !in_array($k, $keys, true)) { throw new HttpException(422, 'INVALID_OPTION', 'That option does not belong to this question.'); } }
+            if (count($payload['order']) !== count($keys) || count(array_unique($payload['order'])) !== count($keys)) { throw $bad('order', 'Put every item once.'); }
+            return ['order' => $payload['order']];
+        }
+        if (in_array($q['question_type'], QuizSchema::TEXT_TYPES, true)) {
             if (array_keys($payload) !== ['text'] || !is_string($payload['text'])) { throw $bad('text', 'Send {"text": "..."}.'); }
             $t = trim($payload['text']);
             if (mb_strlen($t) > 500) { throw $bad('text', 'Use at most 500 characters.'); }
@@ -351,7 +394,7 @@ final class AttemptService
         $vid = $a['quiz_version_id'];
         $questions = array_map(static fn(array $q): array => [
             'id' => $q['id'], 'type' => $q['question_type'], 'points' => (int) $q['points'], 'case_sensitive' => (bool) ((json_decode((string) $q['metadata'], true) ?: [])['case_sensitive'] ?? false),
-            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text'], 'is_correct' => (int) $o['is_correct'] === 1], $q['options']),
+            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text'], 'is_correct' => (int) $o['is_correct'] === 1, 'key' => $o['key']], $q['options']),
         ], $this->quizzes->questionRows($vid));
         $answers = $this->savedAnswers($a['id']);
         $r = Scorer::score($questions, $answers);

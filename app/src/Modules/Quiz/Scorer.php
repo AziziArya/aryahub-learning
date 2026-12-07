@@ -9,7 +9,8 @@ namespace AryaHub\Modules\Quiz;
  *
  * Rules (documented product decisions): every question is all-or-nothing; multiple_choice needs the EXACT set of correct options;
  * short_answer matches an accepted answer after normalisation (trim, collapse spaces, case-fold unless case_sensitive,
- * Arabic/Persian letter variants unified, zero-width joiners ignored).
+ * Arabic/Persian letter variants unified, zero-width joiners ignored). fill_blank is graded like short_answer.
+ * matching needs every pair right and ordering needs the whole sequence right: no partial points.
  */
 final class Scorer
 {
@@ -37,7 +38,18 @@ final class Scorer
     private static function grade(array $q, ?array $a): string
     {
         if ($a === null) { return 'unanswered'; }
-        if ($q['type'] === 'short_answer') {
+        if ($q['type'] === 'matching') {
+            $given = $a['matches'] ?? [];
+            if ($given === []) { return 'unanswered'; }
+            foreach ($q['options'] as $o) { if (($given[$o['id']] ?? null) !== $o['key']) { return 'incorrect'; } }
+            return 'correct';
+        }
+        if ($q['type'] === 'ordering') {
+            $given = $a['order'] ?? [];
+            if ($given === []) { return 'unanswered'; }
+            return $given === array_column($q['options'], 'key') ? 'correct' : 'incorrect';   // options arrive in the correct order
+        }
+        if (in_array($q['type'], QuizSchema::TEXT_TYPES, true)) {
             $text = $a['text'] ?? '';
             if (!is_string($text) || trim($text) === '') { return 'unanswered'; }
             $cs = (bool) ($q['case_sensitive'] ?? false);

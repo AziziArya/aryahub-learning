@@ -282,3 +282,8 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .builder-option__mark { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--control); }
 .builder-option__mark input, .profile input[type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--indigo); }
 .banner--action { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3); }
+.match-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--s-2); align-items: center; }
+.order-list { display: grid; gap: var(--s-2); padding-inline-start: var(--s-5); }
+.order-list li > span { display: inline-block; min-inline-size: 8rem; vertical-align: middle; }
+.order-list li > .btn { margin-inline-start: var(--s-2); vertical-align: middle; }
+.check { display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--target); }

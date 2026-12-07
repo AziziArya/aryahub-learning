@@ -558,6 +558,14 @@ CREATE TABLE temporary_passwords (
   PRIMARY KEY (user_id),
   CONSTRAINT fk_temp_pw_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 013_app_settings.sql
+-- Choices the administrator makes inside the app (for example how student quizzes become public). Additive only.
+CREATE TABLE app_settings (
+  name VARCHAR(64) NOT NULL,
+  value VARCHAR(200) NOT NULL,
+  updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -569,6 +577,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('009_wave2.sq
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('010_answer_saves.sql', 'f43190aa011ebc678633965cc223b838759a81da8c26cef00053254858c61345', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('011_content_suggestions.sql', 'a3ed8fe5c5e5ac9738be08f74b1fe8f4d7ac6d62118bb26cf405097ec2a44d0d', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('012_temporary_passwords.sql', '4ba042cdd1afd544f1dd1819feddd17a4b08673e6d5202a14c6f0a21087bbf09', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('013_app_settings.sql', '5981d540986e36ff97408f500e31a859b2a3ce484d4845bceb32e27185759280', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

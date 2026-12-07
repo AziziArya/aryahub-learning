@@ -145,12 +145,16 @@ final class QuizService
         $stored = json_decode((string) $v['settings'], true) ?: [];
         $def = ['schema_version' => QuizSchema::VERSION, 'title' => $v['title'], 'description' => (string) ($v['description'] ?? ''), 'difficulty' => $stored['meta']['difficulty'] ?? null,
                 'estimated_duration_minutes' => $stored['meta']['estimated_duration_minutes'] ?? null, 'settings' => $stored['settings'] ?? [], 'questions' => []];
+        foreach (['language', 'topic'] as $k) { if (!empty($stored['meta'][$k])) { $def[$k] = $stored['meta'][$k]; } }
         foreach ($this->questionRows($versionId) as $q) {
             $meta = json_decode((string) $q['metadata'], true) ?: [];
             $nq = ['id' => $meta['key'] ?? $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'explanation' => (string) ($q['explanation'] ?? ''), 'points' => (int) $q['points'], 'difficulty' => $q['difficulty']];
             if ($q['question_type'] === 'true_false') { $nq['correct_answer'] = (bool) $q['options'][0]['is_correct']; }
-            elseif ($q['question_type'] === 'short_answer') { $nq['accepted_answers'] = array_column($q['options'], 'option_text'); $nq['case_sensitive'] = (bool) ($meta['case_sensitive'] ?? false); }
+            elseif (in_array($q['question_type'], QuizSchema::TEXT_TYPES, true)) { $nq['accepted_answers'] = array_column($q['options'], 'option_text'); $nq['case_sensitive'] = (bool) ($meta['case_sensitive'] ?? false); }
+            elseif ($q['question_type'] === 'matching') { $nq['pairs'] = array_map(static fn(array $o): array => ['left' => $o['option_text'], 'right' => $o['match']], $q['options']); }
+            elseif ($q['question_type'] === 'ordering') { $nq['items'] = array_column($q['options'], 'option_text'); }
             else { $nq['options'] = array_map(static fn(array $o): array => ['text' => $o['option_text'], 'correct' => (bool) $o['is_correct']], $q['options']); }
+            foreach (['hint', 'topic'] as $k) { if (!empty($meta[$k])) { $nq[$k] = $meta[$k]; } }
             $def['questions'][] = $nq;
         }
         return $def;
@@ -161,11 +165,24 @@ final class QuizService
     {
         $qs = $this->db->all('SELECT id, question_type, prompt, explanation, position, points, difficulty, metadata FROM questions WHERE quiz_version_id = ? ORDER BY position', [$versionId]);
         $opts = [];
-        foreach ($this->db->all('SELECT o.id, o.question_id, o.option_text, o.position, o.is_correct FROM question_options o JOIN questions q ON q.id = o.question_id WHERE q.quiz_version_id = ? ORDER BY o.position', [$versionId]) as $o) {
+        foreach ($this->db->all('SELECT o.id, o.question_id, o.option_text, o.position, o.is_correct, o.metadata FROM question_options o JOIN questions q ON q.id = o.question_id WHERE q.quiz_version_id = ? ORDER BY o.position', [$versionId]) as $o) {
+            $extra = json_decode((string) $o['metadata'], true) ?: [];
+            unset($o['metadata']);
+            $o['match'] = $extra['match'] ?? null; $o['key'] = $extra['key'] ?? null;
             $opts[$o['question_id']][] = $o;
         }
-        foreach ($qs as &$q) { $q['options'] = $opts[$q['id']] ?? []; }
+        foreach ($qs as &$q) {
+            $q['options'] = $opts[$q['id']] ?? [];
+            // fill_blank, matching and ordering share a column value with an older type; metadata.kind names the real one.
+            $q['question_type'] = (json_decode((string) $q['metadata'], true) ?: [])['kind'] ?? $q['question_type'];
+        }
         return $qs;
+    }
+
+    /** The quiz language of a stored version (for reading words aloud), or null when the author gave none. */
+    public function language(string $versionId): ?string
+    {
+        return (json_decode((string) $this->db->value('SELECT settings FROM quiz_versions WHERE id = ?', [$versionId]), true) ?: [])['meta']['language'] ?? null;
     }
 
     /** @return array<string, mixed> settings with defaults, for a stored version */
@@ -198,7 +215,7 @@ final class QuizService
     /** @param array<string, mixed> $norm */
     private function settingsJson(array $norm): string
     {
-        return json_encode(['settings' => $norm['settings'], 'meta' => ['difficulty' => $norm['difficulty'], 'estimated_duration_minutes' => $norm['estimated_duration_minutes']]], JSON_THROW_ON_ERROR);
+        return json_encode(['settings' => $norm['settings'], 'meta' => ['difficulty' => $norm['difficulty'], 'estimated_duration_minutes' => $norm['estimated_duration_minutes']] + array_intersect_key($norm, ['language' => 1, 'topic' => 1])], JSON_THROW_ON_ERROR);
     }
 
     /** @param array<string, mixed> $norm */
@@ -216,16 +233,22 @@ final class QuizService
         $this->assertDraft($versionId);
         foreach ($norm['questions'] as $pos => $q) {
             $qid = Ids::uuidv7();
-            $meta = ['key' => $q['id']] + ($q['type'] === 'short_answer' ? ['case_sensitive' => $q['case_sensitive']] : []);
+            $base = ['fill_blank' => 'short_answer', 'matching' => 'multiple_choice', 'ordering' => 'multiple_choice'][$q['type']] ?? $q['type'];
+            $meta = ['key' => $q['id']] + ($base === 'short_answer' ? ['case_sensitive' => $q['case_sensitive']] : []) + ($base === $q['type'] ? [] : ['kind' => $q['type']])
+                + array_intersect_key($q, ['hint' => 1, 'topic' => 1]);
             $this->db->exec('INSERT INTO questions (id, quiz_version_id, question_type, prompt, explanation, position, points, difficulty, metadata) VALUES (?,?,?,?,?,?,?,?,?)',
-                [$qid, $versionId, $q['type'], $q['prompt'], $q['explanation'] ?: null, $pos, $q['points'], $q['difficulty'], json_encode($meta, JSON_THROW_ON_ERROR)]);
+                [$qid, $versionId, $base, $q['prompt'], $q['explanation'] ?: null, $pos, $q['points'], $q['difficulty'], json_encode($meta, JSON_THROW_ON_ERROR)]);
+            // The key is a random public name: for ordering items and matching choices the row ids would give the answer away.
+            $key = static fn(): string => bin2hex(random_bytes(8));
             $rows = match ($q['type']) {
                 'true_false' => [['True', $q['correct_answer'] === true], ['False', $q['correct_answer'] === false]],
-                'short_answer' => array_map(static fn(string $a): array => [$a, true], $q['accepted_answers']),
+                'matching' => array_map(static fn(array $x): array => [$x['left'], true, ['match' => $x['right'], 'key' => $key()]], $q['pairs']),
+                'ordering' => array_map(static fn(string $x): array => [$x, true, ['key' => $key()]], $q['items']),
+                'short_answer', 'fill_blank' => array_map(static fn(string $a): array => [$a, true], $q['accepted_answers']),
                 default => array_map(static fn(array $o): array => [$o['text'], $o['correct']], $q['options']),
             };
-            foreach ($rows as $p => [$text, $ok]) {
-                $this->db->exec('INSERT INTO question_options (id, question_id, option_text, position, is_correct) VALUES (?,?,?,?,?)', [Ids::uuidv7(), $qid, $text, $p, $ok ? 1 : 0]);
+            foreach ($rows as $p => $row) {
+                $this->db->exec('INSERT INTO question_options (id, question_id, option_text, position, is_correct, metadata) VALUES (?,?,?,?,?,?)', [Ids::uuidv7(), $qid, $row[0], $p, $row[1] ? 1 : 0, json_encode((object) ($row[2] ?? []), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
             }
         }
     }

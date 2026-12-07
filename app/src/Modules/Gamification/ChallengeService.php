@@ -39,7 +39,7 @@ final class ChallengeService
             'tasks_completed' => $q("SELECT COUNT(*) FROM tasks WHERE user_id = ? AND status = 'completed' AND completed_at BETWEEN ? AND ?"),
             'focus_minutes' => $q("SELECT FLOOR(COALESCE(SUM(focus_seconds), 0) / 60) FROM focus_sessions WHERE user_id = ? AND status = 'completed' AND timer_type NOT IN ('short_break','long_break') AND ended_at BETWEEN ? AND ?"),
             'assignments_completed' => $q("SELECT COUNT(*) FROM assignment_user_states WHERE user_id = ? AND status = 'completed' AND completed_at BETWEEN ? AND ?"),
-            'quizzes_created' => $q("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND quiz_type = 'community' AND published_at BETWEEN ? AND ?"),
+            'quizzes_created' => $q("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND quiz_type = 'community' AND visibility = 'public' AND published_at BETWEEN ? AND ?"),
             default => 0,
         };
     }

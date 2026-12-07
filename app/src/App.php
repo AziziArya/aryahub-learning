@@ -56,6 +56,7 @@ use AryaHub\Modules\Quiz\AttemptService;
 use AryaHub\Modules\Quiz\QuizAdminController;
 use AryaHub\Modules\Quiz\QuizController;
 use AryaHub\Modules\Quiz\QuizService;
+use AryaHub\Modules\Quiz\QuizAiController;
 use AryaHub\Security\Cookies;
 use AryaHub\Security\Passwords;
 use AryaHub\Security\Csrf;
@@ -103,7 +104,9 @@ final class App
         $src = new SourceGuard($db);
         $focus = new FocusService($db, $events, $gam, $src);
         $wsC = new WorkspaceController(new TaskService($db, $events, $gam, $src), new NoteService($db, $events, $src), new GoalService($db, $events), $focus, new ProgressService($db, $gam));
-        $commC = new CommunityController(new CommunityService($db, $quizzes, $events, $audit, $gam, $config->community()), $quizzes);
+        $community = new CommunityService($db, $quizzes, $events, $audit, $gam, $config->community());
+        $commC = new CommunityController($community, $quizzes);
+        $aiC = new QuizAiController($quizzes, $community);
         $fbC = new FeedbackController($db, $events, $audit);
         $gamC = new GamificationController($gam, new LeaderboardService($db), $gam->challenges);
 
@@ -163,6 +166,15 @@ final class App
         $r->add('POST', '/api/attempts/{id}/submit', $quizC->submit(...), ['rateLimit' => [30, 60]]);
         $r->add('GET', '/api/attempts/{id}/result', $quizC->result(...));
         $r->add('POST', '/api/attempts/{id}/abandon', $quizC->abandon(...));
+
+        // quizzes written with a chatbot (the platform calls no AI service; hourly budgets per person)
+        $r->add('GET', '/api/quiz-ai/info', $aiC->info(...));
+        $r->add('POST', '/api/quiz-ai/check', $aiC->check(...), ['rateLimit' => [60, 3600]]);
+        $r->add('POST', '/api/quiz-ai/save', $aiC->save(...), ['rateLimit' => [15, 3600]]);
+        $r->add('GET', '/api/admin/quizzes/{id}/json', $aiC->export(...), $admin);
+        $r->add('POST', '/api/admin/moderation/quizzes/{id}/hide', $commC->hide(...), $admin);
+        $r->add('GET', '/api/admin/settings/community-publishing', $commC->publishingSetting(...), $admin);
+        $r->add('PUT', '/api/admin/settings/community-publishing', $commC->setPublishingSetting(...), $admin);
 
         // workspace (student-private)
         $r->add('GET', '/api/workspace/tasks', $wsC->listTasks(...));

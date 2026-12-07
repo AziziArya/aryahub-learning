@@ -60,7 +60,7 @@ final class CommunityController extends ApiController
         $id = self::id($p); $this->svc->show($this->me($r)->userId, $id);
         $v = $this->quizzes->versionRow($id, self::version($p)) ?? throw HttpException::notFound('Version not found.');
         $qs = array_map(static fn(array $q): array => ['id' => $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'points' => (int) $q['points'],
-            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], $q['question_type'] === 'short_answer' ? [] : $q['options'])], $this->quizzes->questionRows($v['id']));
+            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], in_array($q['question_type'], \AryaHub\Modules\Quiz\QuizSchema::TEXT_TYPES, true) ? [] : $q['options'])], $this->quizzes->questionRows($v['id']));
         return Response::json(['preview' => ['title' => $v['title'], 'description' => $v['description'], 'published' => $v['published_at'] !== null, 'settings' => $this->quizzes->settings($v['id']), 'questions' => $qs]]);
     }
 
@@ -91,6 +91,17 @@ final class CommunityController extends ApiController
     {
         $in = Validator::validate($r->json(), ['note' => ['type' => 'string', 'trim' => true, 'required' => true, 'min' => 3, 'max' => 500]]);
         return Response::json($this->svc->reject($this->me($r), self::id($p), $in['note']));
+    }
+
+    public function hide(Request $r, array $p): Response { Validator::validate($r->json(), []); $this->svc->hide($this->me($r), self::id($p)); return Response::noContent(); }
+
+    public function publishingSetting(Request $r): Response { return Response::json($this->svc->publishingSetting()); }
+
+    public function setPublishingSetting(Request $r): Response
+    {
+        $in = Validator::validate($r->json(), ['mode' => ['type' => 'string', 'required' => true, 'enum' => ['review', 'direct']]]);
+        $this->svc->setPublishingMode($this->me($r), $in['mode']);
+        return Response::json($this->svc->publishingSetting());
     }
 
     public function reports(Request $r): Response

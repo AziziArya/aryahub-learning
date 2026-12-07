@@ -15,20 +15,25 @@ namespace AryaHub\Modules\Quiz;
  *     { "id": "q1", "type": "single_choice|multiple_choice", "prompt": "...", "explanation": "...", "points": 1,
  *       "options": [ {"text": "...", "correct": true}, ... ] },
  *     { "type": "true_false", "prompt": "...", "correct_answer": true },
- *     { "type": "short_answer", "prompt": "...", "accepted_answers": ["..."], "case_sensitive": false }
+ *     { "type": "short_answer", "prompt": "...", "accepted_answers": ["..."], "case_sensitive": false },
+ *     { "type": "fill_blank", "prompt": "... ___ ...", "accepted_answers": ["..."] },
+ *     { "type": "matching", "prompt": "...", "pairs": [ {"left": "...", "right": "..."}, ... ] },
+ *     { "type": "ordering", "prompt": "...", "items": ["first", "second", ...] }   (listed in the correct order)
  *   ]
  * }
  */
 final class QuizSchema
 {
     public const VERSION = 1;
-    public const TYPES = ['single_choice', 'multiple_choice', 'true_false', 'short_answer'];
+    public const TYPES = ['single_choice', 'multiple_choice', 'true_false', 'short_answer', 'fill_blank', 'matching', 'ordering'];
+    /** Types answered by typing: their stored "options" are the accepted answers and are never shown before submission. */
+    public const TEXT_TYPES = ['short_answer', 'fill_blank'];
     public const DIFFICULTIES = ['easy', 'medium', 'hard'];
     public const MAX_QUESTIONS = 200;
 
-    private const TOP = ['schema_version', 'title', 'description', 'difficulty', 'estimated_duration_minutes', 'settings', 'questions'];
+    private const TOP = ['schema_version', 'title', 'description', 'difficulty', 'estimated_duration_minutes', 'language', 'topic', 'settings', 'questions'];
     private const SETTINGS = ['time_limit_seconds', 'shuffle_questions', 'shuffle_options', 'show_answers_after_submit', 'max_attempts', 'passing_percentage'];
-    private const QUESTION = ['id', 'type', 'prompt', 'explanation', 'points', 'difficulty', 'options', 'correct_answer', 'accepted_answers', 'case_sensitive'];
+    private const QUESTION = ['id', 'type', 'prompt', 'explanation', 'points', 'difficulty', 'options', 'correct_answer', 'accepted_answers', 'case_sensitive', 'hint', 'topic', 'pairs', 'items'];
 
     /** @return list<array{path: string, message: string}> empty = valid */
     public static function validate(mixed $def): array
@@ -42,6 +47,8 @@ final class QuizSchema
         if (isset($def['schema_version']) && $def['schema_version'] !== self::VERSION) { $err('schema_version', 'Unsupported schema_version (expected ' . self::VERSION . ').'); }
         self::str($def, 'title', '', true, 1, 200, $err);
         self::str($def, 'description', '', false, 0, 2000, $err);
+        self::str($def, 'topic', '', false, 0, 100, $err);
+        if (isset($def['language']) && (!is_string($def['language']) || !preg_match('/^[a-z]{2,3}(-[A-Z]{2})?$/', $def['language']))) { $err('language', 'Use a language code such as fa or en.'); }
         if (isset($def['difficulty']) && !in_array($def['difficulty'], self::DIFFICULTIES, true)) { $err('difficulty', 'Must be easy, medium or hard.'); }
         if (isset($def['estimated_duration_minutes']) && (!is_int($def['estimated_duration_minutes']) || $def['estimated_duration_minutes'] < 1 || $def['estimated_duration_minutes'] > 600)) { $err('estimated_duration_minutes', 'Must be a whole number from 1 to 600.'); }
 
@@ -76,6 +83,8 @@ final class QuizSchema
             }
             self::str($q, 'prompt', $p . '.', true, 1, 2000, $err);
             self::str($q, 'explanation', $p . '.', false, 0, 2000, $err);
+            self::str($q, 'hint', $p . '.', false, 0, 500, $err);
+            self::str($q, 'topic', $p . '.', false, 0, 100, $err);
             if (isset($q['points']) && (!is_int($q['points']) || $q['points'] < 1 || $q['points'] > 100)) { $err("$p.points", 'Must be a whole number from 1 to 100.'); }
             if (isset($q['difficulty']) && !in_array($q['difficulty'], self::DIFFICULTIES, true)) { $err("$p.difficulty", 'Must be easy, medium or hard.'); }
             $type = $q['type'] ?? null;
@@ -91,13 +100,20 @@ final class QuizSchema
         $forbid = static function (array $names) use ($q, $p, $type, $err): void {
             foreach ($names as $f) { if (array_key_exists($f, $q)) { $err("$p.$f", "Not allowed for $type questions."); } }
         };
+        if ($type === 'matching' || $type === 'ordering') {
+            $forbid(['options', 'correct_answer', 'accepted_answers', 'case_sensitive', $type === 'matching' ? 'items' : 'pairs']);
+            self::sequence($q, $type, $p, $err);
+            return;
+        }
+        $forbid(['pairs', 'items']);
         if ($type === 'true_false') {
             $forbid(['options', 'accepted_answers', 'case_sensitive']);
             if (!array_key_exists('correct_answer', $q) || !is_bool($q['correct_answer'])) { $err("$p.correct_answer", 'Required: true or false.'); }
             return;
         }
-        if ($type === 'short_answer') {
+        if (in_array($type, self::TEXT_TYPES, true)) {
             $forbid(['options', 'correct_answer']);
+            if ($type === 'fill_blank' && is_string($q['prompt'] ?? null) && !str_contains($q['prompt'], '___')) { $err("$p.prompt", 'Mark the blank with three underscores (___).'); }
             $a = $q['accepted_answers'] ?? null;
             if (!is_array($a) || !array_is_list($a) || $a === [] || count($a) > 10) { $err("$p.accepted_answers", 'Give 1 to 10 accepted answers.'); }
             else {
@@ -135,6 +151,26 @@ final class QuizSchema
     }
 
     /** @param callable(string, string): void $err */
+    private static function sequence(array $q, string $type, string $p, callable $err): void
+    {
+        $matching = $type === 'matching';
+        $field = $matching ? 'pairs' : 'items';
+        $max = $matching ? 8 : 10;
+        $list = $q[$field] ?? null;
+        if (!is_array($list) || !array_is_list($list) || count($list) < 2 || count($list) > $max) { $err("$p.$field", "Give 2 to $max $field."); return; }
+        $seen = [];
+        foreach ($list as $k => $item) {
+            if ($matching && (!is_array($item) || array_diff(array_keys($item), ['left', 'right']) !== [])) { $err("$p.pairs[$k]", 'Use {"left": ..., "right": ...}.'); continue; }
+            foreach ($matching ? ['left' => $item['left'] ?? null, 'right' => $item['right'] ?? null] : ['item' => $item] as $side => $v) {
+                if (!is_string($v) || trim($v) === '' || mb_strlen($v) > 200) { $err("$p.{$field}[$k]", 'Required text up to 200 characters.'); continue; }
+                $norm = $side . ':' . Scorer::normalizeText($v);
+                if (isset($seen[$norm])) { $err("$p.{$field}[$k]", 'Duplicate entry.'); }
+                $seen[$norm] = true;
+            }
+        }
+    }
+
+    /** @param callable(string, string): void $err */
     private static function str(array $a, string $k, string $prefix, bool $req, int $min, int $max, callable $err): void
     {
         if (!isset($a[$k])) { if ($req) { $err($prefix . $k, 'Required.'); } return; }
@@ -169,11 +205,15 @@ final class QuizSchema
             ],
             'questions' => [],
         ];
+        foreach (['language', 'topic'] as $k) { if (isset($d[$k]) && trim($d[$k]) !== '') { $out[$k] = trim($d[$k]); } }
         foreach ($d['questions'] as $n => $q) {
             $nq = ['id' => $q['id'] ?? 'q' . ($n + 1), 'type' => $q['type'], 'prompt' => trim($q['prompt']), 'explanation' => isset($q['explanation']) ? trim($q['explanation']) : '', 'points' => $q['points'] ?? 1, 'difficulty' => $q['difficulty'] ?? null];
             if ($q['type'] === 'true_false') { $nq['correct_answer'] = $q['correct_answer']; }
-            elseif ($q['type'] === 'short_answer') { $nq['accepted_answers'] = array_map('trim', $q['accepted_answers']); $nq['case_sensitive'] = $q['case_sensitive'] ?? false; }
+            elseif (in_array($q['type'], self::TEXT_TYPES, true)) { $nq['accepted_answers'] = array_map('trim', $q['accepted_answers']); $nq['case_sensitive'] = $q['case_sensitive'] ?? false; }
+            elseif ($q['type'] === 'matching') { $nq['pairs'] = array_map(static fn(array $x): array => ['left' => trim($x['left']), 'right' => trim($x['right'])], $q['pairs']); }
+            elseif ($q['type'] === 'ordering') { $nq['items'] = array_map('trim', $q['items']); }
             else { $nq['options'] = array_map(static fn(array $o): array => ['text' => trim($o['text']), 'correct' => $o['correct'] ?? false], $q['options']); }
+            foreach (['hint', 'topic'] as $k) { if (isset($q[$k]) && trim($q[$k]) !== '') { $nq[$k] = trim($q[$k]); } }
             $out['questions'][] = $nq;
         }
         // Auto ids must not collide with explicit ones.

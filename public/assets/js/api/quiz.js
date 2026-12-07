@@ -16,5 +16,9 @@ export const quizApi = {
     answers === null ? {} : { answers }
   ),
   result: (id) => api.get(`/api/attempts/${encodeURIComponent(id)}/result`),
+  aiInfo: () => api.get('/api/quiz-ai/info'),
+  aiCheck: (text) => api.post('/api/quiz-ai/check', { text }),
+  aiSave: (body) => api.post('/api/quiz-ai/save', body),
+  report: (id, reason) => api.post(`/api/quizzes/${encodeURIComponent(id)}/reports`, { reason }),
   abandon: (id) => api.post(`/api/attempts/${encodeURIComponent(id)}/abandon`),
 };

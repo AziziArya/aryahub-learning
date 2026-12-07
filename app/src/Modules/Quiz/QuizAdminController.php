@@ -79,7 +79,7 @@ final class QuizAdminController
     {
         $v = $this->quizzes->versionRow(self::id($p), self::num($p)) ?? throw HttpException::notFound('Version not found.');
         $questions = array_map(static fn(array $q): array => ['id' => $q['id'], 'type' => $q['question_type'], 'prompt' => $q['prompt'], 'points' => (int) $q['points'],
-            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], $q['question_type'] === 'short_answer' ? [] : $q['options'])], $this->quizzes->questionRows($v['id']));
+            'options' => array_map(static fn(array $o): array => ['id' => $o['id'], 'text' => $o['option_text']], in_array($q['question_type'], \AryaHub\Modules\Quiz\QuizSchema::TEXT_TYPES, true) ? [] : $q['options'])], $this->quizzes->questionRows($v['id']));
         return Response::json(['preview' => ['title' => $v['title'], 'description' => $v['description'], 'published' => $v['published_at'] !== null, 'settings' => $this->quizzes->settings($v['id']), 'questions' => $questions]]);
     }
 

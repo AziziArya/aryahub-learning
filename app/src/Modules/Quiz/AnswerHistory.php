@@ -59,6 +59,8 @@ final class AnswerHistory
     {
         $norm = static function (array $x): array {
             if (isset($x['optionIds']) && is_array($x['optionIds'])) { $ids = array_map('strval', $x['optionIds']); sort($ids); return ['optionIds' => $ids]; }
+            if (isset($x['matches']) && is_array($x['matches'])) { $m = $x['matches']; ksort($m); return ['matches' => $m]; }
+            if (isset($x['order'])) { return ['order' => $x['order']]; }
             return ['text' => (string) ($x['text'] ?? '')];
         };
         return $norm($a) === $norm($b);

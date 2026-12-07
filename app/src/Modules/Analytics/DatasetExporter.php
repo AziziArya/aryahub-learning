@@ -252,7 +252,7 @@ final class DatasetExporter
             // attempt_number: the how-many-th attempt of this student at this quiz (any version, any status), by start time.
             // display_order: the 1-based place the question had on this student's screen (the per-attempt shuffle is rebuilt).
             'quiz_answers' => [
-                'select' => 'qa.attempt_id, u.analytics_id, qa.question_id, q.question_type, qa.answer_value, qa.is_correct, qa.points_earned, qa.answered_at,
+                'select' => 'qa.attempt_id, u.analytics_id, qa.question_id, COALESCE(JSON_VALUE(q.metadata, \'$.kind\'), q.question_type) AS question_type, qa.answer_value, qa.is_correct, qa.points_earned, qa.answered_at,
                     TIMESTAMPDIFF(SECOND, a.started_at, qa.answered_at) AS seconds_since_attempt_start, a.quiz_version_id AS k_version,
                     (SELECT COUNT(*) FROM quiz_attempts a2 JOIN quiz_versions v2 ON v2.id = a2.quiz_version_id
                         WHERE a2.user_id = a.user_id AND v2.quiz_id = v.quiz_id AND (a2.started_at < a.started_at OR (a2.started_at = a.started_at AND a2.id <= a.id))) AS attempt_number',
@@ -261,7 +261,7 @@ final class DatasetExporter
                     WHERE ' . self::ELIGIBLE . ' AND qa.answered_at >= ? AND qa.answered_at < ?',
                 't' => 'qa.answered_at', 'id' => 'qa.id', 'params' => $w,
                 'map' => function (array $r) use (&$orders): array {
-                    $r['selected_option_ids'] = $r['question_type'] === 'short_answer' ? null : self::optionList(json_decode((string) $r['answer_value'], true)['optionIds'] ?? null);
+                    $r['selected_option_ids'] = in_array($r['question_type'], ['short_answer', 'fill_blank'], true) ? null : self::optionList(json_decode((string) $r['answer_value'], true)['optionIds'] ?? null);
                     unset($r['answer_value']);
                     $r['display_order'] = $this->displayOrder((string) $r['attempt_id'], (string) $r['k_version'], $orders)[(string) $r['question_id']] ?? null;
                     return $r;
@@ -285,7 +285,7 @@ final class DatasetExporter
             // Questions of every quiz version that an eligible student started in the window, so it joins the quiz_attempts export of the same window.
             'items' => [
                 'select' => "q.id AS question_id, v.quiz_id, q.quiz_version_id, v.version_number, z.quiz_type, z.subject_id, z.topic_id AS quiz_topic_id, v.settings AS k_settings,
-                    q.topic_id AS question_topic_id, q.difficulty AS question_difficulty, q.question_type, q.points, q.position,
+                    q.topic_id AS question_topic_id, q.difficulty AS question_difficulty, COALESCE(JSON_VALUE(q.metadata, '$.kind'), q.question_type) AS question_type, q.points, q.position,
                     (SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) AS option_count,
                     (SELECT GROUP_CONCAT(o.id ORDER BY o.position SEPARATOR ';') FROM question_options o WHERE o.question_id = q.id AND o.is_correct = 1) AS correct_option_ids",
                 'from' => 'FROM questions q JOIN quiz_versions v ON v.id = q.quiz_version_id JOIN quizzes z ON z.id = v.quiz_id
@@ -296,7 +296,8 @@ final class DatasetExporter
                     // The difficulty the quiz had in this version (stored with the version), not today's.
                     $d = (json_decode((string) $r['k_settings'], true) ?: [])['meta']['difficulty'] ?? null;
                     $r['quiz_difficulty'] = in_array($d, ['easy', 'medium', 'hard'], true) ? $d : null;
-                    if ($r['question_type'] === 'short_answer') { $r['option_count'] = null; $r['correct_option_ids'] = null; }   // its "options" are the accepted answers
+                    if (in_array($r['question_type'], ['short_answer', 'fill_blank'], true)) { $r['option_count'] = null; $r['correct_option_ids'] = null; }   // its "options" are the accepted answers
+                    if (in_array($r['question_type'], ['matching', 'ordering'], true)) { $r['correct_option_ids'] = null; }   // the answer is a pairing or a sequence, not a set of options
                     return $r;
                 },
             ],

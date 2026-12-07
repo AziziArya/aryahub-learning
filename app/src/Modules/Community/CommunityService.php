@@ -5,6 +5,7 @@ namespace AryaHub\Modules\Community;
 
 use AryaHub\Core\Clock;
 use AryaHub\Core\Ids;
+use AryaHub\Core\Settings;
 use AryaHub\Database\Database;
 use AryaHub\Http\HttpException;
 use AryaHub\Http\Principal;
@@ -20,6 +21,9 @@ use AryaHub\Modules\Quiz\QuizService;
  * Student-created quizzes. Workflow: draft (private) -> submit for review -> admin approves (published, public) or rejects (with a note).
  * Nothing a student writes becomes visible to others without a human approval. A published quiz keeps serving its live version while a
  * revision waits in review (`pending_review_version`). Ownership: another student's quiz answers 404, always.
+ *
+ * A quiz imported from a chatbot is published for its creator at once (visibility private). It becomes public after review, or,
+ * only if the administrator chose "direct" in the settings, immediately.
  */
 final class CommunityService
 {
@@ -33,6 +37,47 @@ final class CommunityService
     public function __construct(private readonly Database $db, private readonly QuizService $quizzes, private readonly EventRecorder $events, private readonly AuditLog $audit, private readonly Gamification $gam, array $override = [])
     {
         $this->lim = array_intersect_key(array_map('intval', $override), self::LIMITS) + self::LIMITS;
+    }
+
+    public const SETTING = 'community_publishing';
+
+    public function publishingMode(): string { return (new Settings($this->db))->get(self::SETTING, 'review') === 'direct' ? 'direct' : 'review'; }
+
+    /** @return array{available: bool, mode: string} */
+    public function publishingSetting(): array { return ['available' => (new Settings($this->db))->available(), 'mode' => $this->publishingMode()]; }
+
+    public function setPublishingMode(Principal $admin, string $mode): void
+    {
+        (new Settings($this->db))->set(self::SETTING, $mode);
+        $this->audit->audit($admin->userId, 'settings.community_publishing', 'setting', null, ['mode' => $mode]);
+    }
+
+    /** @param array<string, mixed> $definition @return array{quizId: string, status: string, access: string, reason: string|null} */
+    public function importForStudent(Principal $u, array $definition): array
+    {
+        $id = $this->create($u, $definition, null, null)['quizId'];
+        $this->quizzes->publish($id, $u);   // for the creator only: visibility stays private
+        $access = 'private'; $reason = null; $now = Clock::db();
+        if (count($definition['questions']) < $this->lim['min_questions']) { $reason = 'TOO_FEW_QUESTIONS'; }
+        elseif ($this->publishingMode() === 'direct') {
+            $this->db->exec("UPDATE quizzes SET visibility = 'public', published_at = ? WHERE id = ?", [$now, $id]);
+            $this->audit->audit($u->userId, 'quiz.published_direct', 'quiz', $id);
+            $access = 'public';
+        } elseif ((int) $this->db->value('SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND pending_review_version IS NOT NULL', [$u->userId]) >= $this->lim['max_pending']) {
+            $reason = 'TOO_MANY_PENDING';
+        } else {
+            $this->db->exec('UPDATE quizzes SET pending_review_version = 1, updated_at = ? WHERE id = ?', [$now, $id]);
+            $access = 'review';
+        }
+        return ['quizId' => $id, 'status' => 'published', 'access' => $access, 'reason' => $reason];
+    }
+
+    /** Takes a community quiz out of everyone's list; its creator keeps it. */
+    public function hide(Principal $admin, string $quizId): void
+    {
+        $this->db->one("SELECT 1 FROM quizzes WHERE id = ? AND quiz_type = 'community'", [$quizId]) ?? throw HttpException::notFound('Quiz not found.');
+        $this->db->exec("UPDATE quizzes SET visibility = 'private', pending_review_version = NULL, reviewed_by = ?, reviewed_at = ?, updated_at = ? WHERE id = ?", [$admin->userId, Clock::db(), Clock::db(), $quizId]);
+        $this->audit->audit($admin->userId, 'quiz.hidden', 'quiz', $quizId);
     }
 
     /** @return array<string, mixed> */
@@ -182,11 +227,11 @@ final class CommunityService
     /** @return list<array<string, mixed>> */
     public function queue(): array
     {
-        $rows = $this->db->all("SELECT z.id, z.title, z.difficulty, z.updated_at, z.pending_review_version AS version, z.current_version_id, u.id AS creator_id, u.display_name,
+        $rows = $this->db->all("SELECT z.id, z.title, z.difficulty, z.updated_at, z.pending_review_version AS version, z.current_version_id, z.visibility, u.id AS creator_id, u.display_name,
                 (SELECT COUNT(*) FROM questions q JOIN quiz_versions v ON v.id = q.quiz_version_id WHERE v.quiz_id = z.id AND v.version_number = z.pending_review_version) AS question_count,
                 (SELECT COUNT(*) FROM quiz_reports r WHERE r.quiz_id = z.id AND r.status IN ('open','reviewing')) AS open_reports
             FROM quizzes z JOIN users u ON u.id = z.created_by WHERE z.quiz_type = 'community' AND z.pending_review_version IS NOT NULL ORDER BY z.updated_at, z.id LIMIT 200");
-        return array_map(static fn(array $r): array => ['quizId' => $r['id'], 'title' => $r['title'], 'difficulty' => $r['difficulty'], 'versionNumber' => (int) $r['version'], 'isRevision' => $r['current_version_id'] !== null,
+        return array_map(static fn(array $r): array => ['quizId' => $r['id'], 'title' => $r['title'], 'difficulty' => $r['difficulty'], 'versionNumber' => (int) $r['version'], 'isRevision' => $r['current_version_id'] !== null && $r['visibility'] === 'public',
             'questionCount' => (int) $r['question_count'], 'openReports' => (int) $r['open_reports'], 'submittedAt' => Clock::iso($r['updated_at']), 'creator' => ['id' => $r['creator_id'], 'displayName' => $r['display_name']]], $rows);
     }
 
@@ -197,7 +242,12 @@ final class CommunityService
             $q = $this->db->one("SELECT * FROM quizzes WHERE id = ? AND quiz_type = 'community' FOR UPDATE", [$quizId]) ?? throw HttpException::notFound('Quiz not found.');
             if ($q['pending_review_version'] === null) { throw HttpException::conflict('NOTHING_PENDING', 'This quiz is not waiting for review.'); }
             $version = (int) $q['pending_review_version'];
-            $this->quizzes->publish($quizId, $admin, $version);   // re-validates and freezes exactly the reviewed version
+            // An imported quiz is already published for its creator; approving only opens it to everyone.
+            if (($this->quizzes->versionRow($quizId, $version)['published_at'] ?? null) === null) {
+                $this->quizzes->publish($quizId, $admin, $version);   // re-validates and freezes exactly the reviewed version
+            } else {
+                $this->db->exec('UPDATE quizzes SET published_at = ? WHERE id = ?', [Clock::db(), $quizId]);
+            }
             $this->db->exec("UPDATE quizzes SET visibility = 'public', pending_review_version = NULL, review_note = NULL, reviewed_by = ?, reviewed_at = ? WHERE id = ?", [$admin->userId, Clock::db(), $quizId]);
             $this->audit->audit($admin->userId, 'quiz.approved', 'quiz', $quizId, ['version' => $version, 'creator' => $q['created_by']]);
             $this->events->record((string) $q['created_by'], 'community_quiz_published', null, 'quiz', $quizId, ['version' => $version], 'community_quiz_published:' . $quizId . ':' . $version);

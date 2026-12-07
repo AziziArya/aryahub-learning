@@ -3,6 +3,7 @@ import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
 import { statusBadge } from './common.js';
 import { optionText } from './quiz-common.js';
+import { matchingAnswer, orderingAnswer } from './question-types.js';
 import { faNumber } from '../../core/format.js';
 import { messageFor } from '../../core/errors.js';
 import { transparency } from '../../ui/auth-layout.js';
@@ -11,9 +12,11 @@ import { confirmDialog } from '../../ui/feedback.js';
 export const title = fa.quiz.title;
 
 function questionAnswer(question, current, onChange) {
-  if (question.type === 'short_answer') {
+  if (question.type === 'matching') { return matchingAnswer(question, current, onChange); }
+  if (question.type === 'ordering') { return orderingAnswer(question, current, onChange); }
+  if (question.type === 'short_answer' || question.type === 'fill_blank') {
     return h('div', { class: 'field' },
-      h('label', { class: 'field__label', for: `answer-${question.id}` }, fa.quiz.shortAnswer),
+      h('label', { class: 'field__label', for: `answer-${question.id}` }, question.type === 'fill_blank' ? fa.quiz.fillBlank : fa.quiz.shortAnswer),
       h('input', {
         id: `answer-${question.id}`, class: 'field__input', type: 'text', dir: 'auto',
         value: current?.text ?? '', autocomplete: 'off',
@@ -93,7 +96,7 @@ export async function render({ params, go }) {
   document.addEventListener('visibilitychange', onVisibility);
   const stop = () => { clearInterval(timerId); document.removeEventListener('visibilitychange', onVisibility); };
 
-  const answered = (a) => Boolean(a) && ((a.optionIds?.length ?? 0) > 0 || String(a.text ?? '').trim() !== '');
+  const answered = (a) => Boolean(a) && ((a.optionIds?.length ?? 0) > 0 || (a.order?.length ?? 0) > 0 || Object.keys(a.matches ?? {}).length > 0 || String(a.text ?? '').trim() !== '');
 
   const renderView = () => {
     const focused = document.activeElement?.id;   // the view is rebuilt: keyboard users must stay on the control they used
@@ -131,6 +134,7 @@ export async function render({ params, go }) {
       ),
       h('h1', { id: 'quiz-question-title', class: 'quiz-question__prompt', dir: 'auto' }, q.prompt),
       questionAnswer(q, state.answers[q.id], save),
+      q.hint ? h('details', { class: 'transparency' }, h('summary', {}, fa.quiz.hintShow), h('p', { dir: 'auto' }, q.hint)) : null,
     );
 
     const segments = h('div', { class: 'segments', 'aria-hidden': 'true' }, state.attempt.questions.map((item, i) =>

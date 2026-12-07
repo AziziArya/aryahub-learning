@@ -55,16 +55,17 @@ final class AdminContractTest extends ApiTestCase
                 'adminApi.updateFeedback(x.id,', 'x.createdAt'],
         ],
         'quizzes.js' => [
-            'requests' => ['/api/admin/quizzes' => ['quizzes[].id', 'quizzes[].title', 'quizzes[].type', 'quizzes[].status']],
-            'js' => ['adminApi.quizzes()', 'd.quizzes', 'x.title', "x.type==='community'", 'x.status', 'adminApi.publishQuiz(x.id)', 'adminApi.archiveQuiz(x.id)'],
+            'requests' => ['/api/admin/quizzes' => ['quizzes[].id', 'quizzes[].title', 'quizzes[].type', 'quizzes[].status']],   // the JSON export (j.quiz) is pinned by QuizAiTest
+            'js' => ['adminApi.quizzes()', 'd.quizzes', 'x.title', "x.type==='community'", 'x.status', 'adminApi.publishQuiz(x.id)', 'adminApi.archiveQuiz(x.id)', 'adminApi.quizJson(x.id)', 'j.quiz'],
         ],
         'moderation.js' => [
             'requests' => [
-                '/api/admin/moderation/queue' => ['queue[].quizId', 'queue[].title', 'queue[].submittedAt'],
-                '/api/admin/reports?status=open' => ['reports[].quiz.title', 'reports[].reason', 'reports[].status'],
+                '/api/admin/moderation/queue' => ['queue[].quizId', 'queue[].title', 'queue[].submittedAt', 'queue[].versionNumber'],
+                '/api/admin/settings/community-publishing' => ['available', 'mode'],
+                '/api/admin/reports?status=open' => ['reports[].id', 'reports[].quiz.id', 'reports[].quiz.title', 'reports[].reason', 'reports[].status'],
             ],
             'js' => ['adminApi.moderation()', "adminApi.reports({status:'open'})", 'd.queue', 'x.title', 'date(x.submittedAt)', 'adminApi.approve(x.quizId)',
-                'adminApi.reject(x.quizId,n)', 'r.reports', 'x.quiz?.title', 'x.reason'],
+                'adminApi.reject(x.quizId,n)', 'r.reports', 'x.quiz?.title', 'x.reason', 'adminApi.quizDefinition(x.quizId,x.versionNumber)', 'def.questions', 'adminApi.publishing()', 's.mode', 's.available', 'adminApi.setPublishing(', 'adminApi.hideQuiz(x.quiz.id)', 'adminApi.resolveReport(x.id,'],
         ],
         'challenges.js' => [
             'requests' => [

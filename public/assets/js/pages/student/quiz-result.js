@@ -23,6 +23,13 @@ function review(item, index) {
     }, h('span', { dir: 'auto' }, optionText(item, o)),
     o.selected ? statusBadge(fa.quiz.selectedLabel) : null,
     o.correct === true ? statusBadge(fa.quiz.correctOption, 'ok') : null))) : null,
+    item.pairs ? h('ul', { class: 'review-options' }, item.pairs.map((pair) => h('li', { class: `quiz-option ${pair.right === undefined ? '' : pair.chosen === pair.right ? 'quiz-option--correct' : 'quiz-option--review'}` },
+      h('span', { dir: 'auto' }, pair.left),
+      h('span', { dir: 'auto' }, `${fa.quiz.pairChosen}: ${pair.chosen ?? '—'}`),
+      pair.right !== undefined && pair.chosen !== pair.right ? h('span', { dir: 'auto' }, `${fa.quiz.correctOption}: ${pair.right}`) : null))) : null,
+    item.yourOrder?.length ? h('div', {}, h('strong', {}, fa.quiz.yourOrderLabel), h('ol', {}, item.yourOrder.map((x) => h('li', { dir: 'auto' }, x)))) : null,
+    item.correctOrder && !correct ? h('div', {}, h('strong', {}, fa.quiz.correctOrderLabel), h('ol', {}, item.correctOrder.map((x) => h('li', { dir: 'auto' }, x)))) : null,
+    item.acceptedAnswers && !correct ? h('p', { dir: 'auto' }, h('strong', {}, `${fa.quiz.correctOption}: `), item.acceptedAnswers.join('، ')) : null,
     item.explanation ? h('p', { dir: 'auto' }, h('strong', {}, `${fa.quiz.explanationLabel}: `), item.explanation) : null,
   ]);
 }

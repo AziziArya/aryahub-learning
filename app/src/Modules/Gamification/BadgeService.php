@@ -56,7 +56,7 @@ final class BadgeService
             'tasks_completed' => $q("SELECT COUNT(*) FROM tasks WHERE user_id = ? AND status = 'completed'"),
             'focus_sessions' => $q("SELECT COUNT(*) FROM focus_sessions WHERE user_id = ? AND status = 'completed' AND timer_type NOT IN ('short_break','long_break') AND focus_seconds >= 300"),
             'streak_days' => $this->streaks->compute($u)['longest'],
-            'quizzes_published' => $q("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND quiz_type = 'community' AND published_at IS NOT NULL"),
+            'quizzes_published' => $q("SELECT COUNT(*) FROM quizzes WHERE created_by = ? AND quiz_type = 'community' AND visibility = 'public' AND published_at IS NOT NULL"),
             'distinct_resources_viewed' => $q("SELECT COUNT(DISTINCT entity_id) FROM analytics_events WHERE user_id = ? AND event_name = 'resource_viewed'"),
             'challenges_completed' => $q("SELECT COUNT(*) FROM challenge_participations WHERE user_id = ? AND status = 'completed'"),
             default => 0,

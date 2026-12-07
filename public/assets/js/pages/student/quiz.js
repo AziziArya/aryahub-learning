@@ -1,4 +1,6 @@
-import { h } from '../../core/dom.js';
+import { h, replaceChildrenOf } from '../../core/dom.js';
+import { promptDialog } from '../../ui/feedback.js';
+import { messageFor } from '../../core/errors.js';
 import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
 import { pageHeader, card, statusBadge, suggestLink } from './common.js';
@@ -12,6 +14,17 @@ function fmtLimit(seconds) {
   return `${faNumber(minutes)} ${fa.academic.minutes}`;
 }
 
+function reportButton(id) {
+  const box = h('div', { role: 'status' });
+  box.append(h('button', { type: 'button', class: 'link-button', onClick: async () => {
+    const reason = await promptDialog({ title: fa.quiz.report, label: fa.quiz.reportReason, confirm: fa.quiz.reportSend, maxlength: 200 });
+    if (!reason) { return; }
+    try { await quizApi.report(id, reason); replaceChildrenOf(box, h('p', { class: 'alert alert--ok' }, fa.quiz.reported)); }
+    catch (error) { box.append(h('p', { class: 'alert alert--error' }, messageFor(error))); }
+  } }, fa.quiz.report));
+  return box;
+}
+
 export async function render({ params, go }) {
   const { quiz } = await quizApi.detail(params.id);
   const typeLabel = quiz.type === 'community' ? fa.quiz.community : fa.quiz.official;
@@ -20,6 +33,7 @@ export async function render({ params, go }) {
     h('button', { type: 'button', class: 'link-button back-link', onClick: () => go('/quizzes') }, `‹ ${fa.quiz.listTitle}`),
     pageHeader(quiz.title, quiz.description ?? ''),
     suggestLink('quiz', quiz.id, go),
+    quiz.type === 'community' && !quiz.own ? reportButton(quiz.id) : null,
     card([
       h('div', { class: 'card__topline' },
         statusBadge(typeLabel, 'info'),

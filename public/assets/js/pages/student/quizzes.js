@@ -33,6 +33,7 @@ export async function render({ query, go }) {
   const { quizzes } = await quizApi.list(query);
   return h('div', { class: 'student-page stack' },
     pageHeader(title, fa.quiz.quizzesIntro),
+    h('p', {}, h('a', { class: 'btn', href: '#/quiz-ai' }, fa.quiz.makeWithAi)),
     quizzes?.length ? h('div', { class: 'card-grid' }, quizzes.map((x) => itemCard(x, go)))
       : emptyState({ title: fa.quiz.noQuizzes, inline: true }),
   );
