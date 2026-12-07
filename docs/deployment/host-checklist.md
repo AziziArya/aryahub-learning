@@ -2,6 +2,11 @@
 
 Everything here is done by the owner in cPanel. None of it was run or verified on the host from this repository.
 
+## Open discrepancy: the database name (not corrected on purpose)
+The owner reports that the documentation names the learning database `aryahubi_aryahubi_learning`, while the host's phpMyAdmin shows `aryahubi_learning`.
+In the tracked files of this repository only `aryahubi_learning` appears, as an example (`docs/deployment/README.md`, ADR-0002). Which name the live
+`config.php` uses is **UNKNOWN** here (that file is never read). Before any database action, pick the database named by `db.name` in the host's `config.php`.
+
 ## 1. Vazirmatn font
 `public/assets/fonts/` holds `Vazirmatn-Variable.woff2` (release v33.003, renamed) and its licence `OFL.txt`. `tools/build-deploy-zip.py` ships both
 to `public_html/learning/assets/fonts/` with every package built from this commit on; nothing is done by hand.

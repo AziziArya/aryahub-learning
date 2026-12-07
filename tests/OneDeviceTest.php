@@ -126,7 +126,12 @@ final class OneDeviceTest extends ApiTestCase
         $this->assertContains("oneDevice: 'هر حساب فقط روی یک دستگاه فعال است؛ با ورود در دستگاه دیگر، دستگاه قبلی خارج می‌شود.'", $read('core/fa.js'));
         foreach (['login', 'register'] as $page) { $this->assertContains('fa.auth.oneDevice', $read("pages/auth/$page.js")); }
         $this->assertContains('return error.code;', $read('core/auth.js'));
-        $this->assertContains("if (ended === 'SESSION_REPLACED') { sessionEnded(fa.errors.SESSION_REPLACED); }", $read('main.js'));
+        // At start-up and during navigation alike: the sign-in page with the reason, never an error card with a useless retry.
+        $this->assertContains("if (ended === 'SESSION_REPLACED') { window.location.hash = hrefFor('/login', replacedQuery()); }", $read('main.js'));
+        $this->assertContains("if (replaced) { router.go('/login', replacedQuery()); }", $read('main.js'));
+        $this->assertContains("if (id !== renderId || error?.code === 'SESSION_REPLACED') { return; }", $read('main.js'));
+        $this->assertContains("query.reason === 'replaced'", $read('pages/auth/login.js'));
+        $this->assertContains('fa.errors.SESSION_REPLACED', $read('pages/auth/login.js'));
         $this->assertContains("const replaced = error.code === 'SESSION_REPLACED';", $read('main.js'));
     }
 }

@@ -4,7 +4,7 @@ import { fa } from './core/fa.js';
 import { auth, loadMe, logout, markExpired, isAdmin } from './core/auth.js';
 import { setUnauthorizedHandler } from './core/api.js';
 import { BASE } from './core/base.js';
-import { createRouter, matchRoute, parseHash } from './core/router.js';
+import { createRouter, matchRoute, parseHash, hrefFor } from './core/router.js';
 import { announce, setTitle, focusHeading, setupLiveRegion, setBusy } from './core/a11y.js';
 import { mountShell } from './ui/shell.js';
 import { skeleton, errorState, infoDialog } from './ui/feedback.js';
@@ -71,7 +71,7 @@ async function show({ path, query }) {
     replaceChildrenOf(main, view);
     setTitle(page.title, fa.app.product); announce(page.title ?? fa.app.name); focusHeading(main);
   } catch (error) {
-    if (id !== renderId) { return; }
+    if (id !== renderId || error?.code === 'SESSION_REPLACED') { return; }   // replaced: the sign-in page is on its way
     replaceChildrenOf(main, errorState({ error, onRetry: () => show({ path, query }) }));
   } finally {
     setBusy(main, false);
@@ -88,11 +88,14 @@ function sessionEnded(text) {
   } });
 }
 
+// Another device signed in: nothing on this page can be retried, so go straight to the sign-in page, which says why.
+const replacedQuery = () => { const { path } = parseHash(window.location.hash); return { reason: 'replaced', ...(path === '/login' ? {} : { next: path }) }; };
+
 setUnauthorizedHandler((path, error) => {
   const replaced = error.code === 'SESSION_REPLACED';
   if (auth.get().status !== 'authenticated' || (!replaced && path.startsWith('/api/auth/'))) { return; }
   markExpired();
-  sessionEnded(replaced ? fa.errors.SESSION_REPLACED : fa.states.sessionText);
+  if (replaced) { router.go('/login', replacedQuery()); } else { sessionEnded(fa.states.sessionText); }
 });
 
 async function boot() {
@@ -100,8 +103,8 @@ async function boot() {
   replaceChildrenOf(main, skeleton());
   let ended;
   try { ended = await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
+  if (ended === 'SESSION_REPLACED') { window.location.hash = hrefFor('/login', replacedQuery()); }
   router.start();
-  if (ended === 'SESSION_REPLACED') { sessionEnded(fa.errors.SESSION_REPLACED); }
 }
 
 const root = document.getElementById('app');
