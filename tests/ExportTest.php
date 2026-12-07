@@ -385,12 +385,28 @@ final class ExportTest extends ApiTestCase
         $plain = $this->export($w['adm'], 'students');
         $this->assertSame('text/csv; charset=utf-8', $plain->headers['Content-Type']);
         $this->assertSame('attachment; filename="aryahub-students-2026-05-01_2026-05-11.csv"', $plain->headers['Content-Disposition']);
-        $this->assertSame('no-store', $plain->headers['Cache-Control']);
+        $this->assertSame('no-store, no-transform', $plain->headers['Cache-Control']);
         $this->assertTrue(str_starts_with($plain->contents(), 'analytics_id,'), 'no BOM by default');
         $this->assertTrue(str_starts_with($this->export($w['adm'], 'students', self::WINDOW . '&bom=1')->contents(), "\xEF\xBB\xBFanalytics_id,"), 'BOM on request, for Excel');
         $head = $w['adm']->call('HEAD', '/api/admin/export/students?' . self::WINDOW);
         $this->assertSame(200, $head->status);
         $this->assertSame('', $head->contents(), 'HEAD sends no body');
+    }
+
+    public function testEveryDatasetSendsANonEmptyBodyWithItsExactLength(): void
+    {
+        $w = $this->world();
+        foreach (array_keys(DatasetExporter::COLUMNS) as $dataset) {
+            foreach (['csv', 'json'] as $format) {
+                $r = $this->export($w['adm'], $dataset, self::WINDOW . "&format=$format");
+                $this->assertSame(200, $r->status, "$dataset $format: " . $r->body);
+                $body = $r->contents();
+                $this->assertTrue($body !== '', "$dataset $format is empty");
+                $this->assertSame((string) strlen($body), $r->headers['Content-Length'] ?? null, "$dataset $format length");
+                $this->assertSame($body, $r->contents(), "$dataset $format can be read twice");
+                $this->assertSame('identity', $r->headers['Content-Encoding']);
+            }
+        }
     }
 
     public function testExportsAreRateLimitedPerAdministrator(): void

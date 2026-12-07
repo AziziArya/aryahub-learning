@@ -10,14 +10,16 @@ Pseudonymous exports for data science and machine learning. Built by `app/src/Mo
   Without them you get the last 30 whole UTC days (`to` = next midnight UTC).
 - `format`: `csv` (default) or `json`. `bom=1` adds a UTF-8 byte-order mark so Excel opens Persian text correctly. It is CSV only and off by default.
 - **Limits:** at most **100,000 rows** per export. Larger exports are refused **before** anything is sent, with
-  `422 EXPORT_TOO_LARGE`; choose a shorter window. Rows are read from the database in chunks of 2,000 and streamed, never held in memory as a whole.
+  `422 EXPORT_TOO_LARGE`; choose a shorter window. Rows are read from the database in chunks of 2,000. The file is built completely (in memory up to 2 MiB, then a temporary file) and only then sent.
 - Errors: `400 VALIDATION_ERROR` (unknown parameter, bad date, `to <= from`, more than 90 days, `bom=1` with JSON), `404 NOT_FOUND` (unknown dataset) and
   `409 MIGRATION_PENDING` (`answer_events` before database migration 010 has run; see `docs/deployment/migration-010.md`).
 - Every accepted export is written to the audit log: action `dataset.exported`, entity `dataset` / `{dataset}`, metadata `from`, `to`, `format`, `rows`,
-  and the admin as actor. The data itself is never stored there. The record is written before the download starts, so an interrupted download is still logged.
+  and the admin as actor. The data itself is never stored there. The record is written before the file is built, so a failed or interrupted download is still logged.
 - File name: `aryahub-{dataset}-{from date}_{to date}.{csv|json}`. The response header `X-Export-Rows` carries the row count.
-- **Check every file for completeness before analysis.** The body is streamed, and once the download has started the status can no longer change. If the
-  connection or the server stops part-way, the file is silently shorter.
+- The response carries the exact `Content-Length`, with `Content-Encoding: identity` and `Cache-Control: no-store, no-transform`; `public/.htaccess` switches
+  server compression off for this path. Reason (0.5.2): on the host every export arrived as `200` + `Content-Encoding: gzip` with an empty body. The cause is
+  **not confirmed**, and the fix is **unverified on the host**. An error while building the file is now a normal `500` JSON error, logged with its request id.
+- **Check every file for completeness before analysis.** If the connection stops part-way, the file is shorter.
   - Compare the file's data rows with the `X-Export-Rows` header, or with the `rows` value of the matching `dataset.exported` audit row (admin › گزارش‌ها).
   - CSV: data rows = lines − 1 (the header). JSON: `rows` must have `rowCount` entries, and a cut-off JSON file does not parse at all.
   - If the counts differ, discard the file and export again.

@@ -6,6 +6,8 @@ RewriteEngine On
 # The live site is installed under https://aryahub.ir/learning, so the base is /learning/.
 # Installing at the domain root instead? Remove (or comment out) the RewriteBase line below.
 RewriteBase /learning/
+# Dataset exports are sent with an exact Content-Length. Server compression (LiteSpeed gzip) delivered them with an empty body.
+RewriteRule (^|/)api/admin/export/ - [E=no-gzip:1,E=no-brotli:1]
 # Optional: force HTTPS (uncomment if cPanel "Force HTTPS Redirect" is not enabled)
 # RewriteCond %{HTTPS} !=on
 # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

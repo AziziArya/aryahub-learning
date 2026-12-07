@@ -238,7 +238,7 @@ final class App
         $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);
         $r->add('GET', '/api/admin/security-events', $logsC->securityEvents(...), $admin);
         $r->add('GET', '/api/admin/analytics/overview', $analyticsC->overview(...), $admin + ['rateLimit' => [30, 60]]);
-        // Research datasets (pseudonymous, streamed). 10 exports per hour per admin; each one is audited.
+        // Research datasets (pseudonymous). 10 exports per hour per admin; each one is audited.
         $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
         foreach (['subjects', 'topics', 'assignments', 'exams', 'resources'] as $entity) {
             $c = new ContentAdminController($db, $audit, $entity);

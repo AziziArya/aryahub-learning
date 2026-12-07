@@ -16,6 +16,7 @@ use AryaHub\Modules\Audit\AuditLog;
  * student_weekly also takes minStudents (default 5, at least 1); the number used is audited.
  * Validation and the row count happen before anything is sent, so every refusal is a normal JSON error. Each export is written to
  * the audit log (who, dataset, window, format, row count); the data itself never is.
+ * The file is built completely before it is sent, with its exact Content-Length (see Response::download).
  */
 final class ExportController extends ApiController
 {
@@ -45,7 +46,7 @@ final class ExportController extends ApiController
             ['from' => Clock::iso($from), 'to' => Clock::iso($to), 'format' => $format, 'rows' => $rows]
                 + ($dataset === 'student_weekly' ? ['minStudents' => $minStudents] : []));
 
-        $res = Response::streamed(
+        $res = Response::download(
             fn(callable $write) => $this->exporter->write($dataset, $from, $to, $format, $bom, $rows, $write, $minStudents),
             $format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8',
         );

@@ -27,6 +27,30 @@ final class Response
         return $r;
     }
 
+    /**
+     * A download built completely before anything is sent, so it can carry an exact Content-Length and a failure while building is still a
+     * normal error. The body is kept in php://temp (memory up to 2 MiB, then a temporary file).
+     * Content-Encoding "identity", "no-transform" and the no-gzip rule in public/.htaccess ask the web server not to compress it again.
+     * @param \Closure(callable(string): void): void $producer
+     */
+    public static function download(\Closure $producer, string $contentType): self
+    {
+        $file = fopen('php://temp', 'w+b');
+        $length = 0;
+        $producer(static function (string $chunk) use ($file, &$length): void {
+            if (fwrite($file, $chunk) !== strlen($chunk)) { throw new \RuntimeException('Could not buffer the download.'); }
+            $length += strlen($chunk);
+        });
+        $r = self::streamed(static function (callable $write) use ($file): void {
+            rewind($file);
+            while (($chunk = fread($file, 65536)) !== false && $chunk !== '') { $write($chunk); }
+        }, $contentType);
+        $r->headers['Content-Length'] = (string) $length;
+        $r->headers['Content-Encoding'] = 'identity';
+        $r->headers['Cache-Control'] = 'no-store, no-transform';
+        return $r;
+    }
+
     /** The full body, running the stream into a buffer if there is one (tests and small responses only). */
     public function contents(): string
     {
@@ -73,6 +97,12 @@ final class Response
 
     public function emit(): void
     {
+        $sized = isset($this->headers['Content-Length']);
+        if ($sized) {   // the length counts our bytes only: no PHP compression, and nothing printed earlier may travel with them
+            @ini_set('zlib.output_compression', '0');
+            if (function_exists('apache_setenv')) { @apache_setenv('no-gzip', '1'); }
+            while (ob_get_level() > 0 && @ob_end_clean()) {}
+        }
         http_response_code($this->status);
         foreach ($this->headers as $k => $v) { header($k . ': ' . $v); }
         foreach ($this->cookies as $c) { setcookie($c['name'], $c['value'], $c['options']); }
