@@ -39,7 +39,7 @@ export async function render({ query, go }) {
   return h('div', { class: 'student-page stack' },
     pageHeader(title, fa.academic.assignmentsIntro),
     controls,
-    assignments.length ? h('div', { class: 'card-grid' }, assignments.map((x) => itemCard(x, go))) : emptyState({ title: fa.academic.noAssignments }),
+    assignments.length ? h('div', { class: 'card-grid' }, assignments.map((x) => itemCard(x, go))) : emptyState({ title: fa.academic.noAssignments, inline: true }),
     pagination,
   );
 }

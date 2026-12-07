@@ -1,5 +1,6 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
+import { faNumber } from '../../core/format.js';
 import { quizApi } from '../../api/quiz.js';
 import { emptyState } from '../../ui/feedback.js';
 import { pageHeader, card, statusBadge } from './common.js';
@@ -19,8 +20,8 @@ function itemCard(item, go) {
     }, item.title)),
     item.description ? h('p', {}, item.description) : null,
     h('p', { class: 'meta' },
-      `${item.questionCount} ${fa.quiz.questions}`,
-      item.estimatedMinutes !== null && item.estimatedMinutes !== undefined ? ` · ${item.estimatedMinutes} ${fa.academic.minutes}` : '',
+      `${faNumber(item.questionCount)} ${fa.quiz.questions}`,
+      item.estimatedMinutes !== null && item.estimatedMinutes !== undefined ? ` · ${faNumber(item.estimatedMinutes)} ${fa.academic.minutes}` : '',
     ),
     item.openAttemptId
       ? h('button', { type: 'button', class: 'btn', onClick: () => go(`/attempts/${item.openAttemptId}`) }, fa.quiz.continue)
@@ -33,6 +34,6 @@ export async function render({ query, go }) {
   return h('div', { class: 'student-page stack' },
     pageHeader(title, fa.quiz.quizzesIntro),
     quizzes?.length ? h('div', { class: 'card-grid' }, quizzes.map((x) => itemCard(x, go)))
-      : emptyState({ title: fa.quiz.noQuizzes }),
+      : emptyState({ title: fa.quiz.noQuizzes, inline: true }),
   );
 }

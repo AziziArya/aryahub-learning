@@ -25,6 +25,6 @@ export async function render({ query, go }) {
     h('div', { class: 'filter-bar', role: 'group', 'aria-label': fa.academic.filterLabel },
       ...['upcoming', 'past', 'all'].map((x) => h('button', { type: 'button', class: `filter-chip ${active === x ? 'filter-chip--active' : ''}`, 'aria-pressed': active === x, onClick: () => go('/exams', { when: x }) }, fa.academic.filters[x])),
     ),
-    exams.length ? h('div', { class: 'card-grid' }, exams.map((x) => itemCard(x, go))) : emptyState({ title: fa.academic.noExams }),
+    exams.length ? h('div', { class: 'card-grid' }, exams.map((x) => itemCard(x, go))) : emptyState({ title: fa.academic.noExams, inline: true }),
   );
 }

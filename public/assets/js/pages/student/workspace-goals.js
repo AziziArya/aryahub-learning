@@ -49,6 +49,6 @@ export async function render({ query, go }) {
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/goals', { status, edit: goal.id }) }, fa.workspace.edit),
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteGoal(goal.id); go('/workspace/goals', { status }); } }) }, fa.workspace.delete)
       )
-    ]))) : emptyState({ title: fa.workspace.noGoals })
+    ]))) : emptyState({ title: fa.workspace.noGoals, inline: true })
   );
 }

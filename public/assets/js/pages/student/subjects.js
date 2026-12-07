@@ -8,7 +8,7 @@ export const title = fa.academic.subjectsTitle;
 
 export async function render() {
   const { subjects } = await academicApi.subjects();
-  if (!subjects.length) return h('div', { class: 'student-page stack' }, pageHeader(title, fa.academic.subjectsIntro), emptyState({ title: fa.academic.noSubjects }));
+  if (!subjects.length) return h('div', { class: 'student-page stack' }, pageHeader(title, fa.academic.subjectsIntro), emptyState({ title: fa.academic.noSubjects, inline: true }));
   return h('div', { class: 'student-page stack' },
     pageHeader(title, fa.academic.subjectsIntro),
     h('div', { class: 'card-grid' }, subjects.map((subject) => card([

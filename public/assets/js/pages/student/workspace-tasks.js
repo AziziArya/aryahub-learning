@@ -39,7 +39,7 @@ export async function render({ query, go }) {
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go('/workspace/tasks', { status: active, page: data.page, edit: task.id }) }, fa.workspace.edit),
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteTask(task.id); go('/workspace/tasks', { status: active }); } }) }, fa.workspace.delete)
       )
-    ))) : emptyState({ title: fa.workspace.noTasks }),
+    ))) : emptyState({ title: fa.workspace.noTasks, inline: true }),
     pagination(data.page, data.pageSize, data.total, go, '/workspace/tasks', { status: active })
   );
 }

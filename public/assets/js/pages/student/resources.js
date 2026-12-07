@@ -19,6 +19,6 @@ export async function render({ query, go }) {
   return h('div', { class: 'student-page stack' },
     pageHeader(title, fa.academic.resourcesIntro),
     form,
-    resources.length ? h('div', { class: 'card-grid' }, resources.map((x) => resourceCard(x, go))) : emptyState({ title: fa.academic.noResources }),
+    resources.length ? h('div', { class: 'card-grid' }, resources.map((x) => resourceCard(x, go))) : emptyState({ title: fa.academic.noResources, inline: true }),
   );
 }

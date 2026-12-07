@@ -3,6 +3,7 @@ import { api } from '../core/api.js';
 export const communityApi = {
   published: (query = {}) => api.get('/api/quizzes', { query: { type: 'community', ...query } }),
   mine: () => api.get('/api/my/quizzes'),
+  create: (definition) => api.post('/api/my/quizzes', { definition }),
   showMine: (id) => api.get(`/api/my/quizzes/${encodeURIComponent(id)}`),
   submit: (id) => api.post(`/api/my/quizzes/${encodeURIComponent(id)}/submit-for-review`, {}),
   withdraw: (id) => api.post(`/api/my/quizzes/${encodeURIComponent(id)}/withdraw`, {}),

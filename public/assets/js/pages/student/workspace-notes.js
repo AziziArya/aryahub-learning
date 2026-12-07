@@ -49,7 +49,7 @@ export async function render({ query, go }) {
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/notes', { edit: note.id }) }, fa.workspace.edit),
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteNote(note.id); go('/workspace/notes', { archived }); } }) }, fa.workspace.delete)
       )
-    ]))) : emptyState({ title: fa.workspace.noNotes }),
+    ]))) : emptyState({ title: fa.workspace.noNotes, inline: true }),
     pagination(data.page, data.pageSize, data.total, go, '/workspace/notes', { q: query.q ?? '', archived })
   );
 }

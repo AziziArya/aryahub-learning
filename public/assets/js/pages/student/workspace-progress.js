@@ -30,7 +30,7 @@ export async function render({ query, go }) {
       h('div', { class: 'section-header' }, h('h2', {}, fa.workspace.recentActivity)),
       recent.length ? h('ul', { class: 'activity-list' }, recent.map((item) => h('li', {},
         h('strong', {}, fa.workspace.events[item.event] ?? fa.workspace.lastActivity), h('span', { class: 'meta' }, item.at ? h('bdi', {}, formatDateTime(item.at)) : '')
-      ))) : emptyState({ title: fa.workspace.noProgress })
+      ))) : emptyState({ title: fa.workspace.noProgress, inline: true })
     )
   );
 }

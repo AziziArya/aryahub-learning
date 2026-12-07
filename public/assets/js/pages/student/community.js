@@ -1,76 +1,61 @@
-import { h } from '../../core/dom.js';
+import { h, replaceChildrenOf } from '../../core/dom.js';
+import { fa } from '../../core/fa.js';
+import { faNumber } from '../../core/format.js';
+import { messageFor } from '../../core/errors.js';
 import { communityApi } from '../../api/community.js';
 import { emptyState } from '../../ui/feedback.js';
-import { pageHeader, card, statusBadge } from './common.js';
+import { pageHeader, card, statusBadge, sectionHeader } from './common.js';
 
-export const title = 'جامعه';
+export const title = fa.community.title;
 
-const quizStatus = (s) => ({
-  draft: ['پیش‌نویس', ''],
-  pending_review: ['در انتظار بررسی', 'warn'],
-  published: ['منتشرشده', 'ok'],
-  rejected: ['ردشده', 'bad'],
-  archived: ['بایگانی‌شده', ''],
-}[s] ?? [s, '']);
-
-function link(go, path, text) {
-  return h('a', { href: `#${path}`, onClick: (e) => { e.preventDefault(); go(path); } }, text);
-}
-
-function publishedCard(q, go) {
+function publishedCard(q) {
   return card([
-    h('div', { class: 'card__topline' }, statusBadge('جامعه', 'info'), q.difficulty ? statusBadge(q.difficulty) : null),
-    h('h3', {}, link(go, `/quizzes/${q.id}`, q.title)),
-    q.description ? h('p', {}, q.description) : null,
-    h('div', { class: 'meta-list' },
-      q.ratingAverage != null ? h('div', {}, h('dt', {}, 'امتیاز'), h('dd', {}, `${q.ratingAverage}/۵`)) : null,
-      q.ratingCount != null ? h('div', {}, h('dt', {}, 'تعداد امتیاز'), h('dd', {}, q.ratingCount)) : null,
-    ),
+    h('div', { class: 'card__topline' }, statusBadge(fa.community.title, 'info'), q.difficulty ? statusBadge(fa.quiz.difficulty[q.difficulty] ?? q.difficulty) : null),
+    h('h3', {}, h('a', { href: `#/quizzes/${encodeURIComponent(q.id)}`, dir: 'auto' }, q.title)),
+    q.description ? h('p', { dir: 'auto' }, q.description) : null,
+    q.ratingAverage != null ? h('p', { class: 'meta' }, `${fa.community.rating}: ${faNumber(q.ratingAverage)} / ${faNumber(5)}`) : null,
   ]);
 }
+
+const status = (value) => ({
+  draft: [fa.community.draft, ''], pending_review: [fa.community.pending, 'warn'], published: [fa.community.live, 'ok'],
+  rejected: [fa.community.rejected, 'bad'], archived: [fa.community.archived, ''],
+}[value] ?? [value, '']);
 
 function mineCard(q, refresh) {
-  const [label, kind] = quizStatus(q.status);
+  const [label, kind] = status(q.status);
+  const error = h('p', { class: 'field__error', role: 'alert', hidden: true });
+  const act = (text, call, style = 'btn btn--quiet') => h('button', { class: style, type: 'button', onClick: async () => {
+    try { await call(q.id); await refresh(); } catch (e) {
+      error.textContent = e.details?.some((d) => d.field === 'questions') ? fa.community.needThree : messageFor(e);
+      error.hidden = false;
+    }
+  } }, text);
   const buttons = [];
-  if (q.pendingReviewVersion !== null) {
-    buttons.push(h('button', { class: 'btn btn--quiet', type: 'button', onClick: async () => { await communityApi.withdraw(q.id); await refresh(); } }, 'پس‌گرفتن از بررسی'));
-  } else if (q.status !== 'archived' && q.latestVersion && q.liveVersion !== q.latestVersion) {
-    buttons.push(h('button', { class: 'btn', type: 'button', onClick: async () => { await communityApi.submit(q.id); await refresh(); } }, 'ارسال برای بررسی'));
-  }
-  if (q.status !== 'archived') {
-    buttons.push(h('button', { class: 'btn btn--quiet', type: 'button', onClick: async () => { await communityApi.archive(q.id); await refresh(); } }, 'بایگانی'));
-  }
+  if (q.pendingReviewVersion !== null) { buttons.push(act(fa.community.withdraw, communityApi.withdraw)); }
+  else if (q.status !== 'archived' && q.latestVersion && q.liveVersion !== q.latestVersion) { buttons.push(act(fa.community.send, communityApi.submit, 'btn')); }
+  if (q.status !== 'archived') { buttons.push(act(fa.community.archive, communityApi.archive)); }
   return card([
     h('div', { class: 'card__topline' }, statusBadge(label, kind)),
-    h('h3', {}, q.title),
-    q.reviewNote ? h('p', { class: 'alert alert--error' }, `یادداشت بررسی: ${q.reviewNote}`) : null,
-    h('p', { class: 'meta' }, `تکمیل‌ها: ${q.metrics?.completions ?? 0} · امتیازها: ${q.metrics?.ratingCount ?? 0}`),
+    h('h3', { dir: 'auto' }, q.title),
+    q.reviewNote ? h('p', { class: 'alert alert--warn', dir: 'auto' }, `${fa.community.note}: ${q.reviewNote}`) : null,
+    h('p', { class: 'meta' }, `${fa.community.completions}: ${faNumber(q.metrics?.completions ?? 0)} · ${fa.community.ratings}: ${faNumber(q.metrics?.ratingCount ?? 0)}`),
     buttons.length ? h('div', { class: 'workspace-actions' }, buttons) : null,
+    error,
   ]);
 }
 
-export async function render({ go }) {
+export async function render() {
   const [publishedResult, mineResult] = await Promise.all([communityApi.published(), communityApi.mine()]);
   const published = publishedResult?.quizzes ?? [];
-  const mine = mineResult?.quizzes ?? [];
-  const refresh = async () => {
-    const next = await communityApi.mine();
-    const host = document.querySelector('[data-community-mine]');
-    if (host) host.replaceChildren(...((next?.quizzes ?? []).map((q) => mineCard(q, refresh))));
-  };
-  return h('div', { class: 'student-page stack' }, [
-    pageHeader('جامعه', 'آزمون‌های ساخته‌شده توسط دانش‌آموزان و وضعیت آزمون‌های خودتان.'),
-    h('section', { class: 'section' }, [
-      h('div', { class: 'section-header' }, h('h2', {}, 'آزمون‌های جامعه')),
-      published.length ? h('div', { class: 'card-grid' }, published.map((q) => publishedCard(q, go))) : emptyState({ title: 'هنوز آزمون عمومی‌ای وجود ندارد.' }),
-    ]),
-    h('section', { class: 'section' }, [
-      h('div', { class: 'section-header' }, h('h2', {}, 'آزمون‌های من')),
-      mine.length ? h('div', { class: 'card-grid', 'data-community-mine': '' }, mine.map((q) => mineCard(q, refresh))) : emptyState({ title: 'هنوز آزمون جامعه‌ای نساخته‌اید.' }),
-    ]),
-    h('section', { class: 'section' }, card([
-      h('h2', {}, 'ساخت آزمون جامعه'),
-      h('p', {}, 'آزمون‌های جامعه قبل از انتشار توسط مدیر بررسی می‌شوند. ساخت و ویرایش تعریف کامل آزمون از API پشتیبانی می‌شود و رابط سازنده در مرحله بعدی تکمیل خواهد شد.'),
-    ])),
-  ]);
+  const mineHost = h('div', { class: 'card-grid' });
+  const showMine = (list) => replaceChildrenOf(mineHost, list.length ? list.map((q) => mineCard(q, refresh)) : emptyState({ title: fa.community.noMine, inline: true }));
+  const refresh = async () => showMine((await communityApi.mine()).quizzes);
+  showMine(mineResult?.quizzes ?? []);
+  return h('div', { class: 'student-page stack' },
+    pageHeader(fa.community.title, fa.community.intro),
+    card([h('h2', {}, fa.community.create), h('p', {}, fa.community.review), h('a', { class: 'btn', href: '#/community/new' }, fa.community.create)], 'card--ribbon'),
+    h('section', { class: 'section' }, sectionHeader(fa.community.mine), mineHost),
+    h('section', { class: 'section' }, sectionHeader(fa.community.published),
+      published.length ? h('div', { class: 'card-grid' }, published.map(publishedCard)) : emptyState({ title: fa.community.noPublished, inline: true })));
 }

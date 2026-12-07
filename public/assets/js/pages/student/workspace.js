@@ -23,7 +23,7 @@ export async function render({ go }) {
     ),
     h('section', { class: 'section' },
       sectionHeader(fa.workspace.tasks, h('a', { class: 'link-button', href: '#/workspace/tasks', onClick: (e) => { e.preventDefault(); go('/workspace/tasks'); } }, fa.workspace.show)),
-      tasks.length ? h('div', { class: 'card-grid' }, tasks.map((x) => taskCard(x, go))) : emptyState({ title: fa.workspace.noTasks })
+      tasks.length ? h('div', { class: 'card-grid' }, tasks.map((x) => taskCard(x, go))) : emptyState({ title: fa.workspace.noTasks, inline: true })
     ),
     h('section', { class: 'section' },
       sectionHeader(fa.workspace.goals, h('a', { class: 'link-button', href: '#/workspace/goals', onClick: (e) => { e.preventDefault(); go('/workspace/goals'); } }, fa.workspace.show)),
@@ -32,11 +32,11 @@ export async function render({ go }) {
         h('p', { class: 'progress-value' }, percent(g.progressPercent)),
         h('div', { class: 'progress-track' }, h('span', { class: 'progress-track__bar', vars: { '--progress': `${g.progressPercent}%` } })),
         h('p', { class: 'meta' }, `${fa.workspace.current}: ${faNumber(g.currentValue)} / ${faNumber(g.targetValue)} ${g.unit ?? ''}`)
-      ]))) : emptyState({ title: fa.workspace.noGoals })
+      ]))) : emptyState({ title: fa.workspace.noGoals, inline: true })
     ),
     h('section', { class: 'section' },
       sectionHeader(fa.workspace.focus, h('a', { class: 'link-button', href: '#/workspace/focus', onClick: (e) => { e.preventDefault(); go('/workspace/focus'); } }, fa.workspace.show)),
-      current ? card([statusBadge(current.status === 'active' ? fa.workspace.inProgress : fa.workspace.pending, 'warn'), h('h3', {}, fa.workspace.focusTypes[current.timerType] ?? current.timerType), h('p', { class: 'score' }, formatSeconds(current.remainingSeconds)), h('p', { class: 'meta' }, `${fa.workspace.focusMinutes}: ${faNumber(Math.floor(current.focusSeconds / 60))}`)]) : emptyState({ title: fa.workspace.noCurrentFocus })
+      current ? card([statusBadge(current.status === 'active' ? fa.workspace.inProgress : fa.workspace.pending, 'warn'), h('h3', {}, fa.workspace.focusTypes[current.timerType] ?? current.timerType), h('p', { class: 'score' }, formatSeconds(current.remainingSeconds)), h('p', { class: 'meta' }, `${fa.workspace.focusMinutes}: ${faNumber(Math.floor(current.focusSeconds / 60))}`)]) : emptyState({ title: fa.workspace.noCurrentFocus, inline: true })
     )
   );
 }

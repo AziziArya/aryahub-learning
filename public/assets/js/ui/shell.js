@@ -40,7 +40,7 @@ export function mountShell(root, { onLogout }) {
     shell.classList.toggle('shell--anon', state.status !== 'authenticated');
     userMenu.replaceChildren();
     if (state.status !== 'authenticated') { return; }
-    userMenu.append(h('span', { class: 'user-menu__name' }, h('bdi', {}, state.user.displayName)),
+    userMenu.append(h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
       h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));
     updateNav();

@@ -5,5 +5,5 @@ namespace AryaHub;
 
 final class Version
 {
-    public const APP = '0.6.0-a';
+    public const APP = '0.6.0';
 }

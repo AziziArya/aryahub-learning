@@ -36,6 +36,6 @@ export async function render({ params, go }) {
                 : null,
           ]);
         }))
-      : emptyState({ title: fa.quiz.noHistory }),
+      : emptyState({ title: fa.quiz.noHistory, inline: true }),
   );
 }

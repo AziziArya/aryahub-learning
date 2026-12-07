@@ -264,3 +264,20 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .review-options { display: grid; gap: var(--s-2); margin-block-end: var(--s-3); }
 .review-options .quiz-option { cursor: default; flex-wrap: wrap; justify-content: space-between; }
 .score-ring { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
+
+/* Focus timer: the one dark surface */
+.focus-live-card.sheet-dark { display: grid; justify-items: center; gap: var(--s-3); text-align: center; background: var(--ink); border-color: var(--ink); color: #FFFCF5; }
+.focus-live-card .meta { color: #D5DCE8; }
+.focus-live-card .btn--quiet { background: transparent; color: #FFFCF5; }
+.ring--focus { --size: 14rem; background: conic-gradient(var(--saffron) var(--progress, 0%), rgb(255 255 255 / .14) 0); }
+.ring--focus .ring__inner { background: var(--ink); }
+.focus-clock { font-size: var(--fs-display); line-height: var(--lh-display); font-variant-numeric: tabular-nums; direction: ltr; }
+.activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.activity-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-control); background: var(--leaf); }
+
+/* Quiz builder and profile */
+.builder, .profile { max-inline-size: var(--measure); margin-inline: auto; }
+.builder-option { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); }
+.builder-option .field { flex: 1 1 14rem; }
+.builder-option__mark { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--control); }
+.builder-option__mark input, .profile input[type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--indigo); }

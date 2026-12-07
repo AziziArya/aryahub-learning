@@ -34,6 +34,6 @@ export async function render({ query, go }) {
         h('p', { dir: 'auto' }, s.message),
         s.adminNote ? h('p', { class: 'meta', dir: 'auto' }, `${t.note}: ${s.adminNote}`) : null,
         h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(s.createdAt))),
-      ]))) : emptyState({ title: t.none })),
+      ]))) : emptyState({ title: t.none, inline: true })),
   );
 }
