@@ -101,12 +101,15 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 - گزارش: کدام فایل‌ها جدید، جایگزین یا حذف شدند، مسیر zip، و این خط: «حالا `aryahub-update.zip` را در خود public_html آپلود و Extract کن (نه داخل learning یا AryaHubPrivate)؛ هیچ پوشه‌ای را پاک نکن».
 - hash مستقرشده را فقط بعد از تأیید مالک در همین فایل ثبت کن.
 
-**آخرین commit مستقرشده:** `62a61fb` (نسخهٔ 0.5.1: پیشنهادهای محتوا، پاسخ ادمین، آستانهٔ `student_weekly`، فونت Vazirmatn، یک دستگاه فعال برای هر دانش‌آموز).
+**آخرین commit مستقرشده:** `014b7be` (نسخهٔ 0.6.0: طراحی «مرکب و زعفران»، رفع export، هدایت `SESSION_REPLACED`؛ اعلام مالک ۲۰۲۶-۱۲-۰۷).
 اجرای migration 010 و 011 روی هاست به Claude گزارش نشده = **UNKNOWN** (راهنما: `docs/deployment/migrations.md`).
-قبلی‌ها: `2f341fb` (0.4.0)، `ae042ca` (0.3.6)، `5191f64` (0.3.5)، `92fcb23` (0.3.4)، `e979ff5` (بستهٔ FULL)، `5ffbed6` (بستهٔ بازیابی)، `2bedeed`، `52bf220` (B4.8).
+قبلی‌ها: `62a61fb` (0.5.1)، `2f341fb` (0.4.0)، `ae042ca` (0.3.6)، `5191f64` (0.3.5)، `92fcb23` (0.3.4)، `e979ff5` (بستهٔ FULL)، `5ffbed6` (بستهٔ بازیابی)، `2bedeed`، `52bf220` (B4.8).
 هیچ فایلی روی هاست دستی ویرایش نشده است (طبق آخرین گزارش مالک).
 فایل‌های مخصوص هاست: `learning/root.php` و `AryaHubPrivate/config/config.php` (هر دو از بستهٔ FULL؛ `config.php` را مالک پر کرده)، به‌علاوهٔ محتوای `AryaHubPrivate/storage/`.
-مبنای لیست آپلود بعدی: `git diff --name-status 62a61fb..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
+مبنای لیست آپلود بعدی: `git diff --name-status 014b7be..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
+
+## کار چندفازی 0.7.0
+وضعیت لحظه‌ای در `docs/WORK_STATE.md` است؛ پیش از ادامه آن را بخوان.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،
