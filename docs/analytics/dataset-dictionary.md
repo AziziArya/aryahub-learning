@@ -237,3 +237,7 @@ Weekly activity on a **relative** time axis, for studying progress without calen
   Use a value below 5 only with written consent from the students (and guardians where required). The value used is written to the audit log.
 - This is not full k-anonymity: a row with unusual numbers can still stand out to someone who knows the class. Treat the file as personal data.
 - Weeks cut by `from` or `to` are partial. Only activity inside the window is counted.
+
+## Kept on the device only (never exported, not a dataset)
+
+Offline queue (0.7.0): a task or note created or edited without a connection is kept in the browser's `localStorage` under `aryahub.queue.<user id>` until it is sent. It is removed when sent or on sign-out. Nothing new is recorded on the server: sending it uses the same API calls and events as an online save. The UI says so next to the save ("جزئیات").

@@ -76,3 +76,9 @@ Requests for `.zip .gz .tar .bak .log .sql` files under `learning/` should answe
 4. Open `https://aryahub.ir/learning/api/health`: expect `{"status":"ok"}`. If not, move the folder back and restore the old `root.php`.
 5. Update both cron commands to the new path, and check `config.php` for a `storage_path` or `root` entry pointing at the old place.
 6. Later updates: the update zip extracts `AryaHubPrivate/` inside `public_html`. After the move, extract only its `learning/` folder there and its `AryaHubPrivate/` folder in your home directory.
+
+## Web app (0.7.0)
+
+After upload check: `https://aryahub.ir/learning/sw.js` answers 200 with `Cache-Control: no-cache`; `https://aryahub.ir/learning/assets/manifest.webmanifest` answers 200 (type `application/manifest+json`). On a phone, install from the browser and open it once online, then once in airplane mode (expect the offline page). Each release must change `Version::APP`, `RELEASE` in `sw.js` and the `?v=` values in `offline.html` together (a test enforces this).
+
+Offline behaviour: only creating/editing tasks and notes and ticking a task are queued; quizzes, goals, focus and deletes are not. The app must already be open: opening it without a connection shows the offline page. An edit never overwrites a newer server version; it is saved as a copy marked «(نسخهٔ آفلاین)». If the server received a create but the answer was lost, sending again can create a duplicate.

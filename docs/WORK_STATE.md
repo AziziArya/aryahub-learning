@@ -11,7 +11,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 |---|---|---|---|
 | A preparation | done | this commit | baseline PHP 8.4.28: 327 tests, 326 passed, 1 skipped; js-syntax 69/0; js-import 40/0 |
 | B foundations (time, dialog, password help, temporary password, backup, .htaccess) | done | see git log (phase B) | PHP 8.4.28 and 8.3.37: 338 tests, 337 passed, 1 skipped; js-syntax 70/0; js-import 41/0; node --test tests/js: 3/0 |
-| C PWA and offline queue | todo | | |
+| C PWA and offline queue | done | see git log (phase C) | PHP 8.4.28 and 8.3.37: 345 tests, 344 passed, 1 skipped; js-syntax 73/0; js-import 41/0; node tests 11/0; local headless Chrome: worker, install criteria, offline save, offline page, resend, update bar |
 | D quiz engine v2, AI import | todo | | |
 | E language quizzes | todo | | |
 | F mistakes, spaced repetition, missions | todo | | |
@@ -28,3 +28,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - `node --test tests/js/*.mjs` is a local check; CI does not run it (changing CI needs the owner's approval).
 - `.htaccess` blocking rule and the backup cron are unverified on the host.
 - Root cause of garbled date order: `bdi { direction: ltr }` in base.css (fixed).
+- Phase C unverified (UNKNOWN): real Android/iOS devices, the install prompt UI, iOS standalone and safe areas, LiteSpeed headers for sw.js and the manifest type. The desktop app browser pane cannot register service workers; the check used headless Chrome.
+- Phase C added an optional `ifUpdatedAt` field to PATCH tasks and notes (409 EDIT_CONFLICT).

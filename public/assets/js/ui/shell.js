@@ -6,6 +6,10 @@ import { auth } from '../core/auth.js';
 import { announce } from '../core/a11y.js';
 import { credit } from './credit.js';
 import { icon } from './icons.js';
+import { pwa, install, applyUpdate } from './pwa.js';
+import { sync, flushQueue, discardFailed } from '../core/sync.js';
+import { faNumber } from '../core/format.js';
+import { confirmDialog } from './feedback.js';
 
 const ICONS = { '/': 'home', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
 // "Learning" is one destination with four pages; its link stays current on all of them.
@@ -18,6 +22,22 @@ export function mountShell(root, { onLogout }) {
   const main = h('main', { id: 'main', class: 'main container', tabindex: '-1' });
   const banner = h('div', { class: 'banner', role: 'status', hidden: true }, fa.states.offline);
   const userMenu = h('div', { class: 'user-menu' });
+  const updateBar = h('div', { class: 'banner banner--action', role: 'status', hidden: true }, h('span', {}, fa.pwa.updateReady),
+    h('button', { type: 'button', class: 'btn', onClick: applyUpdate }, fa.pwa.reload));
+  const queueText = h('span', {});
+  const sendNow = h('button', { type: 'button', class: 'btn', onClick: () => { flushQueue(); } }, fa.offline.send);
+  const dropFailed = h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { if (await confirmDialog({ title: fa.offline.discardConfirm, danger: true })) { discardFailed(); } } }, fa.offline.discard);
+  const queueBar = h('div', { class: 'banner banner--action', role: 'status', hidden: true }, queueText, sendNow, dropFailed);
+  const renderQueue = ({ pending, failed, copied }) => {
+    const parts = [];
+    if (pending) { parts.push(`${faNumber(pending)} ${fa.offline.pending}`); }
+    if (failed) { parts.push(`${faNumber(failed)} ${fa.offline.failed}`); }
+    if (copied) { parts.push(fa.offline.copied); }
+    queueText.textContent = parts.join(' · ');
+    queueBar.hidden = parts.length === 0;
+    sendNow.hidden = !pending;
+    dropFailed.hidden = !failed;
+  };
   const skip = h('a', { class: 'skip-link', href: '#main', onClick: (event) => { event.preventDefault(); main.focus(); } }, fa.app.skip);
 
   // Built once and shown or hidden with the signed-in role: the shell is mounted before loadMe() knows who is signed in.
@@ -42,6 +62,7 @@ export function mountShell(root, { onLogout }) {
     if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
     userMenu.append(h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
+      pwa.get().installable ? h('button', { type: 'button', class: 'btn btn--ghost', onClick: install }, fa.pwa.install) : null,
       h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));
     updateNav();
   };
@@ -85,7 +106,7 @@ export function mountShell(root, { onLogout }) {
     if (name) { link.prepend(icon(name)); }
   }
   header.append(h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark', 'aria-hidden': 'true' }), fa.app.name), nav);
-  shell.append(header, h('div', { class: 'shell__content' }, banner, focusBar, learningTabs, main,
+  shell.append(header, h('div', { class: 'shell__content' }, banner, updateBar, queueBar, focusBar, learningTabs, main,
     h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, credit()))));
   root.replaceChildren(skip, shell);
 
@@ -96,6 +117,8 @@ export function mountShell(root, { onLogout }) {
   if (navigator.onLine === false) { setOffline(true); }
 
   auth.subscribe(renderUser);
+  pwa.subscribe((state) => { updateBar.hidden = !state.updateReady; renderUser(auth.get()); });
+  sync.subscribe(renderQueue);
   renderUser(auth.get());
   updateNav();
   return { main };

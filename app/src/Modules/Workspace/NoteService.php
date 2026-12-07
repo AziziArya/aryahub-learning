@@ -87,11 +87,14 @@ final class NoteService
     /** @param array<string, mixed> $in validated partial @return array<string, mixed> */
     public function update(string $uid, string $id, array $in): array
     {
+        $seen = $in['ifUpdatedAt'] ?? null; unset($in['ifUpdatedAt']);
         if ($in === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
         $this->get($uid, $id);
         $links = array_key_exists('links', $in) ? $this->checkLinks($uid, $in['links']) : null;
         if (array_key_exists('subjectId', $in)) { $this->checkSubject($in['subjectId']); }
-        $this->db->transaction(function () use ($uid, $id, $in, $links): void {
+        $this->db->transaction(function () use ($uid, $id, $in, $links, $seen): void {
+            $row = $this->db->one('SELECT updated_at FROM notes WHERE id = ? AND user_id = ? FOR UPDATE', [$id, $uid]) ?? throw HttpException::notFound('Note not found.');
+            if ($seen !== null && $seen !== Clock::iso($row['updated_at'])) { throw HttpException::conflict('EDIT_CONFLICT', 'This note changed since you opened it.'); }
             $set = ['updated_at = ?']; $p = [Clock::db()];
             foreach (['title' => 'title', 'content' => 'content', 'subjectId' => 'subject_id'] as $k => $col) { if (array_key_exists($k, $in)) { $set[] = "$col = ?"; $p[] = $in[$k]; } }
             if (array_key_exists('archived', $in)) { $set[] = $in['archived'] ? 'archived_at = COALESCE(archived_at, ?)' : 'archived_at = NULL'; if ($in['archived']) { $p[] = Clock::db(); } }

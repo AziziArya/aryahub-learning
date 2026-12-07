@@ -3,6 +3,7 @@ import { fa } from '../../core/fa.js';
 import { formatDateTime, faNumber, toLocalInput } from '../../core/format.js';
 import { pageHeader, card, statusBadge } from './common.js';
 import { messageFor } from '../../core/errors.js';
+import { infoDialog } from '../../ui/feedback.js';
 
 /** Wraps an action handler: while it runs the control is disabled; a refusal is shown in Persian next to it instead of failing silently. */
 export function guard(fn) {
@@ -67,6 +68,14 @@ export function formSheet(title, children, onSubmit) {
     h('h2', {}, title), ...children,
     h('button', { type: 'submit', class: 'btn' }, fa.workspace.save));
   return form;
+}
+
+/** Replaces a form after an offline save: reloading the list would fail without a connection. */
+export function savedOffline(form) {
+  form.replaceChildren(
+    h('p', { class: 'alert', role: 'status' }, fa.offline.saved, ' ',
+      h('button', { type: 'button', class: 'btn btn--ghost', onClick: () => infoDialog({ title: fa.offline.details, text: fa.offline.detailsText, button: fa.common.close }) }, fa.offline.details)),
+    h('a', { href: '#/workspace' }, fa.offline.back));
 }
 
 export function sourceLabel(type) {

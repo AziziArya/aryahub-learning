@@ -81,9 +81,11 @@ final class TaskService
     /** @param array<string, mixed> $in validated partial @return array<string, mixed> */
     public function update(string $uid, string $id, array $in): array
     {
+        $seen = $in['ifUpdatedAt'] ?? null; unset($in['ifUpdatedAt']);
         if ($in === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
-        $this->db->transaction(function () use ($uid, $id, $in): void {
+        $this->db->transaction(function () use ($uid, $id, $in, $seen): void {
             $t = $this->db->one('SELECT * FROM tasks WHERE id = ? AND user_id = ? FOR UPDATE', [$id, $uid]) ?? throw HttpException::notFound('Task not found.');
+            if ($seen !== null && $seen !== Clock::iso($t['updated_at'])) { throw HttpException::conflict('EDIT_CONFLICT', 'This task changed since you opened it.'); }
             $set = ['updated_at = ?']; $p = [Clock::db()];
             foreach (['title' => 'title', 'description' => 'description', 'priority' => 'priority'] as $k => $col) { if (array_key_exists($k, $in)) { $set[] = "$col = ?"; $p[] = $in[$k]; } }
             if (array_key_exists('dueAt', $in)) { $set[] = 'due_at = ?'; $p[] = $in['dueAt'] === null ? null : self::date($in['dueAt']); }

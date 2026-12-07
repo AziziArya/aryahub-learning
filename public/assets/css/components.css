@@ -281,3 +281,4 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .builder-option .field { flex: 1 1 14rem; }
 .builder-option__mark { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--control); }
 .builder-option__mark input, .profile input[type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--indigo); }
+.banner--action { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3); }

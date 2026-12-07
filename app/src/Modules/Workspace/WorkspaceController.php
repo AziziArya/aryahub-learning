@@ -43,7 +43,7 @@ final class WorkspaceController extends ApiController
     public function updateTask(Request $r, array $p): Response
     {
         $in = Validator::validate($r->json(), ['title' => self::text(200), 'description' => ['type' => 'string', 'max' => 5000, 'nullable' => true], 'priority' => ['type' => 'string', 'enum' => ['low', 'normal', 'high']],
-            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'completed', 'cancelled']]]);
+            'dueAt' => ['type' => 'string', 'max' => 40, 'nullable' => true], 'status' => ['type' => 'string', 'enum' => ['pending', 'in_progress', 'completed', 'cancelled']], 'ifUpdatedAt' => ['type' => 'string', 'max' => 40]]);
         return Response::json(['task' => $this->tasks->update($this->me($r)->userId, self::id($p), $in)]);
     }
 
@@ -69,7 +69,7 @@ final class WorkspaceController extends ApiController
 
     public function updateNote(Request $r, array $p): Response
     {
-        $in = Validator::validate($r->json(), ['title' => self::text(200), 'content' => ['type' => 'string', 'max' => 20000], 'subjectId' => ['type' => 'string', 'uuid' => true, 'nullable' => true], 'links' => ['type' => 'any'], 'archived' => ['type' => 'bool']]);
+        $in = Validator::validate($r->json(), ['title' => self::text(200), 'content' => ['type' => 'string', 'max' => 20000], 'subjectId' => ['type' => 'string', 'uuid' => true, 'nullable' => true], 'links' => ['type' => 'any'], 'archived' => ['type' => 'bool'], 'ifUpdatedAt' => ['type' => 'string', 'max' => 40]]);
         return Response::json(['note' => $this->notes->update($this->me($r)->userId, self::id($p), $in)]);
     }
 

@@ -28,6 +28,11 @@ Header unset Expires
 </FilesMatch>
 </IfModule>
 
+# Web app manifest type. The service worker (sw.js) is covered by the rule above: it is always revalidated.
+<IfModule mod_mime.c>
+AddType application/manifest+json .webmanifest
+</IfModule>
+
 # Never serve dotfiles, the optional root pointer or its example
 <FilesMatch "^(\.|root\.php$|root\.php\.example$)">
 <IfModule mod_authz_core.c>

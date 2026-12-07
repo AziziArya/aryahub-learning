@@ -2,11 +2,18 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16263A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="آریاهاب">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light">
 <meta name="app-base" content="<?= $e($v['base'] ?? '') ?>">
 <title><?= $e($v['title'] ?? 'AryaHub Learning') ?></title>
+<link rel="manifest" href="<?= $e($v['base'] ?? '') ?>/assets/manifest.webmanifest">
+<link rel="apple-touch-icon" href="<?= $e($v['base'] ?? '') ?>/assets/icons/apple-touch-180.png">
+<link rel="icon" type="image/png" href="<?= $e($v['base'] ?? '') ?>/assets/icons/icon-192.png">
 <link rel="stylesheet" href="<?= $e($v['base'] ?? '') ?>/assets/css/fonts.css?v=<?= $e($v['version'] ?? '') ?>">
 <link rel="stylesheet" href="<?= $e($v['base'] ?? '') ?>/assets/css/tokens.css?v=<?= $e($v['version'] ?? '') ?>">
 <link rel="stylesheet" href="<?= $e($v['base'] ?? '') ?>/assets/css/base.css?v=<?= $e($v['version'] ?? '') ?>">

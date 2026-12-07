@@ -7,7 +7,9 @@ import { BASE } from './core/base.js';
 import { createRouter, matchRoute, parseHash, hrefFor } from './core/router.js';
 import { announce, setTitle, focusHeading, setupLiveRegion, setBusy } from './core/a11y.js';
 import { mountShell } from './ui/shell.js';
-import { skeleton, errorState, infoDialog } from './ui/feedback.js';
+import { skeleton, errorState, infoDialog, confirmDialog } from './ui/feedback.js';
+import { setupPwa } from './ui/pwa.js';
+import { startSync, unsentCount, clearQueue } from './core/sync.js';
 
 const routes = [
   { path: '/', access: 'auth', load: () => import('./pages/student/dashboard.js') },
@@ -91,7 +93,14 @@ async function show({ path, query }) {
   }
 }
 
-async function onLogout() { try { await logout(); } finally { router.go('/login'); } }
+async function onLogout() {
+  // Unsent notes and tasks leave the device with the account, so ask first.
+  if (unsentCount() > 0) {
+    if (!(await confirmDialog({ title: fa.offline.logoutTitle, text: fa.offline.logoutText, danger: true }))) { return; }
+    clearQueue();
+  }
+  try { await logout(); } finally { router.go('/login'); }
+}
 
 /** Says why the session ended, then goes to the sign-in page (keeping ?next= when the router is already there). */
 function sessionEnded(text) {
@@ -118,10 +127,12 @@ async function boot() {
   try { ended = await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
   if (ended === 'SESSION_REPLACED') { window.location.hash = hrefFor('/login', replacedQuery()); }
   router.start();
+  startSync();
 }
 
 const root = document.getElementById('app');
 ({ main } = mountShell(root, { onLogout }));
 setupLiveRegion(root);
 router = createRouter(show);
+setupPwa();
 boot();
