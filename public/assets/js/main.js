@@ -11,6 +11,12 @@ import { skeleton, errorState, infoDialog } from './ui/feedback.js';
 
 const routes = [
   { path: '/', access: 'auth', load: () => import('./pages/student/dashboard.js') },
+  { path: '/workspace', access: 'auth', load: () => import('./pages/student/workspace.js') },
+  { path: '/workspace/tasks', access: 'auth', load: () => import('./pages/student/workspace-tasks.js') },
+  { path: '/workspace/notes', access: 'auth', load: () => import('./pages/student/workspace-notes.js') },
+  { path: '/workspace/goals', access: 'auth', load: () => import('./pages/student/workspace-goals.js') },
+  { path: '/workspace/focus', access: 'auth', load: () => import('./pages/student/workspace-focus.js') },
+  { path: '/workspace/progress', access: 'auth', load: () => import('./pages/student/workspace-progress.js') },
   { path: '/suggestions', access: 'auth', load: () => import('./pages/student/suggestions.js') },
   { path: '/subjects', access: 'auth', load: () => import('./pages/student/subjects.js') },
   { path: '/assignments', access: 'auth', load: () => import('./pages/student/assignments.js') },

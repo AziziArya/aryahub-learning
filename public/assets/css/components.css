@@ -93,16 +93,9 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .meta-list dd { margin: 0; }
 .score { font-size: var(--fs-4); }
 .pagination { display: flex; justify-content: center; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); }
-.site-nav__links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.site-nav__links a { padding: var(--s-1) var(--s-2); border-radius: var(--r-2); text-decoration: none; }
-.site-nav__links a:hover, .site-nav__links a[aria-current="page"] { background: var(--paper); font-weight: 700; }
 .back-link { margin-block-end: var(--s-3); }
 @media (min-width: 640px) {
   .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (max-width: 899px) {
-  .site-header__bar { align-items: flex-start; }
-  .site-nav { flex: 1 1 100%; justify-content: space-between; }
 }
 @media (max-width: 639px) {
   .field--inline { inline-size: 100%; }
@@ -166,15 +159,10 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 @media (max-width:639px){ .table-wrap table{min-width:36rem}.button-row{display:grid} }
 
 /* B4.7 accessibility and responsive hardening */
-.btn, .link-button, .filter-chip, .site-nav__links a { touch-action: manipulation; }
-.btn:focus-visible, .link-button:focus-visible, .filter-chip:focus-visible,
-.site-nav__links a:focus-visible, .admin-tabs a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.btn, .link-button, .filter-chip { touch-action: manipulation; }
 .table-wrap { scrollbar-width: thin; }
 .status-dot { display:inline-block; inline-size:.65rem; block-size:.65rem; border-radius:50%; background:currentColor; vertical-align:middle; }
 @media (max-width: 639px) {
-  .site-header__bar { align-items: stretch; }
-  .site-nav { inline-size:100%; }
-  .user-menu { inline-size:100%; justify-content:space-between; }
   .meta-list > div { grid-template-columns: 1fr; gap: var(--s-1); }
   .card { padding: var(--s-4); }
 }
@@ -202,17 +190,13 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
   .export-form__submit { inline-size: auto; justify-self: start; }
 }
 
-/* B5.2 navigation: never a horizontal scroll box. Wide screens wrap; phones get a two-column grid of touch targets (grid follows RTL, first tab on the right). */
-.admin-tabs a, .site-nav__links a { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--target); text-align: center; overflow-wrap: anywhere; }
+/* Admin tabs: never a horizontal scroll box. Wide screens wrap; phones get a two-column grid of touch targets. */
+.admin-tabs a { display: inline-flex; align-items: center; justify-content: center; min-block-size: var(--target); text-align: center; overflow-wrap: anywhere; }
 .admin-tabs a[aria-current="page"] { background: var(--brand); color: var(--on-brand); font-weight: 700; }
-@media (max-width: 639px) {
-  .admin-tabs, .site-nav__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); inline-size: 100%; overflow: visible; }
-  .admin-tabs a, .site-nav__links a { min-inline-size: 0; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--paper-2); white-space: normal; }
+@media (max-width: 599px) {
+  .admin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); inline-size: 100%; overflow: visible; }
+  .admin-tabs a { min-inline-size: 0; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-control); background: var(--leaf); white-space: normal; }
   .admin-tabs a[aria-current="page"] { border-color: var(--brand); background: var(--brand); }
-  .site-nav__links a[aria-current="page"] { border-color: var(--brand); background: var(--paper); }
-  /* The menu is now several rows tall: keep the header in the flow on phones so it never covers the page. */
-  .site-header { position: static; }
-  [id] { scroll-margin-block-start: var(--s-4); }
 }
 
 /* Admin users: filters, the list (cards on narrow screens), the detail card and the deletion section. */

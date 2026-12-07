@@ -38,7 +38,7 @@ export function header(title, text, go) {
         ['/workspace/goals', fa.workspace.goals],
         ['/workspace/focus', fa.workspace.focus],
         ['/workspace/progress', fa.workspace.progress],
-      ].map(([path, label]) => h('a', { href: `#${path}`, onClick: (e) => { e.preventDefault(); go(path); } }, label))
+      ].map(([path, label]) => h('a', { href: `#${path}`, 'aria-current': window.location.hash.split('?')[0] === `#${path}` ? 'page' : null, onClick: (e) => { e.preventDefault(); go(path); } }, label))
     ),
   ];
 }

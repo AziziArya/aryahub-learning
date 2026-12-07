@@ -1,8 +1,18 @@
-// The frame around every page: skip link, header with the signed-in person, offline banner, main area, footer.
+// The frame around every page: skip link, navigation (ink rail on wide screens, bottom bar on phones), offline banner, main area, credit.
+// Quiz attempts and the focus timer use focus mode: no global navigation, only a way out.
 import { h } from '../core/dom.js';
 import { fa } from '../core/fa.js';
 import { auth } from '../core/auth.js';
 import { announce } from '../core/a11y.js';
+import { credit } from './credit.js';
+import { icon } from './icons.js';
+
+const ICONS = { '/': 'home', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
+// "Learning" is one destination with four pages; its link stays current on all of them.
+const LEARNING = [['/subjects', 'subjects'], ['/assignments', 'assignments'], ['/exams', 'exams'], ['/resources', 'resources']];
+const FOCUS = [[/^\/attempts\/[^/]+$/, '/quizzes'], [/^\/workspace\/focus$/, '/workspace']];
+
+const under = (path, target) => (target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`));
 
 export function mountShell(root, { onLogout }) {
   const main = h('main', { id: 'main', class: 'main container', tabindex: '-1' });
@@ -12,49 +22,81 @@ export function mountShell(root, { onLogout }) {
 
   // Built once and shown or hidden with the signed-in role: the shell is mounted before loadMe() knows who is signed in.
   const adminLink = h('a', { href: '#/admin', 'data-nav': '/admin', hidden: true }, fa.nav.admin);
+  const nav = h('nav', { class: 'site-nav', 'aria-label': fa.nav.main });
+  const header = h('header', { class: 'site-header' });
+  const more = h('button', { type: 'button', class: 'site-nav__more', 'aria-expanded': 'false' }, icon('more'), fa.nav.more);
+  const setOpen = (open) => { header.classList.toggle('site-header--open', open); more.setAttribute('aria-expanded', String(open)); };
+  more.addEventListener('click', () => setOpen(!header.classList.contains('site-header--open')));
+  header.addEventListener('keydown', (event) => { if (event.key === 'Escape' && header.classList.contains('site-header--open')) { setOpen(false); more.focus(); } });
+
+  const exit = h('a', { class: 'btn btn--ghost', href: '#/' }, fa.nav.exit);
+  const focusBar = h('div', { class: 'focus-bar container', hidden: true }, exit);
+  const learningTabs = h('nav', { class: 'sub-tabs container', 'aria-label': fa.nav.learning, hidden: true },
+    LEARNING.map(([path, key]) => h('a', { href: `#${path}`, 'data-tab': path }, fa.nav[key])));
+  const shell = h('div', { class: 'shell' });
 
   const renderUser = (state) => {
     adminLink.hidden = !(state.status === 'authenticated' && state.user?.role === 'admin');
+    shell.classList.toggle('shell--anon', state.status !== 'authenticated');
     userMenu.replaceChildren();
     if (state.status !== 'authenticated') { return; }
-    userMenu.append(h('span', {}, h('bdi', {}, state.user.displayName)), h('button', { type: 'button', class: 'btn btn--quiet', onClick: onLogout }, fa.nav.logout));
+    userMenu.append(h('span', { class: 'user-menu__name' }, h('bdi', {}, state.user.displayName)),
+      h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
+      h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));
+    updateNav();
   };
-  auth.subscribe(renderUser);
-  renderUser(auth.get());
 
-  const navLinks = () => [...root.querySelectorAll('[data-nav]')];
   const updateNav = () => {
     const path = (window.location.hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/');
-    for (const link of navLinks()) {
+    const learning = LEARNING.some(([target]) => under(path, target));
+    for (const link of root.querySelectorAll('[data-nav]')) {
       const target = link.getAttribute('data-nav');
-      const active = target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`);
+      const active = target === '/subjects' ? learning : under(path, target);
       if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     }
+    for (const link of root.querySelectorAll('[data-tab]')) {
+      if (under(path, link.getAttribute('data-tab'))) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    }
+    const focus = FOCUS.find(([pattern]) => pattern.test(path));
+    shell.classList.toggle('shell--focus', Boolean(focus));
+    focusBar.hidden = !focus;
+    if (focus) { exit.setAttribute('href', `#${focus[1]}`); }
+    learningTabs.hidden = !learning;
+    setOpen(false);
   };
+
+  nav.append(
+        h('div', { class: 'site-nav__links', role: 'list' },
+          h('a', { href: '#/', 'data-nav': '/' }, fa.nav.home),
+          h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.learning),
+          h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quiz),
+          h('a', { href: '#/workspace', 'data-nav': '/workspace' }, fa.nav.workspace),
+          h('a', { href: '#/community', 'data-nav': '/community' }, fa.nav.community),
+          h('a', { href: '#/gamification', 'data-nav': '/gamification' }, fa.nav.progress),
+          h('a', { href: '#/assignments', 'data-nav': '/assignments' }, fa.nav.assignments),
+          h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
+          h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
+          adminLink,
+        ),
+        userMenu);
+  nav.append(more);
+  for (const link of nav.querySelectorAll('[data-nav]')) {
+    const name = ICONS[link.getAttribute('data-nav')];
+    if (name) { link.prepend(icon(name)); }
+  }
+  header.append(h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark', 'aria-hidden': 'true' }), fa.app.name), nav);
+  shell.append(header, h('div', { class: 'shell__content' }, banner, focusBar, learningTabs, main,
+    h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, credit()))));
+  root.replaceChildren(skip, shell);
+
   window.addEventListener('hashchange', updateNav);
   const setOffline = (offline) => { banner.hidden = !offline; announce(offline ? fa.states.offline : fa.states.online); };
   window.addEventListener('offline', () => setOffline(true));
   window.addEventListener('online', () => setOffline(false));
   if (navigator.onLine === false) { setOffline(true); }
 
-  root.replaceChildren(skip, h('div', { class: 'shell' },
-    h('header', { class: 'site-header' }, banner, h('div', { class: 'container site-header__bar' },
-      h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark' }, '◆ '), fa.app.name),
-      h('nav', { class: 'site-nav', 'aria-label': 'ناوبری اصلی' },
-        h('div', { class: 'site-nav__links', role: 'list' },
-          h('a', { href: '#/', 'data-nav': '/' }, fa.nav.home),
-          h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.subjects),
-          h('a', { href: '#/assignments', 'data-nav': '/assignments' }, fa.nav.assignments),
-          h('a', { href: '#/exams', 'data-nav': '/exams' }, fa.nav.exams),
-          h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quizzes),
-          h('a', { href: '#/resources', 'data-nav': '/resources' }, fa.nav.resources),
-          adminLink,
-          h('a', { href: '#/community', 'data-nav': '/community' }, 'جامعه'),
-          h('a', { href: '#/gamification', 'data-nav': '/gamification' }, 'امتیاز'),
-          h('a', { href: '#/suggestions', 'data-nav': '/suggestions' }, fa.nav.suggestions),
-        ),
-        userMenu))),
-    main, h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, fa.app.footer))));
+  auth.subscribe(renderUser);
+  renderUser(auth.get());
   updateNav();
   return { main };
 }

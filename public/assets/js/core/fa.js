@@ -1,7 +1,7 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
   app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب', madeBy: 'طراحی و ساخت: آریا عزیزی' },
-  nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای شخصی', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
+  nav: { main: 'ناوبری اصلی', home: 'خانه', learning: 'یادگیری', quiz: 'کوییز', community: 'جامعه', progress: 'پیشرفت', more: 'بیشتر', exit: 'خروج از حالت تمرکز', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای کار', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   roles: { student: 'دانش‌آموز', admin: 'مدیر' },
   academic: {
     dashboardTitle: 'داشبورد',
@@ -128,7 +128,7 @@ export const fa = {
     difficulty: { easy: 'آسان', medium: 'متوسط', hard: 'سخت' },
   },
   workspace: {
-    title: 'فضای شخصی', intro: 'کارها، یادداشت‌ها، هدف‌ها و زمان تمرکز خود را مدیریت کنید.',
+    title: 'فضای کار', intro: 'کارها، یادداشت‌ها، هدف‌ها و زمان تمرکز خود را مدیریت کنید.',
     tasks: 'کارها', notes: 'یادداشت‌ها', goals: 'هدف‌ها', focus: 'تمرکز', progress: 'پیشرفت',
     newTask: 'کار جدید', newNote: 'یادداشت جدید', newGoal: 'هدف جدید',
     titleField: 'عنوان', description: 'توضیحات', content: 'متن یادداشت', priority: 'اولویت', dueAt: 'مهلت',
