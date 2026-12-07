@@ -57,6 +57,9 @@ use AryaHub\Modules\Quiz\AttemptService;
 use AryaHub\Modules\Quiz\QuizAdminController;
 use AryaHub\Modules\Quiz\QuizController;
 use AryaHub\Modules\Quiz\QuizService;
+use AryaHub\Modules\Community\GroupController;
+use AryaHub\Modules\Community\GroupService;
+use AryaHub\Modules\Community\SearchService;
 use AryaHub\Modules\Review\ReviewController;
 use AryaHub\Modules\Review\ReviewService;
 use AryaHub\Modules\Quiz\QuizAiController;
@@ -101,6 +104,8 @@ final class App
         $review = new ReviewService($db, $quizzes, $events, $academic);
         $attempts->onSubmitted($review->onQuizSubmitted(...));
         $reviewC = new ReviewController($review);
+
+        $groupC = new GroupController(new GroupService($db, $audit), new SearchService($db));
 
         // Wave 2: gamification first (workspace/community call into it); rewards are decided server-side from events, never from requests.
         $xp = new XpService($db, $events); $streaks = new StreakService($db, $events);
@@ -182,6 +187,24 @@ final class App
         $r->add('POST', '/api/admin/moderation/quizzes/{id}/hide', $commC->hide(...), $admin);
         $r->add('GET', '/api/admin/settings/community-publishing', $commC->publishingSetting(...), $admin);
         $r->add('PUT', '/api/admin/settings/community-publishing', $commC->setPublishingSetting(...), $admin);
+
+        // study groups, weekly challenge, search
+        $r->add('GET', '/api/study-groups', $groupC->mine(...));
+        $r->add('POST', '/api/study-groups', $groupC->create(...), ['rateLimit' => [5, 3600]]);
+        $r->add('POST', '/api/study-groups/join', $groupC->join(...), ['rateLimit' => [10, 3600]]);   // also the defence against guessing codes
+        $r->add('GET', '/api/study-groups/{id}', $groupC->show(...));
+        $r->add('DELETE', '/api/study-groups/{id}', $groupC->delete(...));
+        $r->add('POST', '/api/study-groups/{id}/leave', $groupC->leave(...));
+        $r->add('DELETE', '/api/study-groups/{id}/members/{userId}', $groupC->removeMember(...));
+        $r->add('POST', '/api/study-groups/{id}/quizzes', $groupC->addQuiz(...));
+        $r->add('DELETE', '/api/study-groups/{id}/quizzes/{quizId}', $groupC->removeQuiz(...));
+        $r->add('GET', '/api/weekly-challenge', $groupC->weekly(...));
+        $r->add('GET', '/api/search', $groupC->search(...), ['rateLimit' => [30, 60]]);
+        $r->add('GET', '/api/admin/study-groups', $groupC->adminGroups(...), ['auth' => 'admin']);
+        $r->add('DELETE', '/api/admin/study-groups/{id}', $groupC->adminDeleteGroup(...), ['auth' => 'admin']);
+        $r->add('GET', '/api/admin/weekly-challenges', $groupC->adminWeekly(...), ['auth' => 'admin']);
+        $r->add('POST', '/api/admin/weekly-challenges', $groupC->adminCreateWeekly(...), ['auth' => 'admin']);
+        $r->add('DELETE', '/api/admin/weekly-challenges/{id}', $groupC->adminDeleteWeekly(...), ['auth' => 'admin']);
 
         // mistake notebook, flashcards, daily mission
         $r->add('GET', '/api/review/today', $reviewC->today(...));

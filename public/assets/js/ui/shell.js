@@ -62,6 +62,8 @@ export function mountShell(root, { onLogout }) {
     userMenu.replaceChildren();
     if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
     userMenu.append(h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
+      h('a', { href: '#/search', 'data-tab': '/search' }, fa.search.title),
+      h('a', { href: '#/groups', 'data-tab': '/groups' }, fa.groups.title),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
       pwa.get().installable ? h('button', { type: 'button', class: 'btn btn--ghost', onClick: install }, fa.pwa.install) : null,
       h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));

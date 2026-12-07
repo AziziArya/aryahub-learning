@@ -71,8 +71,12 @@ final class AdminContractTest extends ApiTestCase
             'requests' => [
                 '/api/admin/challenges' => ['challenges[].title', 'challenges[].type', 'challenges[].target', 'challenges[].status', 'challenges[].rewardXp'],
                 '/api/admin/badges' => ['badges[].name', 'badges[].code'],
+                '/api/admin/weekly-challenges' => ['available', 'challenges[].id', 'challenges[].quizTitle', 'challenges[].startAt', 'challenges[].endAt'],
+                '/api/admin/study-groups' => ['available', 'groups[].id', 'groups[].name', 'groups[].owner', 'groups[].members', 'groups[].createdAt'],
+                '/api/quizzes' => ['quizzes[].id', 'quizzes[].title'],
             ],
-            'js' => ['adminApi.challenges()', 'adminApi.badges()', 'd.challenges', 'x.title,x.type,x.target,x.status,x.rewardXp', 'b.badges', 'x.name', 'x.code'],
+            'js' => ['adminApi.challenges()', 'adminApi.badges()', 'd.challenges', 'x.title,x.type,x.target,x.status,x.rewardXp', 'b.badges', 'x.name', 'x.code',
+                'adminApi.weekly()', 'adminApi.studyGroups()', 'adminApi.quizChoices()', 'q.quizzes', 'w.available', 'w.challenges', 'x.quizTitle,date(x.startAt),date(x.endAt)', 'adminApi.deleteWeekly(x.id)', 'g.available', 'g.groups', 'x.name,x.owner,x.members,date(x.createdAt)', 'adminApi.deleteStudyGroup(x.id)'],
         ],
         'content.js' => [
             'requests' => [
@@ -110,7 +114,9 @@ final class AdminContractTest extends ApiTestCase
     {
         $adm = $this->admin();
         $s = $this->student('reader@example.test', 'Reader');
-        $this->takeQuiz($s, $this->publishQuiz($adm));
+        $this->takeQuiz($s, $quiz = $this->publishQuiz($adm));
+        $this->json($s->post('/api/study-groups', ['name' => 'Readers']), 201);
+        $this->json($adm->post('/api/admin/weekly-challenges', ['quizId' => $quiz, 'startAt' => '2026-05-01T00:00:00Z', 'endAt' => '2026-05-08T00:00:00Z']), 201);
         $this->assertSame(401, $this->client('198.51.100.200')->login('reader@example.test', 'wrong password!')->status, 'a failed login is a security event');
         $this->json($s->post('/api/feedback', ['category' => 'bug', 'title' => 'Quiz freezes', 'message' => 'It stops at question 3.']), 201);
         $this->json($adm->post('/api/admin/challenges', ['title' => 'Two quizzes', 'type' => 'quizzes_completed', 'target' => 2, 'startAt' => '2026-04-30T00:00:00Z',

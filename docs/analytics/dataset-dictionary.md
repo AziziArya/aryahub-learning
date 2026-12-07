@@ -257,3 +257,7 @@ Stored but not exported as a dataset: `review_items` (user, question, source qui
 ## Planner (0.7.0, migration 015)
 
 No new events. Stored for the student only and not exported as a dataset: `task_plans` (planned day, estimate, time block, subject, checklist, bookmark, repeat rule), `planner_prefs` (daily minutes), `planner_templates` (name and tasks). Time spent comes from the existing focus sessions. Deleted with the account. The planner page says this ("جزئیات"). A repeating task creates its next occurrence on completion without a `task_created` event.
+
+## Study groups, weekly challenge, search (0.7.0, migration 016)
+
+No new events. Stored and not exported as a dataset: `study_groups`, `study_group_members` (active or removed, join time), `study_group_quizzes`, `weekly_challenges` (admin). Challenge and group rankings are computed from existing attempts and XP. Search text is not stored. Groups and the challenge card say what others can see ("جزئیات"). Memberships and owned groups are deleted with the account.

@@ -25,6 +25,15 @@ function reportButton(id) {
   return box;
 }
 
+// The link only opens the quiz for someone signed in who may already see it.
+function shareButton(quizId) {
+  const status = h('p', { class: 'meta', role: 'status' });
+  const link = `${window.location.href.split('#')[0]}#/quizzes/${quizId}`;
+  return h('span', {}, h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => {
+    try { await navigator.clipboard.writeText(link); status.textContent = fa.share.copied; } catch { status.replaceChildren(`${fa.share.manual} `, h('bdi', { dir: 'ltr' }, link)); }
+  } }, fa.share.button), status);
+}
+
 export async function render({ params, go }) {
   const { quiz } = await quizApi.detail(params.id);
   const typeLabel = quiz.type === 'community' ? fa.quiz.community : fa.quiz.official;
@@ -62,6 +71,7 @@ export async function render({ params, go }) {
             : h('span', { class: 'badge badge--bad' }, fa.quiz.attemptsRemaining === 0 ? fa.quiz.noAttemptsLeft : fa.errors.GENERIC),
         quiz.attemptsUsed > 0 || quiz.own ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go('/review', { scope: 'quiz', quizId: quiz.id }) }, fa.quiz.flashcards) : null,
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go(`/quizzes/${quiz.id}/history`) }, fa.quiz.historyTitle),
+        shareButton(quiz.id),
       ),
     ]),
   );

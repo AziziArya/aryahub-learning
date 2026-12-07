@@ -301,3 +301,4 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .planner-steps { list-style: none; padding: 0; margin: 0; }
 .planner-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .site-nav__links a[data-count]::after { content: attr(data-count); min-inline-size: 1.25rem; padding-inline: var(--s-1); border-radius: var(--r-pill); background: var(--accent); color: var(--ink); font-size: 0.75rem; text-align: center; }
+.invite-code { font-size: var(--fs-3); font-weight: 700; letter-spacing: 0.15em; user-select: all; }

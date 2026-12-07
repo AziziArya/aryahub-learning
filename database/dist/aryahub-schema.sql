@@ -632,6 +632,51 @@ CREATE TABLE planner_templates (
   KEY idx_templates_user (user_id),
   CONSTRAINT fk_template_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 016_study_groups.sql
+-- Invite-code study groups and the admin's weekly challenge. Additive only.
+CREATE TABLE study_groups (
+  id UUID NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  code CHAR(8) NOT NULL,
+  owner_id UUID NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_study_group_code (code),
+  KEY idx_study_groups_owner (owner_id),
+  CONSTRAINT fk_sg_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE study_group_members (
+  group_id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  status ENUM('active','removed') NOT NULL DEFAULT 'active',
+  joined_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (group_id, user_id),
+  KEY idx_sgm_user (user_id),
+  CONSTRAINT fk_sgm_group FOREIGN KEY (group_id) REFERENCES study_groups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sgm_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE study_group_quizzes (
+  group_id UUID NOT NULL,
+  quiz_id UUID NOT NULL,
+  added_by UUID NOT NULL,
+  added_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (group_id, quiz_id),
+  CONSTRAINT fk_sgq_group FOREIGN KEY (group_id) REFERENCES study_groups(id) ON DELETE CASCADE,
+  CONSTRAINT fk_sgq_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE weekly_challenges (
+  id UUID NOT NULL,
+  quiz_id UUID NOT NULL,
+  start_at DATETIME(3) NOT NULL,
+  end_at DATETIME(3) NOT NULL,
+  created_by UUID NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_weekly_end (end_at),
+  CONSTRAINT chk_weekly_dates CHECK (end_at > start_at),
+  CONSTRAINT fk_weekly_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_weekly_creator FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -646,6 +691,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('012_temporar
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('013_app_settings.sql', '5981d540986e36ff97408f500e31a859b2a3ce484d4845bceb32e27185759280', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('014_review.sql', 'fad942aef88e8a7fef4c73763c9ed5c65fa19831e57cdf23c8ea657309144f86', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('015_planner.sql', '0b0121833536b42eeef560a0de64e2b70aa633c73e8b90237d7def4b8a0aca70', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('016_study_groups.sql', '7d5aa5e78f96db700baa3b9a59b964ed318e44d9e74cb5d5b717558ab6c7dd5b', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

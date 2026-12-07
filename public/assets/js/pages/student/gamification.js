@@ -5,6 +5,8 @@ import { pageHeader, card, statusBadge, sectionHeader } from './common.js';
 import { faNumber, formatDateTime } from '../../core/format.js';
 import { messageFor } from '../../core/errors.js';
 import { fa } from '../../core/fa.js';
+import { groupsApi } from '../../api/groups.js';
+import { weeklyCard } from '../../ui/weekly.js';
 
 export const title = fa.game.title;
 
@@ -66,6 +68,7 @@ export async function render() {
   const [overview, badges, xp, board, creators, challenges] = await Promise.all([
     gamificationApi.overview(), gamificationApi.badges(), gamificationApi.xp(), gamificationApi.leaderboard(), gamificationApi.creators(), gamificationApi.challenges(),
   ]);
+  const weekly = await groupsApi.weekly().catch(() => ({ challenge: null }));
   const challengeHost = h('div', { class: 'card-grid' });
   const showChallenges = (list) => replaceChildrenOf(challengeHost, list.length ? list.map((c) => challengeCard(c, refresh)) : empty(fa.game.noChallenges));
   const refresh = async () => showChallenges((await gamificationApi.challenges()).challenges);
@@ -77,6 +80,7 @@ export async function render() {
   return h('div', { class: 'student-page stack' },
     pageHeader(fa.game.title, fa.game.intro),
     levelCard(overview.gamification),
+    weeklyCard(weekly.challenge),
     section(fa.game.badges, h('p', { class: 'meta' }, fa.badges.intro),
       badges.badges?.length ? h('div', { class: 'card-grid' }, [...badges.badges].sort((a, b) => Number(b.earned) - Number(a.earned)).map(badgeCard)) : empty(fa.game.noBadges)),
     section(fa.game.board, h('p', { class: 'meta' }, fa.game.boardNote),
