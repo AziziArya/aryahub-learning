@@ -26,7 +26,7 @@ How the base path works: the web server sets `SCRIPT_NAME` (`/learning/index.php
   `<?php return dirname(__DIR__) . '/AryaHubPrivate';` and nothing else. `index.php` is uploaded unchanged from the repo.
 - The repo-root `.htaccess` (`Require all denied`) goes to `AryaHubPrivate/.htaccess`. It is the only thing protecting config and logs while that folder sits inside `public_html`.
 - `bin/` goes to `AryaHubPrivate/bin/` (scripts refuse to run from the web). Cron, hourly: `/usr/local/bin/php /home/USER/public_html/AryaHubPrivate/bin/cron.php >/dev/null 2>&1` (take the PHP path from cPanel's Cron page).
-- Fonts: put `Vazirmatn-Variable.woff2` and `OFL.txt` in `learning/assets/fonts/`. Until then the system font stack is used.
+- Fonts: `assets/fonts/` (Vazirmatn and `OFL.txt`) is part of the package; nothing to add by hand.
 - Never edit files directly on the host: every change comes from a commit, so the host can be compared with the repository.
 - **Updating: never delete `learning/` or `AryaHubPrivate/` before extracting a zip.** A normal update is one file, `aryahub-update.zip` (see *Normal updates* below). Extract overwrites files and keeps the rest. Three things exist only on the host and are not in any normal update zip: `learning/root.php`, `AryaHubPrivate/config/config.php` (holds the secrets) and `AryaHubPrivate/storage/`. Deleting the folders removes them (this happened once, see Recovery below).
 

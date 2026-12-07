@@ -3,17 +3,10 @@
 Everything here is done by the owner in cPanel. None of it was run or verified on the host from this repository.
 
 ## 1. Vazirmatn font
-Files needed (both, from the official Vazirmatn release, SIL Open Font License):
+`public/assets/fonts/` holds `Vazirmatn-Variable.woff2` (release v33.003, renamed) and its licence `OFL.txt`. `tools/build-deploy-zip.py` ships both
+to `public_html/learning/assets/fonts/` with every package built from this commit on; nothing is done by hand.
 
-| File | Repository path | Host path |
-|---|---|---|
-| `Vazirmatn-Variable.woff2` (variable weight font; rename the release file if needed) | `public/assets/fonts/` | `public_html/learning/assets/fonts/` |
-| `OFL.txt` (the licence text, required when the font is redistributed) | `public/assets/fonts/` | `public_html/learning/assets/fonts/` |
-
-- Preferred: add both to the repository. `tools/build-deploy-zip.py` then ships them in every update and `tests/FontFilesTest.php` checks them.
-- Alternative: upload them by hand into the host folder. Extracting an update zip does not remove them, but they are not in the repository and a full recovery must bring them again.
-- No code change is needed: `assets/css/fonts.css` already points at `../fonts/Vazirmatn-Variable.woff2` (relative, so it works under `/learning`).
-- Check: open the site, developer tools > Network, filter "woff2": status 200. Until then the system font is used.
+Check after the upload (unverified on the host): developer tools > Network, filter "woff2": status 200.
 
 ## 2. Cron (hourly)
 What it does (`bin/cron.php`): removes old rate-limit counters and expired sessions and reset tokens, submits timed-out quiz attempts, closes abandoned

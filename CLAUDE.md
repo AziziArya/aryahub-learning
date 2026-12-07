@@ -42,7 +42,7 @@
   PHP warning، notice و deprecation شکست حساب می‌شوند.
 
 ## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
-- فایل فونت `public/assets/fonts/Vazirmatn-Variable.woff2` و `OFL.txt` در ریپو نیست. مالک آن را جدا تهیه می‌کند. `fonts.css` آدرس نسبی دارد و تا آن موقع فونت سیستم استفاده می‌شود.
+- فونت Vazirmatn v33.003 (variable) و `OFL.txt` در `public/assets/fonts/` است و هنوز روی هاست بررسی نشده.
 - Export دیتاست (B5.1، D1، D3): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. D1 (`items`، ستون‌های `attempt_number` و `display_order`) و D3 (`answer_events`، کد ثبت زمان روی سؤال) در `5191f64` مستقر شده‌اند؛ migration 010 اجرا نشده و یک خروجی واقعی روی هاست هنوز گزارش نشده. D2 (رضایت درون برنامه) لغو شد: مالک رضایت را بیرون از برنامه مدیریت می‌کند؛ migration، کارت رضایت و فیلتر رضایت در export ساخته نمی‌شود.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
 - آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
