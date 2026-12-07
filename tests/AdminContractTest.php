@@ -35,10 +35,10 @@ final class AdminContractTest extends ApiTestCase
                 'd.quizzesDeleted', 'd.quizzesArchived', 'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus', 'adminApi.deleteUser(u.id, u.email)'],
         ],
         'suggestions.js' => [
-            'requests' => ['/api/admin/suggestions?page=1&pageSize=100' => ['suggestions[].id', 'suggestions[].targetType', 'suggestions[].targetTitle', 'suggestions[].kind',
+            'requests' => ['/api/admin/suggestions?page=1&pageSize=20&status=new' => ['total', 'suggestions[].adminNote', 'suggestions[].id', 'suggestions[].targetType', 'suggestions[].targetTitle', 'suggestions[].kind',
                 'suggestions[].message', 'suggestions[].status', 'suggestions[].from.displayName', 'suggestions[].createdAt']],
-            'js' => ['adminApi.suggestions({ page: 1, pageSize: 100 })', 'd.suggestions', 'x.targetType', 'x.targetTitle', 'x.kind', 'x.message', 'x.status', 'x.from?.displayName', 'x.createdAt',
-                'adminApi.updateSuggestion(x.id, { status })'],
+            'js' => ['adminApi.suggestions({ page: current, pageSize: PAGE_SIZE, status: status || null })', 'const PAGE_SIZE = 20', 'd.total', 'x.adminNote', 'd.suggestions', 'x.targetType', 'x.targetTitle', 'x.kind', 'x.message', 'x.status', 'x.from?.displayName', 'x.createdAt',
+                'adminApi.updateSuggestion(x.id, { status: next, note: note.value.trim() })'],
         ],
         'logs.js' => [
             'requests' => [

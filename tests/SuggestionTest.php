@@ -52,6 +52,26 @@ final class SuggestionTest extends ApiTestCase
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM content_suggestions'));
     }
 
+    public function testTheAdminListFiltersPagesAndKeepsTheReply(): void
+    {
+        $adm = $this->admin(); $s = $this->student('a@example.test', 'Ada Lovelace');
+        $ids = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $this->freezeAt("2026-05-10 10:0$i:00");
+            $ids[] = $this->json($s->post('/api/suggestions', ['kind' => 'suggestion', 'targetType' => 'general', 'message' => "Idea number $i"]), 201)['suggestion']['id'];
+        }
+        // Exactly what the page sends: an empty reply stays no reply, a written one is returned.
+        $this->json($adm->patch('/api/admin/suggestions/' . $ids[0], ['status' => 'rejected', 'note' => '']));
+        $this->json($adm->patch('/api/admin/suggestions/' . $ids[1], ['status' => 'accepted', 'note' => 'Next week']));
+
+        $second = $this->json($adm->get('/api/admin/suggestions?page=2&pageSize=2'));
+        $this->assertSame([3, 2, [$ids[0]]], [$second['total'], $second['page'], array_column($second['suggestions'], 'id')]);
+        $this->assertSame(null, $second['suggestions'][0]['adminNote']);
+        $accepted = $this->json($adm->get('/api/admin/suggestions?page=1&pageSize=20&status=accepted'));
+        $this->assertSame([1, 'Next week'], [$accepted['total'], $accepted['suggestions'][0]['adminNote']]);
+        $this->assertSame(400, $adm->get('/api/admin/suggestions?status=lost')->status);
+    }
+
     public function testInputIsValidated(): void
     {
         $adm = $this->admin(); $s = $this->student('a@example.test', 'Ada Lovelace');

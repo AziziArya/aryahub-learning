@@ -195,7 +195,7 @@ export const fa = {
     link: 'پیشنهاد اصلاح این مطلب', about: 'دربارهٔ', general: 'موضوع کلی', thisItem: 'همین مطلب', kind: 'نوع', message: 'توضیح', send: 'فرستادن', sent: 'فرستاده شد.',
     mine: 'فرستاده‌های من', none: 'هنوز چیزی نفرستاده‌اید.', note: 'پاسخ مدیر', from: 'فرستنده', status: 'وضعیت', when: 'زمان', empty: 'موردی نیست.',
     adminTitle: 'پیشنهادهای دانش‌آموزان', adminIntro: 'ابتدا بپذیرید، مطلب را در بخش محتوا یا آزمون‌ها اصلاح کنید و بعد «اعمال شد» را بزنید.',
-    accept: 'می‌پذیرم', apply: 'اعمال شد', reject: 'رد',
+    accept: 'می‌پذیرم', apply: 'اعمال شد', reject: 'رد', all: 'همه', paging: 'صفحه‌بندی',
     kinds: { missing: 'جا افتاده', wrong: 'نادرست', outdated: 'قدیمی', suggestion: 'پیشنهاد' },
     statuses: { new: 'تازه', accepted: 'پذیرفته', applied: 'اعمال‌شده', rejected: 'ردشده' },
     targets: { general: 'کلی', assignment: 'تکلیف', exam: 'امتحان', resource: 'منبع', quiz: 'آزمون' },
