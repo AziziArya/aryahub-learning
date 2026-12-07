@@ -69,7 +69,7 @@ final class DatasetExporter
         ],
     ];
 
-    /** student_weekly: a week_index is published only when at least this many students have a row in it. */
+    /** student_weekly: a week_index is published only when at least this many students have a row in it (default; an admin may lower it). */
     public const K_ANONYMITY = 5;
 
     /** Entity types whose ids are shared content, safe to keep. Everything else (task, note, goal, focus_session, feedback, xp) is blanked. */
@@ -122,12 +122,12 @@ final class DatasetExporter
         }
     }
 
-    public function count(string $dataset, string $from, string $to): int
+    public function count(string $dataset, string $from, string $to, int $minStudents = self::K_ANONYMITY): int
     {
         if ($dataset === 'workspace_daily') {
             return (int) $this->db->value('SELECT COUNT(*) FROM (' . $this->dailySql() . ') d', $this->dailyParams($from, $to));
         }
-        if ($dataset === 'student_weekly') { return count($this->weeklyRows($from, $to)); }
+        if ($dataset === 'student_weekly') { return count($this->weeklyRows($from, $to, $minStudents)); }
         $s = $this->spec($dataset, $from, $to);
         return (int) $this->db->value("SELECT COUNT(*) {$s['from']}", $s['params']);
     }
@@ -136,7 +136,7 @@ final class DatasetExporter
      * Writes the dataset in the chosen format, at most $limit rows (the number that was counted and audited).
      * @param callable(string): void $write
      */
-    public function write(string $dataset, string $from, string $to, string $format, bool $bom, int $limit, callable $write): void
+    public function write(string $dataset, string $from, string $to, string $format, bool $bom, int $limit, callable $write, int $minStudents = self::K_ANONYMITY): void
     {
         $columns = self::COLUMNS[$dataset];
         $names = array_keys($columns);
@@ -148,7 +148,7 @@ final class DatasetExporter
                 . ',"rowCount":' . $limit . ',"columns":' . self::json($names) . ',"rows":[');
         }
         $n = 0;
-        foreach ($this->rows($dataset, $from, $to) as $raw) {
+        foreach ($this->rows($dataset, $from, $to, $minStudents) as $raw) {
             if ($n >= $limit) { break; }
             $row = self::typed($columns, $raw);
             if ($format === 'csv') {
@@ -203,14 +203,14 @@ final class DatasetExporter
     }
 
     /** @return \Generator<int, array<string, mixed>> */
-    private function rows(string $dataset, string $from, string $to): \Generator
+    private function rows(string $dataset, string $from, string $to, int $minStudents): \Generator
     {
         if ($dataset === 'workspace_daily') {
             yield from $this->dailyRows($from, $to);
             return;
         }
         if ($dataset === 'student_weekly') {
-            yield from $this->weeklyRows($from, $to);
+            yield from $this->weeklyRows($from, $to, $minStudents);
             return;
         }
         $s = $this->spec($dataset, $from, $to);
@@ -399,10 +399,10 @@ final class DatasetExporter
     /**
      * One row per student and week since sign-up with activity inside [from, to). No calendar date and no analytics_id: student_key is a
      * keyed hash with a random key that is thrown away, so it cannot be joined with the other datasets or with another export.
-     * Weeks that fewer than K_ANONYMITY students share are left out. At most students x 13 rows, so it is built in memory.
+     * Weeks that fewer than $minStudents students share are left out. At most students x 13 rows, so it is built in memory.
      * @return list<array<string, mixed>>
      */
-    private function weeklyRows(string $from, string $to): array
+    private function weeklyRows(string $from, string $to, int $minStudents): array
     {
         $rows = $this->db->all("SELECT u.analytics_id, TIMESTAMPDIFF(DAY, u.created_at, x.happened) DIV 7 AS week_index, COUNT(DISTINCT DATE(x.happened)) AS active_days,
                 SUM(x.qs) AS quizzes_submitted, ROUND(AVG(x.pct), 2) AS mean_percentage, SUM(x.xp) AS xp_earned, SUM(x.tk) AS tasks_completed, FLOOR(SUM(x.fs) / 60) AS focus_minutes
@@ -418,7 +418,7 @@ final class DatasetExporter
         $secret = random_bytes(32);
         $out = [];
         foreach ($rows as $x) {
-            if ($perWeek[(int) $x['week_index']] < self::K_ANONYMITY) { continue; }
+            if ($perWeek[(int) $x['week_index']] < $minStudents) { continue; }
             $x['student_key'] = substr(hash_hmac('sha256', (string) $x['analytics_id'], $secret), 0, 20);
             unset($x['analytics_id']);
             $out[] = $x;

@@ -230,6 +230,8 @@ Weekly activity on a **relative** time axis, for studying progress without calen
 | tasks_completed | int | Personal tasks completed (count only). |
 | focus_minutes | int | Minutes of completed focus sessions, breaks excluded. |
 
-- **Small groups are suppressed:** a `week_index` appears only when at least 5 students have a row for it. With a small class an export can be empty.
+- **Small groups are suppressed:** a `week_index` appears only when at least `minStudents` students have a row for it. The default is 5; with a small class an export can then be empty.
+- `minStudents` (query parameter of this dataset only, 1 to 1000, admin only) lowers or raises the threshold. **A lower value raises the risk of re-identifying a student**; with 1 nothing is suppressed.
+  Use a value below 5 only with written consent from the students (and guardians where required). The value used is written to the audit log.
 - This is not full k-anonymity: a row with unusual numbers can still stand out to someone who knows the class. Treat the file as personal data.
 - Weeks cut by `from` or `to` are partial. Only activity inside the window is counted.

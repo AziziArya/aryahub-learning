@@ -144,7 +144,8 @@ dialog::backdrop { background: rgb(20 23 28 / .6); }
 
 /* Admin data export: one column on phones, two from 768px. Logical properties only; every control is at least var(--target) tall. */
 .export-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); max-inline-size: 48rem; }
-.export-form > .alert, .export-form__check, .export-form__submit, .export-form__status { grid-column: 1 / -1; }
+.export-form > .alert, .export-form__check, .export-form__submit, .export-form__status, .export-form__wide { grid-column: 1 / -1; }
+.export-form__wide[hidden] { display: none; }
 .export-form .field { min-inline-size: 0; }
 .export-form .field__input { min-inline-size: 0; max-inline-size: 100%; }
 .export-form__check { display: flex; align-items: center; gap: var(--s-2); min-block-size: var(--target); }

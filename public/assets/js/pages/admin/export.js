@@ -50,6 +50,12 @@ export async function render({ go }) {
   const to = dateField('export-to', 'تا تاریخ (UTC، خود این روز هم حساب می‌شود)', isoDay(today));
   const bomInput = h('input', { id: 'export-bom', type: 'checkbox', class: 'export-form__check-input' });
   const bom = h('div', { class: 'export-form__check' }, bomInput, h('label', { for: 'export-bom' }, 'افزودن BOM برای باز کردن درست فارسی در Excel'));
+  const minInput = h('input', { id: 'export-min', type: 'number', class: 'field__input', dir: 'ltr', min: 1, max: 1000, step: 1, value: 5 });
+  const minStudents = h('div', { class: 'field export-form__wide' }, h('label', { class: 'field__label', for: 'export-min' }, 'حداقل تعداد دانش‌آموز در هر هفته'), minInput,
+    h('p', { class: 'export-form__note' }, 'پیش‌فرض ۵ است. هرچه کمتر باشد، خطر شناسایی دوبارهٔ دانش‌آموز بیشتر است (با ۱ هیچ هفته‌ای حذف نمی‌شود). پایین آوردن آن فقط با رضایت مکتوب.'));
+  const syncMin = () => { minStudents.hidden = dataset.input.value !== 'student_weekly'; };
+  dataset.input.addEventListener('change', syncMin);
+  syncMin();
   const status = h('p', { class: 'export-form__status', role: 'status' });
   const error = h('div', { class: 'alert alert--error', role: 'alert', tabindex: '-1', hidden: true });
   const button = h('button', { type: 'submit', class: 'btn export-form__submit' }, 'دریافت فایل');
@@ -69,10 +75,13 @@ export async function render({ go }) {
     if (Number.isNaN(start) || Number.isNaN(end)) { fail('هر دو تاریخ را وارد کنید.'); return; }
     if (end < start) { fail('«تا تاریخ» نباید پیش از «از تاریخ» باشد.'); return; }
     if ((end - start) / DAY + 1 > MAX_DAYS) { fail(`بازه حداکثر ${faNumber(MAX_DAYS)} روز است.`); return; }
+    const weekly = dataset.input.value === 'student_weekly';
+    const min = Number(minInput.value);
+    if (weekly && !(Number.isInteger(min) && min >= 1 && min <= 1000)) { fail('حداقل تعداد دانش‌آموز باید عددی از ۱ تا ۱۰۰۰ باشد.'); return; }
     busy = true; button.setAttribute('aria-disabled', 'true'); button.textContent = 'در حال آماده‌سازی…';
     status.textContent = 'در حال آماده‌سازی فایل. برای بازه‌های بزرگ ممکن است کمی طول بکشد.';
     try {
-      const query = { from: `${isoDay(start)}T00:00:00Z`, to: `${isoDay(end + DAY)}T00:00:00Z`, format: format.input.value, bom: bomInput.checked ? 1 : null };
+      const query = { from: `${isoDay(start)}T00:00:00Z`, to: `${isoDay(end + DAY)}T00:00:00Z`, format: format.input.value, bom: bomInput.checked ? 1 : null, minStudents: weekly ? min : null };
       const { blob, filename } = await download(`/api/admin/export/${encodeURIComponent(dataset.input.value)}`, { query });
       const url = URL.createObjectURL(blob);
       const link = h('a', { href: url, download: filename, hidden: true });
@@ -89,7 +98,7 @@ export async function render({ go }) {
   }
 
   const form = h('form', { class: 'export-form', novalidate: true, onSubmit: submit },
-    dataset.root, format.root, from.root, to.root, bom, error, button, status);
+    dataset.root, format.root, from.root, to.root, minStudents, bom, error, button, status);
   return page(title, 'دادهٔ دانش‌آموزان بدون نام، ایمیل یا متن آزاد، فقط با شناسهٔ تحلیلی. هر خروجی در گزارش مدیریتی ثبت می‌شود.', go, '/admin/export',
     h('section', { class: 'section' }, h('h2', {}, 'دریافت مجموعه‌داده'), form,
       h('p', { class: 'export-form__note' }, 'شرح ستون‌ها در docs/analytics/dataset-dictionary.md آمده است.')));

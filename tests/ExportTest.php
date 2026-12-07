@@ -422,5 +422,26 @@ final class ExportTest extends ApiTestCase
         $this->assertNotContains('2026-', $body, 'no calendar date');
         foreach ($this->db->all('SELECT analytics_id FROM users') as $u) { $this->assertNotContains($u['analytics_id'], $body); }
     }
-}
 
+    public function testTheWeeklyThresholdIsFiveUnlessAnAdminChangesItAndTheNumberIsAudited(): void
+    {
+        $this->freezeAt('2026-05-01 10:00:00');
+        $adm = $this->admin(); $quiz = $this->publishQuiz($adm);
+        $a = $this->student('w1@example.test', 'Week Student1'); $this->takeQuiz($a, $quiz, true);
+        $this->takeQuiz($this->student('w2@example.test', 'Week Student2'), $quiz, true);
+
+        $this->assertSame(5, AryaHub\Modules\Analytics\DatasetExporter::K_ANONYMITY);
+        $this->assertSame(1, count($this->csv($this->export($adm, 'student_weekly'))), 'the default hides a week with two students');
+        $this->assertSame(3, count($this->csv($this->export($adm, 'student_weekly', self::WINDOW . '&minStudents=2'))));
+        $this->assertSame(1, count($this->csv($this->export($adm, 'student_weekly', self::WINDOW . '&minStudents=3'))));
+        $this->assertSame(3, count($this->csv($this->export($adm, 'student_weekly', self::WINDOW . '&minStudents=1'))));
+        foreach (['0', '-1', '1001', 'x'] as $bad) { $this->assertSame(400, $this->export($adm, 'student_weekly', self::WINDOW . "&minStudents=$bad")->status, $bad); }
+        $this->assertSame(400, $this->export($adm, 'students', self::WINDOW . '&minStudents=2')->status, 'only the weekly dataset takes it');
+        $this->assertSame(403, $this->export($a, 'student_weekly', self::WINDOW . '&minStudents=1')->status);
+
+        $audited = array_map(static fn(array $x): int => json_decode($x['metadata'], true)['minStudents'],
+            $this->db->all("SELECT metadata FROM audit_log WHERE action = 'dataset.exported' ORDER BY created_at, id"));
+        sort($audited);
+        $this->assertSame([1, 2, 3, 5], $audited);
+    }
+}
