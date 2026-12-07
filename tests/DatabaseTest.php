@@ -25,7 +25,7 @@ final class DatabaseTest extends TestCase
 
     public function testConnectionIsLazyAndFailuresAreWrapped(): void
     {
-        $bad = new Database(['host' => '127.0.0.1', 'name' => 'nope_test', 'user' => 'nobody', 'pass' => 'wrong']);   // constructing must not connect
+        $bad = new Database(['host' => Env::get('TEST_DB_HOST'), 'port' => (int) (getenv('TEST_DB_PORT') ?: 3306), 'name' => 'nope_test', 'user' => 'nobody', 'pass' => 'wrong']);   // constructing must not connect
         $e = $this->assertThrows(DatabaseException::class, fn() => $bad->value('SELECT 1'));
         $this->assertTrue(in_array($e->errno, [1045, 1044, 1049, 1698], true), 'got errno ' . $e->errno);
     }

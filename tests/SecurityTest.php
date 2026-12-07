@@ -56,9 +56,9 @@ final class SecurityTest extends TestCase
         $hits = [];
         $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__), FilesystemIterator::SKIP_DOTS));
         foreach ($it as $f) {
-            $p = $f->getPathname();
+            $p = str_replace('\\', '/', $f->getPathname());   // the path filters below use '/', also on Windows
             if (!$f->isFile() || preg_match('#/(reference|_prework_unapproved|\.git|node_modules)/#', $p) || str_ends_with($p, 'SecurityTest.php') || !preg_match('/\.(php|sql|md|json|htaccess)$/', $p)) { continue; }
-            if (preg_match('/(?<![A-Za-z_])(password|passwd|secret)[\'"]?\s*(=>|=)\s*[\'"](?!CHANGE_ME|\s*[\'"])[^\'"$]{6,}/i', (string) file_get_contents($p), $m)) { $hits[] = str_replace(dirname(__DIR__), '', $p) . ' -> ' . $m[0]; }
+            if (preg_match('/(?<![A-Za-z_])(password|passwd|secret)[\'"]?\s*(=>|=)\s*[\'"](?!CHANGE_ME|\s*[\'"])[^\'"$]{6,}/i', (string) file_get_contents($p), $m)) { $hits[] = str_replace(str_replace('\\', '/', dirname(__DIR__)), '', $p) . ' -> ' . $m[0]; }
         }
         $this->assertSame([], array_values(array_filter($hits, fn($h) => !str_contains($h, 'tests/'))), 'possible credential in source');
         $this->assertFalse(is_file(dirname(__DIR__) . '/config/config.php'), 'config.php must not exist in the repository');
