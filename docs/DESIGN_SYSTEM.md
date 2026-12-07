@@ -53,3 +53,34 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 - Contrast ratios in the canvas are computed estimates; verify with a tool.
 - Dark theme exists only for focus mode.
 - Sample numbers/names in the mockups are fictional.
+
+## Implementation status (0.6.0)
+
+«پیاده‌شده» = built from the spec and the canvas, with the differences listed below. «پیشنهادی» = the canvas has no board for it; it was built with the same tokens and components and needs the owner's approval. Nothing here is verified on the host.
+
+| Page | Status |
+|---|---|
+| Tokens, base components, credit line | پیاده‌شده |
+| Navigation: rail, bottom bar, focus mode | پیاده‌شده |
+| Sign in, register | پیاده‌شده |
+| Forgot / reset password (same layout) | پیشنهادی |
+| Home | پیاده‌شده |
+| Quiz attempt, result | پیاده‌شده |
+| Workspace: overview, tasks, notes, goals, focus | پیاده‌شده |
+| Progress, badges, leaderboard | پیاده‌شده |
+| Community, community quiz builder | پیشنهادی |
+| Profile | پیشنهادی |
+| Quiz list, quiz details, history | پیشنهادی (shared components only) |
+| Assignments, exams, resources, subjects, suggestions | پیشنهادی (shared components only) |
+| Admin pages | پیشنهادی (shared components and Persian error text only) |
+
+### Known differences from the canvas
+- Sign in: a link between sign in and register, not a segmented switch; a different headline and brand mark.
+- Data sentence: the wording differs. The canvas says learning behaviour is stored "without your name"; the application stores it with the account (only exports are pseudonymous), so that sentence was not copied. The new wording needs the owner's approval.
+- Home: no "readiness" percentage, no streak/points chips in the header, no solve counts on community quizzes (no API for the first and last); the week chart shows XP per day, not study minutes.
+- Quiz: no "mark for review", no letter labels on options.
+- Progress: a level card instead of four summary tiles; no "hide me from the leaderboard" setting.
+- Workspace: separate pages with tabs instead of the three-column board.
+
+### Checks done
+Local server only (sample data), in the desktop app's browser: every route at 390px and 1280px loaded with a heading, no horizontal overflow and no visible error box (the quiz attempt was checked by screenshot and overflow). Screenshots were viewed for the main pages, not for every page. No "before" screenshots were taken (rule 6 not met). Contrast was not measured with a tool; `line-strong` (#C9BDA4) control borders are probably under 3:1.

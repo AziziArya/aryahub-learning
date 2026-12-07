@@ -41,7 +41,11 @@
   (دو دیتابیس خالی که نامشان `test` دارد؛ suite همهٔ جدول‌هایشان را drop می‌کند).
   PHP warning، notice و deprecation شکست حساب می‌شوند.
 
+- 0.5.2 و 0.6.0 (بعد از `62a61fb`): رفع خروجی خالی export، هدایت `SESSION_REPLACED` به صفحهٔ ورود، و طراحی تازه (`docs/DESIGN_SYSTEM.md`، وضعیت هر صفحه همان‌جاست). تست محلی: 327 تست، 326 موفق، 1 رد‌شده (PHP 8.3.37 و 8.4.28)؛ CI و هاست = **UNKNOWN**.
+
 ## شکاف‌های شناخته‌شده (قبل از ادعای تمام‌شدن)
+- رفع export روی هاست تأیید نشده و علت قطعی خروجی خالی معلوم نیست.
+- صفحه‌های «پیشنهادی» در `docs/DESIGN_SYSTEM.md` و متن شفافیت داده منتظر تأیید مالک‌اند.
 - فونت Vazirmatn v33.003 (variable) و `OFL.txt` در `public/assets/fonts/` است و هنوز روی هاست بررسی نشده.
 - Export دیتاست (B5.1، D1، D3): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. D1 (`items`، ستون‌های `attempt_number` و `display_order`) و D3 (`answer_events`، کد ثبت زمان روی سؤال) در `5191f64` مستقر شده‌اند؛ migration 010 اجرا نشده و یک خروجی واقعی روی هاست هنوز گزارش نشده. D2 (رضایت درون برنامه) لغو شد: مالک رضایت را بیرون از برنامه مدیریت می‌کند؛ migration، کارت رضایت و فیلتر رضایت در export ساخته نمی‌شود.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.

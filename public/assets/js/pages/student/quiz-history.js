@@ -3,7 +3,7 @@ import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
 import { emptyState } from '../../ui/feedback.js';
 import { pageHeader, card, statusBadge } from './common.js';
-import { formatDateTime } from '../../core/format.js';
+import { formatDateTime, faNumber } from '../../core/format.js';
 
 export const title = fa.quiz.historyTitle;
 
@@ -27,8 +27,8 @@ export async function render({ params, go }) {
           return card([
             h('div', { class: 'card__topline' }, statusBadge(label, kind)),
             h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(item.startedAt))),
-            item.percentage !== null ? h('p', {}, `${fa.quiz.percentage}: ${item.percentage}٪`) : null,
-            item.score !== null ? h('p', {}, `${fa.quiz.score}: ${item.score} / ${item.maxScore}`) : null,
+            item.percentage !== null ? h('p', {}, `${fa.quiz.percentage}: ${faNumber(item.percentage, { maximumFractionDigits: 1 })}٪`) : null,
+            item.score !== null ? h('p', {}, `${fa.quiz.score}: ${faNumber(item.score, { maximumFractionDigits: 1 })} / ${faNumber(item.maxScore, { maximumFractionDigits: 1 })}`) : null,
             item.status === 'submitted'
               ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go(`/attempts/${item.attemptId}/result`) }, fa.quiz.showReview)
               : item.status === 'in_progress'

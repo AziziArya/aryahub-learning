@@ -2,13 +2,14 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
 import { pageHeader, card, statusBadge, suggestLink } from './common.js';
+import { faNumber } from '../../core/format.js';
 
 export const title = fa.quiz.title;
 
 function fmtLimit(seconds) {
   if (seconds === null || seconds === undefined) return fa.quiz.noLimit;
   const minutes = Math.ceil(Number(seconds) / 60);
-  return `${minutes} ${fa.academic.minutes}`;
+  return `${faNumber(minutes)} ${fa.academic.minutes}`;
 }
 
 export async function render({ params, go }) {
@@ -25,10 +26,10 @@ export async function render({ params, go }) {
         quiz.difficulty ? statusBadge(fa.quiz.difficulty[quiz.difficulty] ?? quiz.difficulty) : null,
       ),
       h('dl', { class: 'meta-list' },
-        h('div', {}, h('dt', {}, fa.quiz.questions), h('dd', {}, String(quiz.questionCount))),
+        h('div', {}, h('dt', {}, fa.quiz.questions), h('dd', {}, faNumber(quiz.questionCount))),
         h('div', {}, h('dt', {}, fa.academic.duration), h('dd', {}, fmtLimit(quiz.timeLimitSeconds))),
-        quiz.maxAttempts !== null ? h('div', {}, h('dt', {}, fa.quiz.attemptsLeft), h('dd', {}, `${quiz.attemptsUsed} / ${quiz.maxAttempts}`)) : null,
-        quiz.passingPercentage !== null ? h('div', {}, h('dt', {}, fa.quiz.percentage), h('dd', {}, `${quiz.passingPercentage}٪`)) : null,
+        quiz.maxAttempts !== null ? h('div', {}, h('dt', {}, fa.quiz.attemptsLeft), h('dd', {}, `${faNumber(quiz.attemptsUsed)} / ${faNumber(quiz.maxAttempts)}`)) : null,
+        quiz.passingPercentage !== null ? h('div', {}, h('dt', {}, fa.quiz.percentage), h('dd', {}, `${faNumber(quiz.passingPercentage, { maximumFractionDigits: 1 })}٪`)) : null,
       ),
       h('div', { class: 'row' },
         quiz.openAttemptId

@@ -1,22 +1,21 @@
 # AryaHub Learning
 
-> **New here? Read `CURRENT_STATUS.md` (1 page) then `HANDOFF.md` (full detail).** `PROJECT_TREE.txt` lists every file.
+> **Current state: `CLAUDE.md` and `git log`.** `CURRENT_STATUS.md`, `HANDOFF.md` and `PROJECT_TREE.txt` are out of date.
 
 Product spec: `docs/spec/platform.txt` and `docs/spec/BUILD_INSTRUCTIONS.md`.
 Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node.js, SSH, Docker, Redis or Composer at runtime.
 
-## Status (Wave 1 backend complete; Waves 2-3 not started)
+## Status (0.6.0)
 | Area | State |
 |---|---|
-| Foundation (config, mysqli layer, migrations + `/setup`, HTTP kernel, security) | Done, tested |
-| Authentication, sessions, devices, roles, first admin, audit | Done, tested |
-| Academic content (subjects, assignments, exams, resources, dashboard, admin CRUD) | Done, tested (17 tests) |
-| Quiz engine (JSON schema, versions, attempts, server-side scoring, timer) | Done, tested |
-| Workspace, community, gamification, analytics, admin extras | Not started (DB tables exist) |
-| Frontend / design, AI quiz generation | Not started |
-| Deployment | Documented, **not yet run on the real host** |
+| Foundation, authentication, one active device per student | Implemented |
+| Academic content, quiz engine, workspace, community, gamification | Implemented |
+| Admin pages, analytics overview, dataset export | Implemented |
+| Persian frontend, design system (`docs/DESIGN_SYSTEM.md`) | Implemented; some pages are proposals awaiting approval |
+| File upload for resources, AI quiz generation | Not started |
+| Deployment | 0.5.1 deployed by the owner; 0.6.0 **not deployed or verified on the host** |
 
-Tests: **165 passing** (`php tests/run.php`, see `docs/testing/README.md`).
+Tests, local run for 0.6.0: 327 tests, 326 passed, 0 failed, 1 skipped, on PHP 8.3.37 and 8.4.28. CI for 0.6.0: not run yet.
 
 ## Layout
 ```
