@@ -25,6 +25,7 @@ final class AuthService
     private const COMMON = ['password12', 'password123', '1234567890', 'qwertyuiop', 'iloveyou12', 'letmein123', 'admin12345'];
 
     private ?string $dummy = null;
+    public readonly TemporaryPasswords $temporary;
 
     public function __construct(
         private readonly Database $db,
@@ -34,7 +35,7 @@ final class AuthService
         private readonly EventRecorder $events,
         private readonly Mailer $mailer,
         private readonly Passwords $passwords,
-    ) {}
+    ) { $this->temporary = new TemporaryPasswords($db); }
 
     public function assertPasswordAcceptable(string $password, ?string $email = null, ?string $displayName = null): void
     {
@@ -119,6 +120,10 @@ final class AuthService
             $this->audit->security($row['id'], 'login_blocked', null, ['reason' => 'account_' . $row['account_status']]);
             throw new HttpException(403, 'ACCOUNT_INACTIVE', 'This account is not active. Contact your administrator.');
         }
+        if (($this->temporary->state($row['id'])['expired'] ?? false) === true) {   // said only to someone who knows the password
+            $this->audit->security($row['id'], 'login_blocked', null, ['reason' => 'temporary_password_expired']);
+            throw new HttpException(403, 'TEMP_PASSWORD_EXPIRED', 'This temporary password has expired. Ask the administrator for a new one.');
+        }
         if ($this->passwords->needsRehash($row['password_hash'])) {
             $this->db->exec('UPDATE users SET password_hash = ? WHERE id = ?', [$this->passwords->hash($in['password']), $row['id']]);
         }
@@ -165,7 +170,11 @@ final class AuthService
             $this->db->exec('UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE id = ?', [Clock::db(), $this->expiryFor($r['session_created']), $r['session_id']]);
             $this->db->exec('UPDATE devices SET last_seen_at = ? WHERE id = ?', [Clock::db(), $r['device_id']]);
         }
-        return new Principal($r['id'], $r['role'], $r['session_id'], $r['device_id'], $r['email'], $r['display_name'], $r['account_status']);
+        $temporary = $this->temporary->state($r['id']);
+        if ($temporary !== null && $temporary['expired']) {
+            return null;
+        }
+        return new Principal($r['id'], $r['role'], $r['session_id'], $r['device_id'], $r['email'], $r['display_name'], $r['account_status'], $temporary !== null);
     }
 
     /** True when this token's session was closed because the student signed in again (so the holder can be told why). */
@@ -249,9 +258,13 @@ final class AuthService
         if ($row === null || !$this->passwords->verify($current, $row['password_hash'])) {
             throw new HttpException(403, 'WRONG_PASSWORD', 'Your current password is incorrect.');
         }
+        if ($this->temporary->state($a->userId) !== null && $this->passwords->verify($new, $row['password_hash'])) {
+            throw HttpException::badRequest('SAME_AS_TEMPORARY', 'Choose a password different from the temporary one.');
+        }
         $this->assertPasswordAcceptable($new, $row['email'], $row['display_name']);
         $hash = $this->passwords->hash($new);
         $this->db->transaction(function () use ($a, $hash): void {
+            $this->temporary->clear($a->userId);
             $this->db->exec('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', [$hash, Clock::db(), $a->userId]);
             $revoked = $this->revokeSessions($a->userId, $a->sessionId);
             $this->audit->security($a->userId, 'password_changed', $a->deviceId, ['otherSessionsRevoked' => $revoked]);
@@ -264,6 +277,7 @@ final class AuthService
      */
     public function requestPasswordReset(string $email, string $basePath = ''): void
     {
+        if (!$this->config->passwordResetEmail()) { return; }   // no e-mail is sent: the administrator sets a temporary password instead
         if (preg_match('#^(/[A-Za-z0-9._~-]+)*$#', $basePath) !== 1) { $basePath = ''; }
         $user = $this->db->one("SELECT id FROM users WHERE email = ? AND account_status = 'active'", [$email]);
         if ($user === null) {
@@ -297,9 +311,28 @@ final class AuthService
                 throw $invalid();
             }
             $this->db->exec('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', [$hash, Clock::db(), $tok['user_id']]);
+            $this->temporary->clear($tok['user_id']);
             $this->revokeSessions($tok['user_id']);
             $this->audit->security($tok['user_id'], 'password_reset_completed');
         });
+    }
+
+    /**
+     * Replaces the account's password with a temporary one and closes all its sessions. The caller has checked that it may.
+     * The plain password is returned once and is never stored or logged. @return array{password: string, expiresAt: string}
+     */
+    public function setTemporaryPassword(string $userId, string $email, string $displayName, ?string $chosen): array
+    {
+        $password = $chosen ?? TemporaryPasswords::generate();
+        $this->assertPasswordAcceptable($password, $email, $displayName);
+        $hash = $this->passwords->hash($password);
+        $expiresAt = $this->db->transaction(function () use ($userId, $hash): string {
+            $this->db->exec('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?', [$hash, Clock::db(), $userId]);
+            $this->db->exec('UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL', [Clock::db(), $userId]);
+            $this->revokeSessions($userId);
+            return $this->temporary->mark($userId);
+        });
+        return ['password' => $password, 'expiresAt' => $expiresAt];
     }
 
     /** Operator-only (installer, CLI scripts). Not exposed over HTTP. @return array{id: string, created: bool} */
@@ -385,7 +418,7 @@ final class AuthService
     {
         return [
             'id' => $r['id'], 'email' => $r['email'], 'displayName' => $r['display_name'], 'role' => $r['role'], 'accountStatus' => $r['account_status'],
-            'createdAt' => Clock::iso($r['created_at']), 'preferences' => ['language' => $r['language'] ?? 'en', 'timezone' => $r['timezone'] ?? 'UTC', 'showOnLeaderboard' => (int) ($r['show_on_leaderboard'] ?? 1) === 1],
+            'createdAt' => Clock::iso($r['created_at']), 'mustChangePassword' => $this->temporary->state($r['id']) !== null, 'preferences' => ['language' => $r['language'] ?? 'en', 'timezone' => $r['timezone'] ?? 'UTC', 'showOnLeaderboard' => (int) ($r['show_on_leaderboard'] ?? 1) === 1],
         ];
     }
 }

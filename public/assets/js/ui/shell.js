@@ -37,9 +37,9 @@ export function mountShell(root, { onLogout }) {
 
   const renderUser = (state) => {
     adminLink.hidden = !(state.status === 'authenticated' && state.user?.role === 'admin');
-    shell.classList.toggle('shell--anon', state.status !== 'authenticated');
+    shell.classList.toggle('shell--anon', state.status !== 'authenticated' || state.user?.mustChangePassword === true);
     userMenu.replaceChildren();
-    if (state.status !== 'authenticated') { return; }
+    if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
     userMenu.append(h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
       h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));

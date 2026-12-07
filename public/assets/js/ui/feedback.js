@@ -34,3 +34,39 @@ export function infoDialog({ title, text, button, onClose }) {
   if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', ''); }
   return dialog;
 }
+
+let dialogs = 0;
+
+/** A modal question inside the page (native <dialog>: focus trap and Escape), because managed browsers may suppress window.confirm. */
+function ask({ title, text, confirm = fa.common.confirm, danger = false, input = null }) {
+  return new Promise((resolve) => {
+    const id = `ask-${++dialogs}`;
+    const opener = document.activeElement;
+    const field = input ? h('textarea', { id: `${id}-input`, class: 'field__input', rows: 3, maxlength: input.maxlength ?? 500, dir: 'auto' }) : null;
+    const error = h('p', { class: 'field__error', role: 'alert', hidden: true }, fa.validation.required);
+    let answer = null;
+    const dialog = h('dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-title` },
+      h('h2', { id: `${id}-title` }, title),
+      text ? h('p', {}, text) : null,
+      input ? h('div', { class: 'field' }, h('label', { class: 'field__label', for: `${id}-input` }, input.label), field, error) : null,
+      h('div', { class: 'button-row' },
+        h('button', { type: 'button', class: danger ? 'btn btn--danger' : 'btn', onClick: () => {
+          if (field && field.value.trim() === '') { error.hidden = false; field.focus(); return; }
+          answer = field ? field.value.trim() : true;
+          dialog.close();
+        } }, confirm),
+        h('button', { type: 'button', class: 'btn btn--quiet', autofocus: !input, onClick: () => dialog.close() }, fa.common.cancel)));
+    const leave = () => dialog.close();   // the page under the question went away (for example the quiz time ran out)
+    window.addEventListener('hashchange', leave);
+    dialog.addEventListener('close', () => { window.removeEventListener('hashchange', leave); dialog.remove(); opener?.focus?.(); resolve(answer); });
+    document.body.append(dialog);
+    if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', ''); }
+    field?.focus();
+  });
+}
+
+/** Resolves to true only when the confirm button was pressed (Escape and cancel give false). */
+export const confirmDialog = async (options) => (await ask(options)) === true;
+
+/** Resolves to the typed text, or null when cancelled. */
+export const promptDialog = (options) => ask({ ...options, input: { label: options.label, maxlength: options.maxlength } });

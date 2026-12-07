@@ -27,7 +27,7 @@ final class MigrationTest extends TestCase
         $db = Env::scratch();
         $r = (new Migrator($db, Env::migrationsDir()))->run();
         $this->assertSame($this->real(), count($r['applied']));
-        $this->assertSame(47, (int) $db->value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"), '45 domain tables (010 adds answer_saves, 011 content_suggestions) + schema_migrations + schema_features');
+        $this->assertSame(48, (int) $db->value("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"), '46 domain tables (010 adds answer_saves, 011 content_suggestions, 012 temporary_passwords) + schema_migrations + schema_features');
         $this->assertSame($this->real(), (int) $db->value('SELECT COUNT(*) FROM schema_migrations'));
         $this->assertTrue(isset($r['features']['integrity_triggers']), 'optional feature status is recorded');
     }

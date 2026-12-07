@@ -6,6 +6,7 @@ export const adminApi = {
   user: (id) => api.get(`/api/admin/users/${encodeURIComponent(id)}`),
   patchUser: (id, body) => api.patch(`/api/admin/users/${encodeURIComponent(id)}`, body),
   deleteUser: (id, confirmEmail) => api.delete(`/api/admin/users/${encodeURIComponent(id)}`, { body: { confirmEmail } }),
+  temporaryPassword: (id, body) => api.post(`/api/admin/users/${encodeURIComponent(id)}/temporary-password`, body),
   devices: (query = {}) => api.get('/api/admin/devices', { query }),
   patchDevice: (id, body) => api.patch(`/api/admin/devices/${encodeURIComponent(id)}`, body),
   moderation: () => api.get('/api/admin/moderation/queue'),

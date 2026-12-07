@@ -49,6 +49,7 @@ const routes = [
   { path: '/register', access: 'anon', load: () => import('./pages/auth/register.js') },
   { path: '/forgot', access: 'anon', load: () => import('./pages/auth/forgot.js') },
   { path: '/reset-password', access: 'any', load: () => import('./pages/auth/reset.js') },
+  { path: '/new-password', access: 'auth', load: () => import('./pages/auth/new-password.js') },
 ];
 
 // The emailed reset link is a real address (/reset-password?token=...). Keep the token in memory only and clean the address bar.
@@ -69,6 +70,10 @@ async function show({ path, query }) {
   if (path === '/admin' && status === 'authenticated' && !isAdmin()) { router.go('/'); return; }   // a student who types #/admin lands on their own home
   if (found?.route.access === 'admin' && status === 'authenticated' && !isAdmin()) { replaceChildrenOf(main, (await import('./pages/errors.js')).forbidden()); return; }
   if (found?.route.access === 'anon' && status === 'authenticated') { router.go('/'); return; }
+  // A temporary password opens one page only (the server refuses everything else anyway).
+  const mustChange = status === 'authenticated' && auth.get().user?.mustChangePassword === true;
+  if (mustChange && path !== '/new-password') { router.go('/new-password'); return; }
+  if (!mustChange && path === '/new-password' && status === 'authenticated') { router.go('/'); return; }
   setBusy(main, true);
   replaceChildrenOf(main, skeleton());
   try {

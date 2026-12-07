@@ -136,9 +136,9 @@ final class App
         $r->add('POST', '/api/auth/logout', $authC->logout(...), $none);   // idempotent; clears the cookie even if already signed out
         $r->add('POST', '/api/auth/forgot-password', $authC->forgotPassword(...), $none + ['rateLimit' => [5, 60]]);
         $r->add('POST', '/api/auth/reset-password', $authC->resetPassword(...), $none + ['rateLimit' => [10, 60]]);
-        $r->add('GET', '/api/auth/me', $authC->me(...));
+        $r->add('GET', '/api/auth/me', $authC->me(...), ['temporaryAllowed' => true]);
         $r->add('PATCH', '/api/me', $authC->updateProfile(...));
-        $r->add('POST', '/api/auth/change-password', $authC->changePassword(...), ['rateLimit' => [10, 60]]);
+        $r->add('POST', '/api/auth/change-password', $authC->changePassword(...), ['rateLimit' => [10, 60], 'temporaryAllowed' => true]);
         $r->add('GET', '/api/auth/sessions', $authC->sessions(...));
         $r->add('DELETE', '/api/auth/sessions/{id}', $authC->revokeSession(...));
 
@@ -233,6 +233,7 @@ final class App
         $r->add('GET', '/api/admin/users/{id}', $adminC->user(...), $admin);
         $r->add('PATCH', '/api/admin/users/{id}', $adminC->patchUser(...), $admin);
         $r->add('DELETE', '/api/admin/users/{id}', $adminC->deleteUser(...), $admin + ['rateLimit' => [10, 60]]);
+        $r->add('POST', '/api/admin/users/{id}/temporary-password', $adminC->temporaryPassword(...), $admin + ['rateLimit' => [20, 3600]]);
         $r->add('GET', '/api/admin/devices', $adminC->devices(...), $admin);
         $r->add('PATCH', '/api/admin/devices/{id}', $adminC->patchDevice(...), $admin);
         $r->add('GET', '/api/admin/audit', $logsC->audit(...), $admin);

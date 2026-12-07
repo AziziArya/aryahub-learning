@@ -1,6 +1,7 @@
+import { confirmDialog } from '../../ui/feedback.js';
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
-import { faNumber, formatDateTime } from '../../core/format.js';
+import { faNumber, formatDateTime, fromLocalInput } from '../../core/format.js';
 import { workspaceApi } from '../../api/workspace.js';
 import { emptyState } from '../../ui/feedback.js';
 import { header, field, selectField, formSheet, percent, guard, localInput } from './workspace-common.js';
@@ -18,7 +19,7 @@ function goalForm(goal, go) {
     field(fa.workspace.startAt, localInput(goal?.startAt), { name: 'startAt', type: 'datetime-local' }),
     field(fa.workspace.endAt, localInput(goal?.endAt), { name: 'endAt', type: 'datetime-local' }),
   ], async (fd) => {
-    const iso = (v) => v ? new Date(v).toISOString() : null;
+    const iso = (v) => v ? fromLocalInput(v) : null;
     const body = { title: fd.get('title'), description: fd.get('description') || null, targetValue: Number(fd.get('targetValue')), currentValue: Number(fd.get('currentValue') || 0), unit: fd.get('unit') || null, startAt: iso(fd.get('startAt')), endAt: iso(fd.get('endAt')) };
     await (goal ? workspaceApi.updateGoal(goal.id, body) : workspaceApi.createGoal(body));
     go('/workspace/goals');
@@ -47,7 +48,7 @@ export async function render({ query, go }) {
       goal.endAt ? h('p', { class: 'meta' }, `${fa.workspace.endAt}: `, h('bdi', {}, formatDateTime(goal.endAt))) : null,
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/goals', { status, edit: goal.id }) }, fa.workspace.edit),
-        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteGoal(goal.id); go('/workspace/goals', { status }); } }) }, fa.workspace.delete)
+        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (await confirmDialog({ title: fa.workspace.deleteConfirm, danger: true })) { await workspaceApi.deleteGoal(goal.id); go('/workspace/goals', { status }); } }) }, fa.workspace.delete)
       )
     ]))) : emptyState({ title: fa.workspace.noGoals, inline: true })
   );

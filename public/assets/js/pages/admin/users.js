@@ -4,6 +4,8 @@ import { auth } from '../../core/auth.js';
 import { messageFor } from '../../core/errors.js';
 import { faNumber } from '../../core/format.js';
 import { page, badge, date } from './common.js';
+import { fa } from '../../core/fa.js';
+import { confirmDialog } from '../../ui/feedback.js';
 
 export const title = 'مدیریت کاربران';
 
@@ -132,8 +134,41 @@ export async function render({ go }) {
         h('div', { class: 'field' }, h('label', { class: 'field__label', for: 'edit-name' }, 'نام و نام خانوادگی'), name, nameError),
         labelled('edit-role', 'نقش', roleSelect), labelled('edit-status', 'وضعیت حساب', statusSelect),
         h('button', { type: 'submit', class: 'btn', disabled: isSelf }, 'ذخیره'), result),
+      temporary(u),
       deletion(u),
       h('p', {}, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => { state.selected = null; replaceChildrenOf(detailBox); loadList(); } }, 'بستن')));
+  }
+
+  function temporary(u) {
+    const t = u.temporaryAccess ?? { available: false };
+    const heading = h('h3', { id: 'temp-title' }, fa.tempPassword.title);
+    if (!t.available) { return h('section', { 'aria-labelledby': 'temp-title' }, heading, h('p', { class: 'meta' }, fa.tempPassword.unavailable)); }
+    const own = h('input', { id: 'temp-own', class: 'field__input', type: 'text', dir: 'ltr', autocomplete: 'off', maxlength: 128, spellcheck: 'false' });
+    const result = h('div', { 'aria-live': 'polite' });
+    const create = async () => {
+      replaceChildrenOf(result);
+      const body = {};
+      if (own.value !== '') {
+        if ([...own.value].length < 12) { replaceChildrenOf(result, notice('error', fa.tempPassword.tooShort)); return; }
+        body.password = own.value;
+      }
+      if (!await confirmDialog({ title: fa.tempPassword.confirm, danger: true })) { return; }
+      try {
+        const r = await adminApi.temporaryPassword(u.id, body);
+        own.value = '';
+        const shown = h('input', { class: 'field__input', type: 'text', dir: 'ltr', readonly: true, value: r.password, 'aria-label': fa.tempPassword.title });
+        const copy = h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => {
+          shown.select();
+          try { await navigator.clipboard.writeText(r.password); copy.textContent = fa.tempPassword.copied; } catch { /* the text is selected: it can be copied by hand */ }
+        } }, fa.tempPassword.copy);
+        replaceChildrenOf(result, h('div', { class: 'alert alert--ok' }, h('p', {}, h('strong', {}, fa.tempPassword.once)), shown, copy,
+          h('p', { class: 'meta' }, `${fa.tempPassword.expires} ${date(r.expiresAt)}`)));
+      } catch (error) { replaceChildrenOf(result, notice('error', messageFor(error))); }
+    };
+    return h('section', { 'aria-labelledby': 'temp-title' }, heading, h('p', {}, fa.tempPassword.about),
+      t.active ? notice('warn', t.expired ? fa.tempPassword.expired : fa.tempPassword.active) : null,
+      labelled('temp-own', fa.tempPassword.own, own), h('p', { class: 'meta' }, fa.tempPassword.ownHint),
+      h('button', { type: 'button', class: 'btn', onClick: create }, fa.tempPassword.create), result);
   }
 
   function deletion(u) {

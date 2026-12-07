@@ -10,7 +10,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | Phase | State | Commit | Tests |
 |---|---|---|---|
 | A preparation | done | this commit | baseline PHP 8.4.28: 327 tests, 326 passed, 1 skipped; js-syntax 69/0; js-import 40/0 |
-| B foundations (time, dialog, password help, temporary password, backup, .htaccess) | todo | | |
+| B foundations (time, dialog, password help, temporary password, backup, .htaccess) | done | see git log (phase B) | PHP 8.4.28 and 8.3.37: 338 tests, 337 passed, 1 skipped; js-syntax 70/0; js-import 41/0; node --test tests/js: 3/0 |
 | C PWA and offline queue | todo | | |
 | D quiz engine v2, AI import | todo | | |
 | E language quizzes | todo | | |
@@ -21,3 +21,10 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | J admin tools | todo | | |
 | K TOTP (optional) | todo | | |
 | Final: checks, docs, 0.7.0, zip | todo | | |
+
+## Notes for the final report
+- Migrations so far: 012_temporary_passwords.sql.
+- Phase B: new config key `password_reset_email` (default false, absent on the host = off). Existing e-mail reset tests switch it on.
+- `node --test tests/js/*.mjs` is a local check; CI does not run it (changing CI needs the owner's approval).
+- `.htaccess` blocking rule and the backup cron are unverified on the host.
+- Root cause of garbled date order: `bdi { direction: ltr }` in base.css (fixed).

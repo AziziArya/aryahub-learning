@@ -32,7 +32,7 @@ final class AdminContractTest extends ApiTestCase
             'js' => ['adminApi.users({ page: state.page, pageSize: PAGE_SIZE, q: state.q, role: state.role, accountStatus: state.accountStatus })', 'd.users', 'd.total', 'x.id', 'x.displayName',
                 'x.email', 'x.role', 'x.accountStatus', 'x.lastLoginAt', 'x.deviceCount',
                 'adminApi.user(id)', 'd.user', 'u.displayName', 'u.email', 'u.role', 'u.accountStatus', 'u.createdAt', 'u.lastLoginAt', 'u.activity?.[key]', 'u.deletion', 'd.allowed', 'd.blockers',
-                'd.quizzesDeleted', 'd.quizzesArchived', 'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus', 'adminApi.deleteUser(u.id, u.email)'],
+                'd.quizzesDeleted', 'd.quizzesArchived', 'u.temporaryAccess', 't.available', 't.active', 't.expired', 'adminApi.temporaryPassword(u.id, body)', 'body.password', 'r.password', 'r.expiresAt', 'adminApi.patchUser(u.id, body)', 'body.displayName', 'body.role', 'body.accountStatus', 'adminApi.deleteUser(u.id, u.email)'],
         ],
         'suggestions.js' => [
             'requests' => ['/api/admin/suggestions?page=1&pageSize=20&status=new' => ['total', 'suggestions[].adminNote', 'suggestions[].id', 'suggestions[].targetType', 'suggestions[].targetTitle', 'suggestions[].kind',
@@ -211,10 +211,13 @@ final class AdminContractTest extends ApiTestCase
 
         $body = $this->json($adm->get("/api/admin/users/$id"));
         foreach (['user.id', 'user.displayName', 'user.email', 'user.role', 'user.accountStatus', 'user.createdAt', 'user.lastLoginAt', 'user.deletion.allowed', 'user.deletion.blockers',
-                  'user.deletion.quizzesDeleted', 'user.deletion.quizzesArchived'] as $path) {
+                  'user.deletion.quizzesDeleted', 'user.deletion.quizzesArchived', 'user.temporaryAccess.available', 'user.temporaryAccess.active', 'user.temporaryAccess.expired'] as $path) {
             $this->assertTrue(self::has($body, explode('.', $path)), "GET /api/admin/users/{id} has no $path");
         }
         foreach ($keys[1] as $key) { $this->assertTrue(self::has($body, ['user', 'activity', $key]), "the page shows activity.$key but the API has no such count"); }
+
+        $made = $this->json($adm->post("/api/admin/users/$id/temporary-password", []), 201);
+        foreach (['password', 'expiresAt'] as $key) { $this->assertTrue(isset($made[$key]), "temporary-password has no $key"); }
 
         // The three bodies the page sends: a rename, a role/status change, and the deletion with the e-mail typed again.
         $r = $adm->patch("/api/admin/users/$id", ['displayName' => 'Reader Person']);

@@ -14,6 +14,7 @@ final class Principal
         public readonly string $email = '',
         public readonly string $displayName = '',
         public readonly string $accountStatus = 'active',
+        public readonly bool $mustChangePassword = false,
     ) {}
 
     public function isAdmin(): bool { return $this->role === 'admin'; }

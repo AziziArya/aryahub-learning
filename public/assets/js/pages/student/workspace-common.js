@@ -1,6 +1,6 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
-import { formatDateTime, faNumber } from '../../core/format.js';
+import { formatDateTime, faNumber, toLocalInput } from '../../core/format.js';
 import { pageHeader, card, statusBadge } from './common.js';
 import { messageFor } from '../../core/errors.js';
 
@@ -18,12 +18,8 @@ export function guard(fn) {
   };
 }
 
-/** ISO instant to the value of a datetime-local input, in the browser's own time (slicing the ISO text would show UTC and drift on every save). */
-export function localInput(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
+/** ISO instant to the value of a datetime-local input, in Tehran time. */
+export const localInput = toLocalInput;
 
 let fieldId = 0;
 

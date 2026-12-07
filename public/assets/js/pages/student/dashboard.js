@@ -1,6 +1,6 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
-import { formatDateTime, formatDate, faNumber } from '../../core/format.js';
+import { formatDateTime, formatDate, faNumber, dayKey, dayStart, addDays } from '../../core/format.js';
 import { messageFor } from '../../core/errors.js';
 import { auth } from '../../core/auth.js';
 import { academicApi } from '../../api/academic.js';
@@ -13,8 +13,7 @@ import { card, sectionHeader, statusBadge, assignmentState, examLabel } from './
 
 export const title = fa.academic.dashboardTitle;
 
-const DAY = 86400000;
-const endOfToday = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.getTime(); };
+const endOfToday = () => dayStart(addDays(dayKey(), 1)) - 1;   // Tehran midnight
 const empty = (text) => emptyState({ title: text, inline: true });
 const section = (heading, link, ...body) => card([sectionHeader(heading, link ? h('a', { class: 'link-button', href: `#${link}` }, fa.dash.all) : null), ...body]);
 
@@ -61,8 +60,8 @@ function todayTasks({ tasks }, retry) {
 
 /** Seven bars, one per local day, from the XP ledger. */
 function weekChart({ xp }) {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const days = Array.from({ length: 7 }, (_, i) => ({ start: today.getTime() - (6 - i) * DAY, total: 0 }));
+  const today = dayKey();
+  const days = Array.from({ length: 7 }, (_, i) => ({ start: dayStart(addDays(today, i - 6)), total: 0 }));
   for (const e of xp) {
     const at = new Date(e.at).getTime();
     const day = [...days].reverse().find((d) => at >= d.start);
@@ -73,7 +72,7 @@ function weekChart({ xp }) {
   return h('ol', { class: 'week', 'aria-label': fa.dash.weekNote }, days.map((d) => h('li', {},
     h('span', { class: 'week__value' }, faNumber(d.total)),
     h('span', { class: 'week__track', 'aria-hidden': 'true' }, h('span', { class: 'week__bar', vars: { '--progress': `${Math.round((d.total / max) * 100)}%` } })),
-    h('span', { class: 'week__day' }, formatDate(new Date(d.start).toISOString(), Intl.DateTimeFormat().resolvedOptions().timeZone, { weekday: 'narrow' })))));
+    h('span', { class: 'week__day' }, formatDate(d.start, { weekday: 'narrow' })))));
 }
 
 export async function render({ go }) {

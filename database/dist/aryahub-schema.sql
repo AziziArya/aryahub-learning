@@ -546,6 +546,18 @@ CREATE TABLE content_suggestions (
   CONSTRAINT fk_sug_user     FOREIGN KEY (user_id)     REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_sug_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 012_temporary_passwords.sql
+-- Temporary passwords set by the administrator (the platform sends no e-mail). A row means: the account's current password is a
+-- temporary one, it stops working at expires_at, and the person must choose a new password before doing anything else.
+-- The password itself is never stored here (only its hash, in users.password_hash, like any password).
+-- The application offers the feature only once this migration is listed in schema_migrations, so code can be uploaded before it runs.
+CREATE TABLE temporary_passwords (
+  user_id UUID NOT NULL,
+  expires_at DATETIME(3) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_temp_pw_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -556,6 +568,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('008_attempt_
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('009_wave2.sql', 'b92cb0889831460bb40b3dd90311010c4e554427c66376dc391c4b0de1239e2f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('010_answer_saves.sql', 'f43190aa011ebc678633965cc223b838759a81da8c26cef00053254858c61345', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('011_content_suggestions.sql', 'a3ed8fe5c5e5ac9738be08f74b1fe8f4d7ac6d62118bb26cf405097ec2a44d0d', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('012_temporary_passwords.sql', '4ba042cdd1afd544f1dd1819feddd17a4b08673e6d5202a14c6f0a21087bbf09', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

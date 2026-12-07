@@ -6,6 +6,9 @@ RewriteEngine On
 # The live site is installed under https://aryahub.ir/learning, so the base is /learning/.
 # Installing at the domain root instead? Remove (or comment out) the RewriteBase line below.
 RewriteBase /learning/
+# Never serve archives, backups, logs or SQL dumps. Repeated here because the <FilesMatch> block below did not take effect on the
+# LiteSpeed host; rewrite rules are applied there to static files too.
+RewriteRule (\.(zip|gz|tar|bak[0-9]*|log|sql)|_log|-test\.php)$ - [F,L,NC]
 # Dataset exports are sent with an exact Content-Length. Server compression (LiteSpeed gzip) delivered them with an empty body.
 RewriteRule (^|/)api/admin/export/ - [E=no-gzip:1,E=no-brotli:1]
 # Optional: force HTTPS (uncomment if cPanel "Force HTTPS Redirect" is not enabled)

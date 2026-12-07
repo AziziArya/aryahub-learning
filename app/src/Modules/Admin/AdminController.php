@@ -12,6 +12,7 @@ use AryaHub\Http\Validator;
 use AryaHub\Modules\Audit\AuditLog;
 use AryaHub\Modules\Auth\AuthService;
 use AryaHub\Modules\Auth\PersonName;
+use AryaHub\Modules\Auth\TemporaryPasswords;
 
 /** Routes are registered with auth=admin, so the Kernel enforces the role before any method here runs. */
 final class AdminController
@@ -72,8 +73,10 @@ final class AdminController
         if ($u['role'] !== 'student') { $blockers[] = 'not_student'; }
         // The preview of what a deletion would do is only meaningful for an account that can be deleted.
         $quizzes = $blockers === [] ? $this->deletion->classifyQuizzes($id) : ['delete' => [], 'keep' => []];
+        $temporary = $this->auth->temporary->state($id);
         return Response::json(['user' => [
             'id' => $u['id'], 'email' => $u['email'], 'displayName' => $u['display_name'], 'role' => $u['role'], 'accountStatus' => $u['account_status'],
+            'temporaryAccess' => ['available' => $this->auth->temporary->available() && $id !== $actor->userId, 'active' => $temporary !== null, 'expired' => $temporary['expired'] ?? false, 'expiresAt' => $temporary['expiresAt'] ?? null],
             'createdAt' => Clock::iso($u['created_at']), 'lastLoginAt' => Clock::iso($u['last_login_at']),
             'activity' => [
                 'devices' => $n('SELECT COUNT(*) FROM devices WHERE user_id = ?'),
@@ -142,6 +145,23 @@ final class AdminController
         $in = Validator::validate($req->json(), ['confirmEmail' => ['type' => 'string', 'required' => true, 'max' => 254]]);
         $this->deletion->delete($actor, $id, $in['confirmEmail']);
         return Response::noContent();
+    }
+
+    /** Sets a temporary password. The answer is the only place it ever appears. @param array<string, string> $p */
+    public function temporaryPassword(Request $req, array $p): Response
+    {
+        $actor = $req->principal ?? throw HttpException::unauthorized();
+        $id = self::id($p);
+        $in = Validator::validate($req->json(), ['password' => ['type' => 'string', 'min' => 12, 'max' => 128]]);
+        if (!$this->auth->temporary->available()) { throw HttpException::conflict('MIGRATION_PENDING', 'Temporary passwords need database migration ' . TemporaryPasswords::MIGRATION . '.'); }
+        if ($id === $actor->userId) { throw new HttpException(403, 'CANNOT_MODIFY_SELF', 'Change your own password from your profile.'); }
+        $u = $this->db->one('SELECT email, display_name FROM users WHERE id = ? AND ' . DeletedAccount::notDeleted(), [$id]) ?? throw HttpException::notFound('User not found.');
+        $set = $this->db->transaction(function () use ($actor, $id, $u, $in): array {
+            $set = $this->auth->setTemporaryPassword($id, $u['email'], $u['display_name'], $in['password'] ?? null);
+            $this->audit->audit($actor->userId, 'user.temporary_password_set', 'user', $id);
+            return $set;
+        });
+        return Response::json($set, 201);
     }
 
     public function devices(Request $req): Response

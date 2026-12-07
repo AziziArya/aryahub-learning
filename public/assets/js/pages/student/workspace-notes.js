@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../ui/feedback.js';
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { formatDateTime } from '../../core/format.js';
@@ -47,7 +48,7 @@ export async function render({ query, go }) {
       h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(note.updatedAt))),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: () => go('/workspace/notes', { edit: note.id }) }, fa.workspace.edit),
-        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteNote(note.id); go('/workspace/notes', { archived }); } }) }, fa.workspace.delete)
+        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (await confirmDialog({ title: fa.workspace.deleteConfirm, danger: true })) { await workspaceApi.deleteNote(note.id); go('/workspace/notes', { archived }); } }) }, fa.workspace.delete)
       )
     ]))) : emptyState({ title: fa.workspace.noNotes, inline: true }),
     pagination(data.page, data.pageSize, data.total, go, '/workspace/notes', { q: query.q ?? '', archived })

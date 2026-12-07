@@ -1,3 +1,5 @@
+import { confirmDialog } from '../../ui/feedback.js';
+import { fromLocalInput } from '../../core/format.js';
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { workspaceApi } from '../../api/workspace.js';
@@ -13,7 +15,7 @@ function taskForm(task, go) {
     selectField(fa.workspace.priority, 'priority', [['low', fa.workspace.low], ['normal', fa.workspace.normal], ['high', fa.workspace.high]], task?.priority ?? 'normal'),
     field(fa.workspace.dueAt, localInput(task?.dueAt), { name: 'dueAt', type: 'datetime-local' }),
   ], async (fd) => {
-    const body = { title: fd.get('title'), description: fd.get('description') || null, priority: fd.get('priority'), dueAt: fd.get('dueAt') ? new Date(fd.get('dueAt')).toISOString() : null };
+    const body = { title: fd.get('title'), description: fd.get('description') || null, priority: fd.get('priority'), dueAt: fromLocalInput(fd.get('dueAt')) };
     await (task ? workspaceApi.updateTask(task.id, body) : workspaceApi.createTask(body));
     go('/workspace/tasks');
   });
@@ -37,7 +39,7 @@ export async function render({ query, go }) {
       h('div', { class: 'row' },
         task.status !== 'completed' && task.status !== 'cancelled' ? h('button', { type: 'button', class: 'btn', onClick: guard(async () => { await workspaceApi.updateTask(task.id, { status: 'completed' }); go('/workspace/tasks', { status: active }); }) }, fa.workspace.completed) : null,
         h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => go('/workspace/tasks', { status: active, page: data.page, edit: task.id }) }, fa.workspace.edit),
-        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (window.confirm(fa.workspace.deleteConfirm)) { await workspaceApi.deleteTask(task.id); go('/workspace/tasks', { status: active }); } }) }, fa.workspace.delete)
+        h('button', { type: 'button', class: 'btn btn--quiet', onClick: guard(async () => { if (await confirmDialog({ title: fa.workspace.deleteConfirm, danger: true })) { await workspaceApi.deleteTask(task.id); go('/workspace/tasks', { status: active }); } }) }, fa.workspace.delete)
       )
     ))) : emptyState({ title: fa.workspace.noTasks, inline: true }),
     pagination(data.page, data.pageSize, data.total, go, '/workspace/tasks', { status: active })

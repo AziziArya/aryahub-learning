@@ -49,3 +49,30 @@ Risk: a wrong path takes the site down (500) until corrected. Nothing is lost if
 
 ### `.htaccess`
 No change is needed. Do not edit `.htaccess` files on the host; they come from the repository.
+
+## Database backup (cron)
+
+`bin/backup.php` writes a gzipped SQL dump of the application database (only that one) to `AryaHubPrivate/storage/backups/` and keeps the newest 14. It runs from the command line only and does not use `mysqldump`. Not yet run on the host.
+
+cPanel > Cron Jobs, once a day (adjust the PHP path and the account name):
+
+```
+30 2 * * * /usr/local/bin/php /home/CPANELUSER/public_html/AryaHubPrivate/bin/backup.php >> /home/CPANELUSER/aryahub-backup.txt 2>&1
+```
+
+Expected line: `backup: aryahub-YYYYMMDD-HHMMSS.sql.gz (N tables, N rows, N bytes), removed N old`. The names are UTC. The files hold personal data: download them over HTTPS or SFTP only, and delete local copies you no longer need. A copy on the same host is lost with the host: download one from time to time.
+
+Restore: create a NEW empty database, import the `.sql.gz` file with phpMyAdmin > Import, check it, and only then point `db.name` in `config.php` at it. Do not import over the live database and never into `aryahubi_comments`.
+
+## Blocked file types (`learning/.htaccess`)
+
+Requests for `.zip .gz .tar .bak .log .sql` files under `learning/` should answer 403. The earlier `<FilesMatch>` rule did not do this on the host. The likely causes (not confirmed): LiteSpeed does not accept the inline `(?i)` flag in `<FilesMatch>`, or serves static files without applying it. A `RewriteRule ... [F]` was added. Check after upload: put an empty `check.sql` in `learning/`, open `https://aryahub.ir/learning/check.sql`, expect 403, then delete the file. This rule does not cover files elsewhere in `public_html`.
+
+## Moving `AryaHubPrivate` out of `public_html` (guide only; do it yourself, when you choose)
+
+1. Take a backup (`bin/backup.php`) and download `AryaHubPrivate/config/config.php` to a safe place.
+2. In File Manager, move `public_html/AryaHubPrivate` to `/home/CPANELUSER/AryaHubPrivate` (move, do not copy: no second copy with the config should stay under the web root).
+3. Edit `public_html/learning/root.php` to `<?php return '/home/CPANELUSER/AryaHubPrivate';`.
+4. Open `https://aryahub.ir/learning/api/health`: expect `{"status":"ok"}`. If not, move the folder back and restore the old `root.php`.
+5. Update both cron commands to the new path, and check `config.php` for a `storage_path` or `root` entry pointing at the old place.
+6. Later updates: the update zip extracts `AryaHubPrivate/` inside `public_html`. After the move, extract only its `learning/` folder there and its `AryaHubPrivate/` folder in your home directory.

@@ -6,6 +6,7 @@ import { optionText } from './quiz-common.js';
 import { faNumber } from '../../core/format.js';
 import { messageFor } from '../../core/errors.js';
 import { transparency } from '../../ui/auth-layout.js';
+import { confirmDialog } from '../../ui/feedback.js';
 
 export const title = fa.quiz.title;
 
@@ -151,7 +152,7 @@ export async function render({ params, go }) {
       state.index < total - 1
         ? h('button', { type: 'button', id: 'quiz-next', class: 'btn', onClick: () => { state.index += 1; renderView(); } }, fa.quiz.next)
         : h('button', { type: 'button', id: 'quiz-submit', class: 'btn btn--accent', disabled: state.submitting, onClick: async () => {
-            if (!window.confirm(fa.quiz.submitConfirm)) return;
+            if (!await confirmDialog({ title: fa.quiz.submitConfirm })) return;
             state.submitting = true; state.failure = null; renderView();
             try {
               await quizApi.submit(state.attempt.attemptId);
@@ -188,7 +189,7 @@ export async function render({ params, go }) {
       h('button', {
         type: 'button', class: 'link-button',
         onClick: async () => {
-          if (!window.confirm(fa.quiz.abandonConfirm)) return;
+          if (!await confirmDialog({ title: fa.quiz.abandonConfirm, danger: true })) return;
           await quizApi.abandon(state.attempt.attemptId);
           go(`/quizzes/${state.attempt.quizId}`);
         },

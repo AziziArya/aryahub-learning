@@ -138,6 +138,27 @@ final class Database
         }
     }
 
+    /** Parameterless SELECT read row by row, without holding the whole result in memory (backups). @return \Generator<int, array<int, mixed>> */
+    public function stream(string $sql): \Generator
+    {
+        try {
+            $res = $this->conn()->query($sql, MYSQLI_USE_RESULT);
+            try {
+                while (($row = $res->fetch_row()) !== null) { yield $row; }
+            } finally {
+                $res->free();
+            }
+        } catch (\mysqli_sql_exception $e) {
+            throw new DatabaseException($e->getMessage(), $e->getCode(), $e);
+        }
+    }
+
+    /** A value as an SQL literal for a dump file. Queries still use parameters. */
+    public function literal(mixed $v): string
+    {
+        return $v === null ? 'NULL' : (is_int($v) || is_float($v) ? (string) $v : "'" . $this->conn()->real_escape_string((string) $v) . "'");
+    }
+
     public function inTransaction(): bool { return $this->depth > 0; }
 
     public function serverVersion(): string { return $this->conn()->server_info; }

@@ -69,7 +69,7 @@ abstract class ApiTestCase extends TestCase
     protected function boot(array $over = []): void
     {
         $this->mailer = new FakeMailer();
-        $cfg = Env::config($over + ['registration_invite_code' => 'invite-123', 'rate_limit_enabled' => false, 'password' => ['algo' => 'argon2id', 'memory_kib' => 8, 'time_cost' => 1], 'mail' => ['driver' => 'log']]);
+        $cfg = Env::config($over + ['registration_invite_code' => 'invite-123', 'rate_limit_enabled' => false, 'password' => ['algo' => 'argon2id', 'memory_kib' => 8, 'time_cost' => 1], 'mail' => ['driver' => 'log'], 'password_reset_email' => true]);   // the e-mail flow is off by default; its tests switch it on
         $this->app = App::build($cfg, $this->db, new AryaHub\Core\Logger(sys_get_temp_dir() . '/aryahub-test-logs'), null, $this->mailer);
     }
 

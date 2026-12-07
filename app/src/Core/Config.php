@@ -86,6 +86,8 @@ final class Config
     public function password(): array { return $this->c['password'] ?? []; }
     /** @return array{driver?: string, from_address?: string, from_name?: string} */
     public function mail(): array { return $this->c['mail'] ?? []; }
+    /** E-mailed reset links are off unless switched on: the platform has no dependable outgoing mail. */
+    public function passwordResetEmail(): bool { return (bool) ($this->c['password_reset_email'] ?? false); }
     /** Secondary, IP-wide ceiling for unsafe requests (a whole class may share one NAT address, so this is deliberately high). */
     public function ipUnsafePerMinute(): int { return (int) ($this->c['rate_limit_ip_unsafe_per_min'] ?? 3000); }
     /** @return array<string, int> overrides for Gamification\XpRules::DEFAULTS */

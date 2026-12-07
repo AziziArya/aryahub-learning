@@ -22,7 +22,9 @@ return [
     'session_idle_days' => 14, 'session_max_days' => 60,
     // Password hashing: Argon2id 19 MiB / 2 passes is the OWASP minimum and fits a 1 GB shared host.
     'password' => ['algo' => 'argon2id', 'memory_kib' => 19456, 'time_cost' => 2],
-    // Password-reset email. 'mail' = PHP mail() through cPanel's mail server (set SPF/DKIM for your domain); 'log' = write nothing (dev only).
+    // E-mailed password-reset links. Off by default: the administrator sets a temporary password instead (admin > users).
+    'password_reset_email' => false,
+    // Used only when the line above is true. 'mail' = PHP mail() through cPanel's mail server (set SPF/DKIM for your domain); 'log' = write nothing (dev only).
     'mail' => ['driver' => 'mail', 'from_address' => 'no-reply@aryahub.ir', 'from_name' => 'AryaHub Learning'],
     'rate_limit_enabled'   => true,
     'trusted_proxy_header' => null,          // e.g. 'CF-Connecting-IP' only if you really sit behind Cloudflare

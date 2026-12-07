@@ -12,7 +12,7 @@ use AryaHub\View\View;
 /**
  * Request pipeline: CSRF origin check -> route match -> rate limits -> session -> authorization -> CSRF token -> handler.
  * Authorization is enforced here from the route's declared `auth` option, never inside handlers, and DEFAULTS TO DENY.
- * Route options: auth ('user' default | 'admin' | 'none'), rateLimit [max, windowSeconds], skipGlobalLimit (bool), csrf (bool: require a token).
+ * Route options: auth ('user' default | 'admin' | 'none'), rateLimit [max, windowSeconds], skipGlobalLimit (bool), csrf (bool: require a token), temporaryAllowed (bool: usable while the password is a temporary one).
  *
  * Rate-limit subjects: a signed-in caller is counted per user+IP, an anonymous caller per IP. Students of one class often share a
  * single NAT address, so IP alone must never be the primary budget; an IP-wide ceiling remains only as a high secondary guard.
@@ -72,6 +72,10 @@ final class Kernel
         if ($need !== 'none') {
             if ($req->principal === null) { throw $this->sessions->refusal($req); }
             if ($need === 'admin' && !$req->principal->isAdmin()) { throw HttpException::forbidden('This area is for administrators.'); }
+            // A temporary password opens only what is needed to replace it.
+            if ($req->principal->mustChangePassword && !($opts['temporaryAllowed'] ?? false)) {
+                throw new HttpException(403, 'PASSWORD_CHANGE_REQUIRED', 'Choose a new password first.');
+            }
         }
         if ($unsafe && ($opts['csrf'] ?? false)) {
             $token = $req->header('x-csrf-token') ?? (is_string($req->form()['_csrf'] ?? null) ? $req->form()['_csrf'] : null);
