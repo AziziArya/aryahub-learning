@@ -66,6 +66,17 @@ final class SuggestionTest extends ApiTestCase
         $this->assertSame(404, $adm->patch('/api/admin/suggestions/00000000-0000-4000-8000-000000000000', ['status' => 'accepted'])->status);
     }
 
+    public function testBothPagesHaveAPersianMessageForTheRefusals(): void
+    {
+        $js = dirname(__DIR__) . '/public/assets/js/';
+        foreach (['MIGRATION_PENDING', 'INVALID_STATUS_CHANGE'] as $code) {
+            $this->assertSame(1, preg_match('/^    ' . $code . ": '\\p{Arabic}/mu", (string) file_get_contents($js . 'core/fa.js')), $code);
+        }
+        // The admin page shows the message itself; the student page lets the router's error screen do it.
+        $this->assertContains('messageFor(error)', (string) file_get_contents($js . 'pages/admin/suggestions.js'));
+        $this->assertContains('errorState({ error', (string) file_get_contents($js . 'main.js'));
+    }
+
     public function testEverythingAnswersPendingUntilTheMigrationIsListed(): void
     {
         $row = $this->db->one('SELECT name, checksum, applied_at FROM schema_migrations WHERE name = ?', [SuggestionController::MIGRATION]);
