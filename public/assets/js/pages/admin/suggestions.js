@@ -48,9 +48,9 @@ export async function render({ query, go }) {
     return frame(filterField,
       rows.length ? table([t.about, t.kind, t.message, t.from, t.status, t.when, t.note], rows) : h('p', {}, t.empty),
       h('nav', { class: 'button-row', 'aria-label': t.paging },
-        h('button', { type: 'button', class: 'btn btn--quiet', disabled: current <= 1, onClick: () => show(current - 1) }, fa.student.previous),
+        h('button', { type: 'button', class: 'btn btn--quiet', disabled: current <= 1, onClick: () => show(current - 1) }, t.previous),
         h('span', { class: 'meta' }, `${faNumber(current)} / ${faNumber(pages)}`),
-        h('button', { type: 'button', class: 'btn btn--quiet', disabled: current >= pages, onClick: () => show(current + 1) }, fa.student.next)));
+        h('button', { type: 'button', class: 'btn btn--quiet', disabled: current >= pages, onClick: () => show(current + 1) }, t.next)));
   } catch (error) {
     return frame(failure(error));
   }

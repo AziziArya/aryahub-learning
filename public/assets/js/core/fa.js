@@ -1,7 +1,7 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
   app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب' },
-  nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای شخصی', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
+  nav: { home: 'داشبورد', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای شخصی', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   roles: { student: 'دانش‌آموز', admin: 'مدیر' },
   academic: {
     dashboardTitle: 'داشبورد',
@@ -195,7 +195,7 @@ export const fa = {
     link: 'پیشنهاد اصلاح این مطلب', about: 'دربارهٔ', general: 'موضوع کلی', thisItem: 'همین مطلب', kind: 'نوع', message: 'توضیح', send: 'فرستادن', sent: 'فرستاده شد.',
     mine: 'فرستاده‌های من', none: 'هنوز چیزی نفرستاده‌اید.', note: 'پاسخ مدیر', from: 'فرستنده', status: 'وضعیت', when: 'زمان', empty: 'موردی نیست.',
     adminTitle: 'پیشنهادهای دانش‌آموزان', adminIntro: 'ابتدا بپذیرید، مطلب را در بخش محتوا یا آزمون‌ها اصلاح کنید و بعد «اعمال شد» را بزنید.',
-    accept: 'می‌پذیرم', apply: 'اعمال شد', reject: 'رد', all: 'همه', paging: 'صفحه‌بندی',
+    accept: 'می‌پذیرم', apply: 'اعمال شد', reject: 'رد', all: 'همه', paging: 'صفحه‌بندی', previous: 'قبلی', next: 'بعدی',
     kinds: { missing: 'جا افتاده', wrong: 'نادرست', outdated: 'قدیمی', suggestion: 'پیشنهاد' },
     statuses: { new: 'تازه', accepted: 'پذیرفته', applied: 'اعمال‌شده', rejected: 'ردشده' },
     targets: { general: 'کلی', assignment: 'تکلیف', exam: 'امتحان', resource: 'منبع', quiz: 'آزمون' },

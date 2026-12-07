@@ -87,12 +87,12 @@ final class FrontendNavTest extends TestCase
         $this->assertSame('آزمون‌ها', $nav['quizzes']);
 
         $menu = $this->siteMenuLabels();
-        $this->assertSame(9, count($menu), 'nine menu items, the admin link included');
+        $this->assertSame(10, count($menu), 'ten menu items, the admin link included');
         $this->assertSame($menu, array_values(array_unique($menu)), 'site menu labels are unique: ' . implode('، ', $menu));
 
         $this->assertSame(1, preg_match('/export const adminNav=.*?\[(\[".*?"\])\]\.map/u', $this->src('pages/admin/common.js'), $m), 'the admin tab list is found');
         preg_match_all('/\["[^"]+","([^"]+)"\]/u', $m[1], $tabs);
-        $this->assertSame(10, count($tabs[1]), 'ten admin tabs');
+        $this->assertSame(11, count($tabs[1]), 'eleven admin tabs');
         $this->assertSame($tabs[1], array_values(array_unique($tabs[1])), 'admin tab labels are unique');
         $this->assertContains("['exams','امتحان‌ها']", $this->src('pages/admin/content.js'));
     }

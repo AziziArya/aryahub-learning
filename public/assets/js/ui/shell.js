@@ -51,7 +51,7 @@ export function mountShell(root, { onLogout }) {
           adminLink,
           h('a', { href: '#/community', 'data-nav': '/community' }, 'جامعه'),
           h('a', { href: '#/gamification', 'data-nav': '/gamification' }, 'امتیاز'),
-          h('a', { href: '#/suggestions', 'data-nav': '/suggestions' }, fa.suggestions.title),
+          h('a', { href: '#/suggestions', 'data-nav': '/suggestions' }, fa.nav.suggestions),
         ),
         userMenu))),
     main, h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, fa.app.footer))));
