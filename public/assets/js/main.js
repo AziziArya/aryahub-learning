@@ -43,6 +43,7 @@ const routes = [
   { path: '/community/new', access: 'auth', load: () => import('./pages/student/community-new.js') },
   { path: '/profile', access: 'auth', load: () => import('./pages/student/profile.js') },
   { path: '/gamification', access: 'auth', load: () => import('./pages/student/gamification.js') },
+  { path: '/my-data', access: 'auth', load: () => import('./pages/student/my-data.js') },
   { path: '/groups', access: 'auth', load: () => import('./pages/student/groups.js') },
   { path: '/search', access: 'auth', load: () => import('./pages/student/search.js') },
   { path: '/review', access: 'auth', load: () => import('./pages/student/review.js') },

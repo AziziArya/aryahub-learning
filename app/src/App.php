@@ -19,6 +19,8 @@ use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
+use AryaHub\Modules\Admin\MyData;
+use AryaHub\Modules\Admin\MyDataController;
 use AryaHub\Modules\Analytics\AnalyticsController;
 use AryaHub\Modules\Analytics\DatasetExporter;
 use AryaHub\Modules\Analytics\EventRecorder;
@@ -124,7 +126,8 @@ final class App
 
         $setupC = new SetupController($setup, $view, $auth);
         $authC = new AuthController($auth, $cookies, $config->sessionIdleDays() * 86400);
-        $adminC = new AdminController($db, $auth, $audit, new UserDeletion($db, $audit));
+        $adminC = new AdminController($db, $auth, $audit, $deletion = new UserDeletion($db, $audit));
+        $myC = new MyDataController(new MyData($db), $deletion);
         $logsC = new LogsController($db);
         $analyticsC = new AnalyticsController(new OverviewService($db));
         $exportC = new ExportController(new DatasetExporter($db), $audit);
@@ -187,6 +190,11 @@ final class App
         $r->add('POST', '/api/admin/moderation/quizzes/{id}/hide', $commC->hide(...), $admin);
         $r->add('GET', '/api/admin/settings/community-publishing', $commC->publishingSetting(...), $admin);
         $r->add('PUT', '/api/admin/settings/community-publishing', $commC->setPublishingSetting(...), $admin);
+
+        // the signed-in person's own data
+        $r->add('GET', '/api/me/data', $myC->counts(...));
+        $r->add('GET', '/api/me/export', $myC->export(...), ['rateLimit' => [5, 3600]]);
+        $r->add('DELETE', '/api/me', $myC->delete(...), ['rateLimit' => [5, 3600]]);
 
         // study groups, weekly challenge, search
         $r->add('GET', '/api/study-groups', $groupC->mine(...));

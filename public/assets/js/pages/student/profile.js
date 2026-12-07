@@ -5,6 +5,7 @@ import { api } from '../../core/api.js';
 import { auth, loadMe } from '../../core/auth.js';
 import { field, errorSummary, submitButton, showServerError } from '../../ui/form.js';
 import { pageHeader, card } from './common.js';
+import { CHOICES, readChoice, setChoice } from '../../core/display.js';
 
 export const title = fa.profile.title;
 
@@ -27,6 +28,15 @@ function formCard(heading, parts, label, done, fields, run, options) {
   return card([h('h2', {}, heading), summary.el, status, h('form', { class: 'stack', novalidate: true, onSubmit }, parts, button.el)]);
 }
 
+/** Theme, text size and motion: kept on this device only. */
+function displayCard() {
+  const t = fa.display;
+  return card([h('h2', {}, t.title), h('p', { class: 'meta' }, t.note), Object.entries(CHOICES).map(([key, values]) => h('div', { class: 'field' },
+    h('label', { class: 'field__label', for: `display-${key}` }, t.labels[key]),
+    h('select', { id: `display-${key}`, class: 'field__input', onChange: (event) => setChoice(key, event.currentTarget.value) },
+      values.map((value) => h('option', { value, selected: readChoice(key) === value }, t.values[key][value || 'auto'])))))]);
+}
+
 export async function render() {
   await loadMe();
   const user = auth.get().user;
@@ -38,6 +48,8 @@ export async function render() {
 
   return h('div', { class: 'student-page stack profile' }, pageHeader(fa.profile.title, fa.profile.intro),
     h('p', { class: 'meta' }, h('bdi', {}, user.email)),
+    h('a', { class: 'btn btn--quiet', href: '#/my-data' }, fa.myData.title),
+    displayCard(),
     formCard(fa.profile.account, [name.root, h('label', { class: 'export-form__check' }, visible, h('span', {}, fa.profile.leaderboard))], fa.profile.save, fa.profile.saved, { displayName: name }, async () => {
       const value = name.value().trim();
       if (!value) { return [{ field: name, message: fa.validation.required }]; }

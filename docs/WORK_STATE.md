@@ -17,7 +17,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | F mistakes, spaced repetition, missions | done | see git log (phases E and F) | same run |
 | G planner | done | see git log (phase G) | PHP 8.4.28 and 8.3.37: 366 tests, 365 passed, 1 skipped; js-syntax 81/0; js-import 44/0; node tests 17/0; headless Chrome: create, checklist, proposal, move, four views at 390px and 1280px |
 | H community groups, weekly challenge, search | done | see git log (phase H) | PHP 8.4.28 and 8.3.37: 373 tests, 372 passed, 1 skipped; js-syntax 85/0; js-import 46/0; headless Chrome: create group, add quiz, search, admin weekly challenge, dashboard card |
-| I dark theme, font size, my data | todo | | |
+| I dark theme, font size, my data | done | see git log (phase I) | PHP 8.4.28 and 8.3.37: 375 tests, 374 passed, 1 skipped; js-syntax 88/0; js-import 47/0; node tests 20/0; contrast of the listed pairs: lowest 5.10 light, 7.22 dark; headless Chrome: dark and extra-large text on six pages at 390px, dashboard at 1280px |
 | J admin tools | todo | | |
 | K TOTP (optional) | todo | | |
 | Final: checks, docs, 0.7.0, zip | todo | | |
@@ -38,3 +38,4 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Phase G unverified (UNKNOWN): drag and drop with a real mouse, offline create from the planner in a browser (the queue itself is tested).
 - Phase H: migration 016_study_groups.sql (gate: groups and weekly challenge off before it; search works without it). Group quizzes are limited to official or approved public quizzes, so a group never shows unreviewed content; private group-only quizzes are NOT built (needs the owner's decision). No QR code (it needs an encoder; none written). Short names and hiding from rankings already existed.
 - Phase H unverified (UNKNOWN): joining from a second real account in a browser (covered by PHP tests), clipboard copy of the share link.
+- Phase I: no migration. No automated accessibility audit tool was available; only the contrast pairs are measured. Screen reader and keyboard-only passes: UNKNOWN.

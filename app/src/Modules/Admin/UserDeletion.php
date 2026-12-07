@@ -68,7 +68,22 @@ final class UserDeletion
             throw HttpException::badRequest('EMAIL_CONFIRMATION_MISMATCH', 'Type the e-mail address of the account to confirm the deletion.');
         }
 
-        $this->db->transaction(function () use ($actor, $id): void {
+        $this->erase($actor->userId, $id);
+    }
+
+    /** A student deletes their own account with their password. @throws HttpException 409 not a student, 400 unconfirmed, 403 wrong password */
+    public function deleteSelf(Principal $me, string $password, bool $confirm): void
+    {
+        $u = $this->db->one('SELECT role, password_hash FROM users WHERE id = ?', [$me->userId]) ?? throw HttpException::notFound('User not found.');
+        if ($u['role'] !== 'student') { throw HttpException::conflict('USER_NOT_STUDENT', 'The administrator account cannot be deleted here.'); }
+        if (!$confirm) { throw HttpException::badRequest('CONFIRMATION_REQUIRED', 'Confirm the deletion.'); }
+        if (!(new \AryaHub\Security\Passwords())->verify($password, $u['password_hash'])) { throw new HttpException(403, 'WRONG_PASSWORD', 'The password is not correct.'); }
+        $this->erase($me->userId, $me->userId);
+    }
+
+    private function erase(string $actorId, string $id): void
+    {
+        $this->db->transaction(function () use ($actorId, $id): void {
             $locked = $this->db->one('SELECT role FROM users WHERE id = ? FOR UPDATE', [$id]);
             if ($locked === null) { throw HttpException::notFound('User not found.'); }
             if ($locked['role'] !== 'student') { throw HttpException::conflict('USER_NOT_STUDENT', 'Change the role to student before deleting this account.'); }
@@ -136,7 +151,8 @@ final class UserDeletion
                 $this->db->exec("UPDATE users SET email = ?, password_hash = ?, display_name = ?, avatar_ref = NULL, account_status = 'disabled', analytics_id = ?, last_login_at = NULL, updated_at = ? WHERE id = ? AND role = 'student'",
                     [DeletedAccount::emailFor($id), DeletedAccount::PASSWORD_HASH, PersonName::DELETED, Ids::uuidv7(), $now, $id]);
             }
-            $this->audit->audit($actor->userId, 'user.deleted', 'user', $id, ['quizzesDeleted' => count($quizzes['delete']), 'quizzesArchived' => count($quizzes['keep'])]);
+            // Self-deletion: the actor may no longer exist, so the row names no actor and says it was the person's own request.
+            $this->audit->audit($actorId === $id ? null : $actorId, 'user.deleted', 'user', $id, ['quizzesDeleted' => count($quizzes['delete']), 'quizzesArchived' => count($quizzes['keep'])] + ($actorId === $id ? ['self' => true] : []));
         });
     }
 }

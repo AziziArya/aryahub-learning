@@ -1,4 +1,4 @@
-/* Design tokens, "ink and saffron" (docs/DESIGN_SYSTEM.md). Light only; the one dark surface is focus mode (.shell--focus).
+/* Design tokens, "ink and saffron" (docs/DESIGN_SYSTEM.md). Light and dark (device setting, or the choice in data-theme); focus mode is dark in both.
    Saffron is a background with ink text, never text on paper. Breakpoints (media queries cannot read these): 600 / 960 / 1280px. */
 :root {
   color-scheme: light;
@@ -8,6 +8,8 @@
   --saffron: #E9A53A; --saffron-soft: #FBEBC8; --saffron-ink: #7A4B00;
   --sage: #2E7D5A; --sage-soft: #DDEFE5; --sage-ink: #1F5A40;
   --clay: #B5452E; --clay-soft: #F6DDD5; --clay-ink: #8E3320;
+  /* Surfaces that are dark in both themes, and the text on saffron. */
+  --surface-ink: #16263A; --on-surface-ink: #FFFCF5; --on-saffron: #16263A;
   /* Names the pages and older rules use. */
   --paper-2: var(--leaf); --edge: var(--line-strong); --brand: var(--indigo); --on-brand: #FFFFFF; --accent: var(--saffron);
   --ok: var(--sage); --warn: var(--saffron-ink); --bad: var(--clay); --focus: var(--indigo);
@@ -29,6 +31,35 @@
   --dur-1: 120ms; --dur-2: 240ms; --dur-3: 480ms; --dur: var(--dur-1);
   --ring-focus: 3px solid var(--focus); --ring-offset: 2px;
 }
+/* The two dark blocks must stay identical (tests/js/contrast.test.mjs). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0F1724; --leaf: #18222F; --line: #2C3A4C; --line-strong: #45566C;
+  --ink: #EEF1F6; --ink-2: #C3CCD9; --ink-3: #A9B5C5;
+  --indigo: #AFC0F5; --indigo-soft: #25304F; --on-brand: #101A33;
+  --saffron-soft: #4A3710; --saffron-ink: #FFD58A;
+  --sage: #6FCB9F; --sage-soft: #16372A; --sage-ink: #A6E6C6;
+  --clay: #F09A86; --clay-soft: #43211A; --clay-ink: #FFC2B3;
+  --surface-ink: #080D16;
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, .3); --shadow-2: 0 16px 40px rgba(0, 0, 0, .5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0F1724; --leaf: #18222F; --line: #2C3A4C; --line-strong: #45566C;
+    --ink: #EEF1F6; --ink-2: #C3CCD9; --ink-3: #A9B5C5;
+    --indigo: #AFC0F5; --indigo-soft: #25304F; --on-brand: #101A33;
+    --saffron-soft: #4A3710; --saffron-ink: #FFD58A;
+    --sage: #6FCB9F; --sage-soft: #16372A; --sage-ink: #A6E6C6;
+    --clay: #F09A86; --clay-soft: #43211A; --clay-ink: #FFC2B3;
+    --surface-ink: #080D16;
+    --shadow-1: 0 1px 0 rgba(0, 0, 0, .3); --shadow-2: 0 16px 40px rgba(0, 0, 0, .5);
+  }
+}
+html[data-text="large"] { font-size: 112.5%; }
+html[data-text="xlarge"] { font-size: 125%; }
+html[data-motion="reduce"] { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

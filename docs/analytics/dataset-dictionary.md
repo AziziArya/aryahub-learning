@@ -261,3 +261,7 @@ No new events. Stored for the student only and not exported as a dataset: `task_
 ## Study groups, weekly challenge, search (0.7.0, migration 016)
 
 No new events. Stored and not exported as a dataset: `study_groups`, `study_group_members` (active or removed, join time), `study_group_quizzes`, `weekly_challenges` (admin). Challenge and group rankings are computed from existing attempts and XP. Search text is not stored. Groups and the challenge card say what others can see ("جزئیات"). Memberships and owned groups are deleted with the account.
+
+## My data and display settings (0.7.0)
+
+No new events or tables. `GET /api/me/export` returns the caller's own rows (no password, token or device hashes) and is not recorded. Theme, text size and motion are kept in the browser's local storage only. Self-deletion uses the same routine as admin deletion and leaves the same `user.deleted` audit row (internal id and counts), with no actor and `self: true`.

@@ -2,7 +2,7 @@
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-block-size: var(--control); min-inline-size: var(--target); padding: var(--s-2) var(--s-5); border: 2px solid var(--indigo); border-radius: var(--r-control); background: var(--indigo); color: var(--on-brand); font: inherit; font-weight: 700; line-height: var(--lh-small); cursor: pointer; text-decoration: none; transition: opacity var(--dur-1) ease-out, transform var(--dur-1) ease-out; }
 .btn:hover { opacity: .9; }
 .btn:active { transform: translateY(1px); }
-.btn--accent { border-color: var(--saffron); background: var(--saffron); color: var(--ink); }
+.btn--accent { border-color: var(--saffron); background: var(--saffron); color: var(--on-saffron); }
 .btn--quiet, .btn--secondary { border-color: var(--line-strong); background: var(--leaf); color: var(--indigo); }
 .btn--ghost { border-color: transparent; background: transparent; color: var(--indigo); }
 .btn--danger { border-color: var(--clay); background: transparent; color: var(--clay-ink); }
@@ -24,17 +24,17 @@
 .field__error::before { content: '! '; }
 /* Messages: info, success, warning, error, each with an icon so colour is never the only signal. */
 .alert { position: relative; padding: var(--s-3) var(--s-4); padding-inline-start: var(--s-7); border: 1px solid var(--indigo); border-radius: var(--r-option); background: var(--indigo-soft); color: var(--ink); }
-.alert::before { content: 'i'; position: absolute; inset-inline-start: var(--s-3); inset-block-start: var(--s-3); display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%; background: var(--indigo); color: #fff; font-weight: 800; font-size: var(--fs-small); line-height: 1; }
+.alert::before { content: 'i'; position: absolute; inset-inline-start: var(--s-3); inset-block-start: var(--s-3); display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%; background: var(--indigo); color: var(--on-brand); font-weight: 800; font-size: var(--fs-small); line-height: 1; }
 .alert--error { border-color: var(--clay); background: var(--clay-soft); }
 .alert--error::before { content: '!'; background: var(--clay); }
 .alert--ok { border-color: var(--sage); background: var(--sage-soft); }
 .alert--ok::before { content: '✓'; background: var(--sage); }
 .alert--warn { border-color: var(--saffron); background: var(--saffron-soft); }
-.alert--warn::before { content: '!'; background: var(--saffron); color: var(--ink); }
+.alert--warn::before { content: '!'; background: var(--saffron); color: var(--on-saffron); }
 .alert__title { margin: 0 0 var(--s-1); font-weight: 700; }
 .alert p:last-child { margin-block-end: 0; }
 .alert ul { margin: 0; padding-inline-start: var(--s-5); }
-.banner { background: var(--saffron); color: var(--ink); text-align: center; padding: var(--s-2) var(--s-4); font-weight: 700; }
+.banner { background: var(--saffron); color: var(--on-saffron); text-align: center; padding: var(--s-2) var(--s-4); font-weight: 700; }
 /* Skeleton and empty / error states */
 .skeleton { display: grid; gap: var(--s-3); padding: var(--card-pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--leaf); }
 .skeleton__line { block-size: 1rem; border-radius: var(--r-1); background: var(--line); animation: pulse 1.2s ease-in-out infinite alternate; }
@@ -230,7 +230,7 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 
 /* Sign-in screens */
 .auth { display: grid; gap: var(--gap-card); align-items: stretch; max-inline-size: 60rem; margin-inline: auto; }
-.auth__panel { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); border-radius: var(--r-card); background: var(--ink); color: #FFFCF5; }
+.auth__panel { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); border-radius: var(--r-card); background: var(--surface-ink); color: #FFFCF5; }
 .auth__panel p { margin: 0; }
 .auth__brand { display: flex; align-items: center; gap: var(--s-2); font-weight: 800; font-size: var(--fs-h2); }
 .auth__tagline { font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: 800; }
@@ -266,11 +266,11 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .score-ring { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-5); }
 
 /* Focus timer: the one dark surface */
-.focus-live-card.sheet-dark { display: grid; justify-items: center; gap: var(--s-3); text-align: center; background: var(--ink); border-color: var(--ink); color: #FFFCF5; }
+.focus-live-card.sheet-dark { display: grid; justify-items: center; gap: var(--s-3); text-align: center; background: var(--surface-ink); border-color: var(--surface-ink); color: #FFFCF5; }
 .focus-live-card .meta { color: #D5DCE8; }
 .focus-live-card .btn--quiet { background: transparent; color: #FFFCF5; }
 .ring--focus { --size: 14rem; background: conic-gradient(var(--saffron) var(--progress, 0%), rgb(255 255 255 / .14) 0); }
-.ring--focus .ring__inner { background: var(--ink); }
+.ring--focus .ring__inner { background: var(--surface-ink); }
 .focus-clock { font-size: var(--fs-display); line-height: var(--lh-display); font-variant-numeric: tabular-nums; direction: ltr; }
 .activity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .activity-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-control); background: var(--leaf); }
@@ -300,5 +300,5 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .planner-month__exam { inline-size: 0.5rem; block-size: 0.5rem; border-radius: var(--r-pill); background: var(--accent); }
 .planner-steps { list-style: none; padding: 0; margin: 0; }
 .planner-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.site-nav__links a[data-count]::after { content: attr(data-count); min-inline-size: 1.25rem; padding-inline: var(--s-1); border-radius: var(--r-pill); background: var(--accent); color: var(--ink); font-size: 0.75rem; text-align: center; }
+.site-nav__links a[data-count]::after { content: attr(data-count); min-inline-size: 1.25rem; padding-inline: var(--s-1); border-radius: var(--r-pill); background: var(--accent); color: var(--on-saffron); font-size: 0.75rem; text-align: center; }
 .invite-code { font-size: var(--fs-3); font-weight: 700; letter-spacing: 0.15em; user-select: all; }
