@@ -40,7 +40,16 @@ Method: read every controller/service, grep for interpolated SQL and unvalidated
 4. **`/setup` shows migration exception text** to someone holding the setup token. No credentials are included (verified by `SetupTest`), and the page is off once `setup_token` is empty. Turn it off after install.
 5. **Password-reset links point to `/reset-password`, which has no page yet** (the API `POST /api/auth/reset-password` works). Wave 3 frontend.
 6. **Unverified on the real host:** `.htaccess` deny rules, header behaviour under LiteSpeed, `mail()` deliverability (SPF/DKIM), PHP 8.4 and MariaDB 11.4. Checklist in `docs/deployment/README.md`.
-7. **A second login does not revoke the previous session** on the same device. Normal behaviour; sessions are listable and revocable.
+7. ~~A second login does not revoke the previous session.~~ Changed in 0.5.1: see "One active device per student" below.
 8. **No file upload exists**, so upload validation is not yet reviewable. Planned for Wave 2.
 
 Not reviewed because not built: workspace, community, gamification, export, AI generation (Wave 2/3).
+
+## One active device per student (0.5.1)
+- A successful sign-in by a **student** closes every other live session of that account, in the same transaction that creates the new one.
+  The account row is locked first, so simultaneous sign-ins run one after another and exactly one session remains. Administrators are not limited.
+- A closed device gets `401 SESSION_REPLACED` (not `UNAUTHENTICATED`) on its next request and the page says why. The rule is also written on the sign-in and registration pages.
+- Security event: `session_revoked` with `{"reason":"replaced","sessionId":…}`; no e-mail, no IP. No migration. The reason can be told as long as the old session row exists (cron deletes revoked sessions after 7 days).
+- Unchanged: the device policy (a third device is flagged, only an admin revocation blocks) and the failed-sign-in throttle. A refused or failed sign-in closes nothing.
+- Limits: sessions that exist when the code is uploaded stay until the student next signs in; so do the sessions of an admin who is later made a student.
+  This is not proof against sharing a password: two people can still take turns.

@@ -80,17 +80,28 @@ async function show({ path, query }) {
 
 async function onLogout() { try { await logout(); } finally { router.go('/login'); } }
 
-setUnauthorizedHandler((path) => {
-  if (auth.get().status !== 'authenticated' || path.startsWith('/api/auth/')) { return; }
+/** Says why the session ended, then goes to the sign-in page (keeping ?next= when the router is already there). */
+function sessionEnded(text) {
+  infoDialog({ title: fa.states.sessionTitle, text, button: fa.states.sessionButton, onClose: () => {
+    const { path } = parseHash(window.location.hash);
+    if (path !== '/login') { router.go('/login', { next: path }); }
+  } });
+}
+
+setUnauthorizedHandler((path, error) => {
+  const replaced = error.code === 'SESSION_REPLACED';
+  if (auth.get().status !== 'authenticated' || (!replaced && path.startsWith('/api/auth/'))) { return; }
   markExpired();
-  infoDialog({ title: fa.states.sessionTitle, text: fa.states.sessionText, button: fa.states.sessionButton, onClose: () => router.go('/login', { next: parseHash(window.location.hash).path }) });
+  sessionEnded(replaced ? fa.errors.SESSION_REPLACED : fa.states.sessionText);
 });
 
 async function boot() {
   setBusy(main, true);
   replaceChildrenOf(main, skeleton());
-  try { await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
+  let ended;
+  try { ended = await loadMe(); } catch (error) { replaceChildrenOf(main, errorState({ error, onRetry: boot })); return; }
   router.start();
+  if (ended === 'SESSION_REPLACED') { sessionEnded(fa.errors.SESSION_REPLACED); }
 }
 
 const root = document.getElementById('app');

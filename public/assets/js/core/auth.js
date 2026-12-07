@@ -5,13 +5,14 @@ import { createStore } from './store.js';
 
 export const auth = createStore({ status: 'unknown', user: null });
 
-/** Throws on anything except "not signed in" (401), so the caller can offer a retry when the network is down. */
+/** Throws on anything except "not signed in" (401), so the caller can offer a retry when the network is down.
+ *  Resolves to the 401 code (e.g. SESSION_REPLACED) so the caller can say why nobody is signed in. */
 export async function loadMe() {
   try {
     const { user } = await api.get('/api/auth/me');
     auth.set({ status: 'authenticated', user });
   } catch (error) {
-    if (error?.status === 401) { auth.set({ status: 'anonymous', user: null }); return; }
+    if (error?.status === 401) { auth.set({ status: 'anonymous', user: null }); return error.code; }
     throw error;
   }
 }

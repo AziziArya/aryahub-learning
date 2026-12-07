@@ -77,6 +77,7 @@ final class HttpTest extends TestCase
         $resolver = new class implements SessionResolver {
             public ?Principal $p = null;
             public function resolve(Request $req): ?Principal { return $this->p; }
+            public function refusal(Request $req): AryaHub\Http\HttpException { return AryaHub\Http\HttpException::unauthorized(); }
         };
         $k = Harness::kernel([['GET', '/api/admin', $this->ok(), ['auth' => 'admin']], ['GET', '/me', $this->ok()]], null, $resolver);
         $this->assertSame(401, $k->handle(Harness::req('GET', '/api/admin'))->status);

@@ -124,11 +124,14 @@ final class AuthService
         }
 
         $grant = $this->db->transaction(function () use ($row, $client): ?array {
+            // Locking the account row first puts concurrent sign-ins of one account in a line; the role is read under that lock.
+            $role = $this->db->value('SELECT role FROM users WHERE id = ? FOR UPDATE', [$row['id']]);
             $device = $this->devices->register($row['id'], $client['deviceCookie'], $client['userAgent'], $this->config->maxRecognizedDevices());
             if ($device['status'] === 'revoked') {
                 $this->audit->security($row['id'], 'login_blocked', $device['deviceId'], ['reason' => 'device_revoked']);
                 return null;   // commit the audit trail, then reject below
             }
+            if ($role === 'student') { $this->replaceSessions($row['id']); }   // one active device per student: the newest sign-in wins
             $session = $this->createSession($row['id'], $device['deviceId']);
             $this->db->exec('UPDATE users SET last_login_at = ? WHERE id = ?', [Clock::db(), $row['id']]);
             $this->events->record($row['id'], 'login_completed', $session['id'], null, null, ['deviceNew' => $device['isNew']]);
@@ -163,6 +166,25 @@ final class AuthService
             $this->db->exec('UPDATE devices SET last_seen_at = ? WHERE id = ?', [Clock::db(), $r['device_id']]);
         }
         return new Principal($r['id'], $r['role'], $r['session_id'], $r['device_id'], $r['email'], $r['display_name'], $r['account_status']);
+    }
+
+    /** True when this token's session was closed because the student signed in again (so the holder can be told why). */
+    public function wasReplaced(string $token): bool
+    {
+        $s = $this->db->one('SELECT id, user_id FROM sessions WHERE token_hash = ? AND revoked_at IS NOT NULL', [Crypto::sha256($token)]);
+        return $s !== null && $this->db->value("SELECT 1 FROM security_events WHERE user_id = ? AND event_type = 'session_revoked'
+            AND JSON_VALUE(metadata, '$.reason') = 'replaced' AND JSON_VALUE(metadata, '$.sessionId') = ? LIMIT 1", [$s['user_id'], $s['id']]) !== null;
+    }
+
+    /** Closes every live session of the account. Call inside the sign-in transaction, before the new session is created. */
+    private function replaceSessions(string $userId): void
+    {
+        $now = Clock::db();
+        $live = $this->db->all('SELECT id, device_id FROM sessions WHERE user_id = ? AND revoked_at IS NULL AND expires_at > ? FOR UPDATE', [$userId, $now]);
+        foreach ($live as $s) {
+            $this->db->exec('UPDATE sessions SET revoked_at = ? WHERE id = ?', [$now, $s['id']]);
+            $this->audit->security($userId, 'session_revoked', $s['device_id'], ['reason' => 'replaced', 'sessionId' => $s['id']]);
+        }
     }
 
     public function logout(Principal $a): void

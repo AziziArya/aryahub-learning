@@ -7,4 +7,7 @@ namespace AryaHub\Http;
 interface SessionResolver
 {
     public function resolve(Request $req): ?Principal;
+
+    /** The 401 to answer when a protected route is called and resolve() found nobody. */
+    public function refusal(Request $req): HttpException;
 }

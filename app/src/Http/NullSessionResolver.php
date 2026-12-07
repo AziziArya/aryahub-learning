@@ -7,4 +7,6 @@ namespace AryaHub\Http;
 final class NullSessionResolver implements SessionResolver
 {
     public function resolve(Request $req): ?Principal { return null; }
+
+    public function refusal(Request $req): HttpException { return HttpException::unauthorized(); }
 }

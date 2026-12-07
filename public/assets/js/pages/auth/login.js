@@ -25,7 +25,7 @@ export function render({ query, go }) {
     finally { busy = false; button.setBusy(false); }
   };
 
-  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.loginTitle), summary.el,
+  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.loginTitle), h('p', { class: 'meta' }, fa.auth.oneDevice), summary.el,
     h('form', { class: 'stack', novalidate: true, onSubmit }, email.root, password.root, button.el),
     h('p', {}, h('a', { href: '#/forgot' }, fa.auth.toForgot)), h('p', {}, h('a', { href: '#/register' }, fa.auth.toRegister)));
 }

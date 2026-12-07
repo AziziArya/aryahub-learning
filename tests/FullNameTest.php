@@ -77,7 +77,7 @@ final class FullNameTest extends ApiTestCase
         $old = $this->student('old@example.test', 'Ada');               // a one-word name from before the rule
         $this->assertSame('Ada', $this->json($old->get('/api/auth/me'))['user']['displayName']);
         $this->assertSame('Admin', $this->json($adm->get('/api/auth/me'))['user']['displayName']);
-        $this->assertSame(200, $this->client()->login('old@example.test')->status, 'an old account still signs in');
+        $this->assertSame(200, $old->login('old@example.test')->status, 'an old account still signs in');   // same browser: a student has one session
         $this->assertSame(200, $old->patch('/api/me', ['timezone' => 'Asia/Tehran'])->status, 'the profile can still be saved');
         $this->assertSame('Ada', $this->db->value('SELECT display_name FROM users WHERE email = ?', ['old@example.test']));
         $id = (string) $this->db->value('SELECT id FROM users WHERE email = ?', ['old@example.test']);

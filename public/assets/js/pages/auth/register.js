@@ -32,7 +32,7 @@ export function render({ go }) {
     finally { busy = false; button.setBusy(false); }
   };
 
-  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.registerTitle), summary.el,
+  return h('section', { class: 'sheet stack' }, h('h1', {}, fa.auth.registerTitle), h('p', { class: 'meta' }, fa.auth.oneDevice), summary.el,
     h('form', { class: 'stack', novalidate: true, onSubmit }, displayName.root, email.root, password.root, inviteCode.root, button.el),
     h('p', {}, h('a', { href: '#/login' }, fa.auth.toLogin)));
 }

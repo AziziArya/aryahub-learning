@@ -168,6 +168,7 @@ export const fa = {
   auth: {
     loginTitle: 'ورود', registerTitle: 'ثبت‌نام', forgotTitle: 'فراموشی رمز عبور', resetTitle: 'رمز عبور تازه',
     email: 'ایمیل', password: 'رمز عبور', passwordNew: 'رمز عبور تازه', passwordRepeat: 'تکرار رمز عبور', displayName: 'نام و نام خانوادگی', fullNameHint: 'نام و نام خانوادگی خود را با هم بنویسید، مثلاً آریا عزیزی.', inviteCode: 'کد دعوت',
+    oneDevice: 'هر حساب فقط روی یک دستگاه فعال است؛ با ورود در دستگاه دیگر، دستگاه قبلی خارج می‌شود.',
     passwordHint: 'دست‌کم ۱۰ نویسه.', inviteHint: 'کدی که مدیر کلاس به شما داده است.',
     loginSubmit: 'ورود', registerSubmit: 'ساخت حساب', forgotSubmit: 'ارسال پیوند بازنشانی', resetSubmit: 'ذخیره‌ی رمز عبور',
     toForgot: 'رمز عبور را فراموش کرده‌اید؟', toRegister: 'حساب ندارید؟ ثبت‌نام کنید', toLogin: 'حساب دارید؟ وارد شوید', toLoginAfterReset: 'رفتن به صفحه‌ی ورود',
@@ -177,6 +178,7 @@ export const fa = {
   home: { hello: 'سلام،', intro: 'از اینجا می‌توانید کارهای مهم یادگیری، درس‌ها، تکالیف، آزمون‌ها و منابع آموزشی خود را ببینید.', role: 'نقش حساب' },
   errors: {
     NETWORK: 'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.',
+    SESSION_REPLACED: 'با دستگاه دیگری وارد شدید و این نشست بسته شد.',
     UNAUTHENTICATED: 'برای ادامه وارد شوید.', FORBIDDEN: 'به این بخش دسترسی ندارید.', NOT_FOUND: 'مورد درخواستی پیدا نشد.',
     VALIDATION_ERROR: 'بعضی فیلدها نیاز به اصلاح دارند.', FIELD_REJECTED: 'این مقدار پذیرفته نشد.',
     INVALID_CREDENTIALS: 'ایمیل یا رمز عبور درست نیست.', TOO_MANY_ATTEMPTS: 'تلاش‌های ناموفق زیاد بود. چند دقیقه صبر کنید و دوباره امتحان کنید.',

@@ -122,12 +122,17 @@ final class AuthTest extends ApiTestCase
         $this->assertSame(200, $adm->patch('/api/admin/devices/' . $flagged[0]['id'], ['status' => 'revoked'])->status);
         $this->assertSame(401, $d3->get('/api/auth/me')->status);
         $this->assertSame('DEVICE_REVOKED', $this->json($d3->login('share@example.test'), 403)['error']['code']);
-        $this->assertSame(200, $d1->get('/api/auth/me')->status, 'other devices are unaffected');
+        // One session per student: d1 was closed by the later sign-ins, not by the revocation, and its device is not blocked.
+        $this->assertSame('SESSION_REPLACED', $this->json($d1->get('/api/auth/me'), 401)['error']['code']);
+        $this->assertSame(200, $d1->login('share@example.test')->status, 'other devices are unaffected');
+        $this->assertSame('DEVICE_REVOKED', $this->json($d3->login('share@example.test'), 403)['error']['code']);
+        $this->assertSame(200, $d1->get('/api/auth/me')->status, 'a refused sign-in replaces nothing');
     }
 
     public function testSessionsAreListedAndRevokedOnlyByTheirOwner(): void
     {
-        $a1 = $this->student('a@example.test'); $a2 = $this->client('10.1.1.1'); $a2->login('a@example.test');
+        // An administrator may have several sessions (students have one: OneDeviceTest).
+        $a1 = $this->admin('a@example.test'); $a2 = $this->client('10.1.1.1'); $a2->login('a@example.test');
         $b = $this->student('b@example.test');
         $list = $this->json($a1->get('/api/auth/sessions'))['sessions'];
         $this->assertSame(2, count($list));
@@ -208,7 +213,7 @@ final class AuthTest extends ApiTestCase
 
     public function testChangePasswordNeedsTheCurrentOneAndRevokesOtherSessions(): void
     {
-        $a = $this->student('cp@example.test'); $b = $this->client('10.2.2.2'); $b->login('cp@example.test');
+        $a = $this->admin('cp@example.test'); $b = $this->client('10.2.2.2'); $b->login('cp@example.test');   // only an admin keeps two sessions
         $this->assertSame(403, $a->post('/api/auth/change-password', ['currentPassword' => 'wrong wrong wrong', 'newPassword' => 'a new passphrase 1'])->status);
         $this->assertSame(204, $a->post('/api/auth/change-password', ['currentPassword' => self::PW, 'newPassword' => 'a new passphrase 1'])->status);
         $this->assertSame(200, $a->get('/api/auth/me')->status);

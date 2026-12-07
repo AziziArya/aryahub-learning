@@ -70,7 +70,7 @@ final class Kernel
 
         $need = $opts['auth'] ?? 'user';
         if ($need !== 'none') {
-            if ($req->principal === null) { throw HttpException::unauthorized(); }
+            if ($req->principal === null) { throw $this->sessions->refusal($req); }
             if ($need === 'admin' && !$req->principal->isAdmin()) { throw HttpException::forbidden('This area is for administrators.'); }
         }
         if ($unsafe && ($opts['csrf'] ?? false)) {
