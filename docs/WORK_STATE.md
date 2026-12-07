@@ -20,7 +20,7 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | I dark theme, font size, my data | done | see git log (phase I) | PHP 8.4.28 and 8.3.37: 375 tests, 374 passed, 1 skipped; js-syntax 88/0; js-import 47/0; node tests 20/0; contrast of the listed pairs: lowest 5.10 light, 7.22 dark; headless Chrome: dark and extra-large text on six pages at 390px, dashboard at 1280px |
 | J admin tools | done | see git log (phase J) | PHP 8.4.28 and 8.3.37: 378 tests, 377 passed, 1 skipped; js-syntax 89/0; js-import 48/0; headless Chrome: status, analytics, logs filter, moderation at 390px and 1280px |
 | K TOTP (optional) | not done (deliberate) | | |
-| Final: checks, docs, 0.7.0, zip | todo | | |
+| Final: checks, docs, 0.7.0, zip | done | see git log (release) | PHP 8.4.28 and 8.3.37: 378 tests, 377 passed, 1 skipped; node tests 20/0; headless Chrome: upgrade path 011 to 016, temporary password and new-password flow, forgot page |
 
 ## Notes for the final report
 - Migrations so far: 012_temporary_passwords.sql.

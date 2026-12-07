@@ -109,7 +109,9 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 مبنای لیست آپلود بعدی: `git diff --name-status 014b7be..HEAD`. به‌روزرسانی‌ها فقط با بستهٔ UPDATE (`aryahub-update.zip`) انجام شوند.
 
 ## کار چندفازی 0.7.0
-وضعیت لحظه‌ای در `docs/WORK_STATE.md` است؛ پیش از ادامه آن را بخوان.
+انجام شد (فازهای A تا J؛ K عمداً انجام نشد). جزئیات و موارد تأییدنشده در `docs/WORK_STATE.md`.
+تست محلی: 378 تست، 377 موفق، 1 رد‌شده (PHP 8.3.37 و 8.4.28)، `node --test tests/js/*.mjs` برابر 20 موفق (در CI نیست)؛ CI و هاست = **UNKNOWN**.
+قابلیت‌های وابسته به migrationهای 012 تا 016 تا اجرای آن‌ها خاموش‌اند (`docs/deployment/migrations.md`).
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،

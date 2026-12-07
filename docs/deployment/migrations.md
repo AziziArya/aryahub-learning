@@ -1,29 +1,58 @@
-# Pending host migrations: 010 and 011
+# Host migrations up to 0.7.0
 
-Neither has been run on the host. Both only create a new, empty table; no existing table or row changes.
+The site keeps working **before** any of these is run: each feature that needs a new table stays switched off. Every file only creates new, empty tables.
+Which of them the host already has is **UNKNOWN** from the repository (010 and 011 were never reported as run); `/setup` shows the pending list.
 
-| Order | File | Adds | Until it is listed in `schema_migrations` |
-|---|---|---|---|
-| 1 | `010_answer_saves.sql` | `answer_saves` | Answer history is not recorded; the `answer_events` export answers 409 `MIGRATION_PENDING`. Details: `migration-010.md`. |
-| 2 | `011_content_suggestions.sql` | `content_suggestions` | The suggestion pages say the feature is not active (409 `MIGRATION_PENDING`). Everything else works. |
+| File | Adds | Switched off until it is run |
+|---|---|---|
+| `010_answer_saves.sql` | `answer_saves` | answer history, `answer_events` export, answer-time and change views (details: `migration-010.md`) |
+| `011_content_suggestions.sql` | `content_suggestions` | suggestions |
+| `012_temporary_passwords.sql` | `temporary_passwords` | temporary passwords set by the admin |
+| `013_app_settings.sql` | `app_settings` | publishing mode setting (student quizzes then always need approval) |
+| `014_review.sql` | `review_items`, `review_prefs` | review notebook and its settings (quiz flashcards still work) |
+| `015_planner.sql` | `task_plans`, `planner_prefs`, `planner_templates` | planner (ordinary tasks work as before) |
+| `016_study_groups.sql` | `study_groups`, `study_group_members`, `study_group_quizzes`, `weekly_challenges` | study groups and weekly challenge (search works) |
 
-Code and migrations may be deployed in either order: account deletion and all other features work before and after.
-`/setup` runs **all** pending files in numeric order with one button, so uploading 0.5.0 and pressing it once applies both.
-To run only 010, do it **before** uploading the 0.5.0 package (the 011 file is not on the host yet).
+`007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
 ## Steps
-1. Back up the **learning** database (phpMyAdmin > Export). Never touch `aryahubi_comments`.
-2. Upload `aryahub-update.zip` and check `/learning/api/health`.
-3. Set a 24+ character `setup_token` in `AryaHubPrivate/config/config.php`, open `/learning/setup`, read the *Pending migrations* list,
-   press *Run migrations*, then set `'setup_token' => ''` again.
-4. Check: `schema_migrations` lists the files; as a test student send one suggestion; it appears under *مدیریت › پیشنهادها*.
+1. Back up the **learning** database: phpMyAdmin > that database > Export. Never open `aryahubi_comments`.
+2. Upload `aryahub-update.zip`, extract it in `public_html` itself, check `https://aryahub.ir/learning/api/health` (`{"status":"ok"}`) and sign in. Stop here if anything is wrong.
+3. Put a random setup token of 24 or more characters in `AryaHubPrivate/config/config.php` (`setup_token`).
+4. Open `https://aryahub.ir/learning/setup`, enter the token, read *Pending migrations* (expected: the files of the table above that were not run yet), press *Run migrations* once.
+5. Expected: each pending file is listed as applied, none as failed. In phpMyAdmin `schema_migrations` now lists them.
+6. Set `'setup_token' => ''` again. `/learning/setup` must answer 404.
+7. Check: *مدیریت › وضعیت سایت* says all migrations ran; open the planner, the review notebook and the groups page.
 
-## Rolling back 011
-In phpMyAdmin, in this order (the application stops using the table before it disappears):
+If a file fails, the earlier ones stay applied and their features work; note the message and do not edit the migration file.
 
+## Rolling back
+In phpMyAdmin on the learning database. Run the `DELETE` line first (the application stops using the table), then the `DROP`. The data in those tables is lost; nothing else is touched.
+
+    -- 016
+    DELETE FROM schema_migrations WHERE name = '016_study_groups.sql';
+    DROP TABLE study_group_quizzes, study_group_members, study_groups, weekly_challenges;
+
+    -- 015
+    DELETE FROM schema_migrations WHERE name = '015_planner.sql';
+    DROP TABLE task_plans, planner_prefs, planner_templates;
+
+    -- 014
+    DELETE FROM schema_migrations WHERE name = '014_review.sql';
+    DROP TABLE review_items, review_prefs;
+
+    -- 013
+    DELETE FROM schema_migrations WHERE name = '013_app_settings.sql';
+    DROP TABLE app_settings;
+
+    -- 012  (accounts that still have a temporary password keep it as an ordinary password: reset those first)
+    DELETE FROM schema_migrations WHERE name = '012_temporary_passwords.sql';
+    DROP TABLE temporary_passwords;
+
+    -- 011
     DELETE FROM schema_migrations WHERE name = '011_content_suggestions.sql';
     DROP TABLE content_suggestions;
 
-This deletes the suggestions only.
+For 010 see `migration-010.md`.
 
-Unverified on the host: the `/setup` run and the account's `CREATE` privilege.
+Tried locally: new code on a database with 001-011 (25 pages, no error box), then 012-016 applied and the same pages again. The rollback blocks for 011-016 were run once on a local MariaDB 11.4 database and the migrations applied again. The `/setup` run, the account's `CREATE` privilege and the rollbacks are unverified on the host.

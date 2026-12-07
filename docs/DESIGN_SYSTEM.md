@@ -54,7 +54,7 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 - Dark theme exists only for focus mode.
 - Sample numbers/names in the mockups are fictional.
 
-## Implementation status (0.6.0)
+## Implementation status (0.7.0)
 
 «پیاده‌شده» = built from the spec and the canvas, with the differences listed below. «پیشنهادی» = the canvas has no board for it; it was built with the same tokens and components and needs the owner's approval. Nothing here is verified on the host.
 
@@ -73,6 +73,13 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 | Quiz list, quiz details, history | پیشنهادی (shared components only) |
 | Assignments, exams, resources, subjects, suggestions | پیشنهادی (shared components only) |
 | Admin pages | پیشنهادی (shared components and Persian error text only) |
+| Dialogs, temporary password, offline and install notices | پیشنهادی |
+| Quiz with AI, matching and ordering answers, flashcards, review notebook | پیشنهادی |
+| Home: five-minute mission, exam countdown, reason for the next step, weekly challenge | پیشنهادی |
+| Planner (today, week, month, all) | پیشنهادی |
+| Study groups, search, "my data", display settings | پیشنهادی |
+| Dark theme (changes the canvas rule "focus mode is the one dark surface") | پیشنهادی |
+| Admin: site status, learning views, log filters, groups and weekly challenge | پیشنهادی |
 
 ### Known differences from the canvas
 - Sign in: a link between sign in and register, not a segmented switch; a different headline and brand mark.
@@ -84,3 +91,5 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 
 ### Checks done
 Local server only (sample data), in the desktop app's browser: every route at 390px and 1280px loaded with a heading, no horizontal overflow and no visible error box (the quiz attempt was checked by screenshot and overflow). Screenshots were viewed for the main pages, not for every page. No "before" screenshots were taken (rule 6 not met). Contrast was not measured with a tool; `line-strong` (#C9BDA4) control borders are probably under 3:1.
+
+0.7.0: headless Chrome on a local server at 390px and 1280px, no horizontal overflow on the pages tried. Contrast of the main text pairs is computed by `tests/js/contrast.test.mjs` (lowest 5.10 light, 7.22 dark); control borders are not part of it. No screen-reader pass.
