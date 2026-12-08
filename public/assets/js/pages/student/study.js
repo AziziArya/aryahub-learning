@@ -20,6 +20,7 @@ import { startSummary, soundSummary } from '../../core/study-summary.js';
 import { gardenPanel, plantArt } from '../../ui/study/garden.js';
 import { progressPanel, statsPanel } from '../../ui/study/progress.js';
 import { lockedAt } from '../../core/study-progress.js';
+import { facts } from '../../ui/study/facts.js';
 import { stageOf } from '../../core/garden.js';
 import { confirmDialog } from '../../ui/feedback.js';
 
@@ -49,8 +50,8 @@ export async function render() {
 
   const clock = createClock();
   const mode = h('p', { class: 'study__mode' });
-  const wallClock = h('p', { class: 'study__now' });
-  const todayLine = h('p', { class: 'meta' });
+  const wallClock = h('p', { class: 'study__now facts' });
+  const todayLine = h('p', { class: 'meta facts' });
   const panel = h('div', { class: 'study__panel' });
   const message = h('p', { class: 'field__error', role: 'alert' });
   const soundNote = h('p', { class: 'meta', role: 'status' });
@@ -87,7 +88,7 @@ export async function render() {
     progress.show(d, locks);
     stats.show(d);
     applyLocks();
-    dock.summarize('progress', `${T.level} ${faNumber(level)} · ${faNumber(d.missions.filter((m) => m.done).length)}/${faNumber(d.missions.length)}`);
+    dock.summarize('progress', `${T.level} ${faNumber(level)} · ${faNumber(d.missions.filter((m) => m.done).length)} ${T.of} ${faNumber(d.missions.length)}`);
     dock.summarize('stats', `${faNumber(d.week.minutes)} ${T.minute}`);
   }).catch((error) => { progress.fail(messageFor(error)); stats.fail(messageFor(error)); });
   let plantShown = '';
@@ -148,7 +149,7 @@ export async function render() {
     const minuteKey = `${wall.hour}:${wall.minute}`;
     if (wallShown !== minuteKey) {
       wallShown = minuteKey;
-      wallClock.textContent = `${faNumber(wall.hour, { minimumIntegerDigits: 2 })}:${faNumber(wall.minute, { minimumIntegerDigits: 2 })} · ${formatDate(new Date(now).toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}`;
+      replaceChildrenOf(wallClock, facts([h('bdi', { dir: 'ltr' }, `${faNumber(wall.hour, { minimumIntegerDigits: 2 })}:${faNumber(wall.minute, { minimumIntegerDigits: 2 })}`), formatDate(new Date(now).toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })]));
     }
     if (session || rest) {
       const seconds = left(now);
@@ -166,7 +167,7 @@ export async function render() {
     beat(now);
   };
 
-  const showToday = () => { todayLine.textContent = `${T.todayMinutes}: ${faNumber(today.minutes)} · ${T.todayRounds}: ${faNumber(today.rounds)}`; };
+  const showToday = () => { replaceChildrenOf(todayLine, facts([`${T.todayMinutes}: ${faNumber(today.minutes)}`, `${T.todayRounds}: ${faNumber(today.rounds)}`])); };
 
   // ---- panels ----
   const adopt = (data) => {

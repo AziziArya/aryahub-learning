@@ -3,6 +3,7 @@ import { h, replaceChildrenOf } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { faNumber, formatDate } from '../../core/format.js';
 import { heatLevel, heatWeeks } from '../../core/study-progress.js';
+import { xp, facts } from './facts.js';
 import { saveWeekCard } from './week-card.js';
 
 const T = fa.study;
@@ -24,15 +25,15 @@ export function progressPanel({ together }) {
     replaceChildrenOf(body, [
       h('h3', {}, `${T.level} ${faNumber(level.level)}`),
       bar((level.xp - level.levelStartsAt) / span, `${faNumber(level.xp)} XP`),
-      h('p', { class: 'meta' }, `${faNumber(level.xp)} XP · ${T.toNext} ${faNumber(level.nextLevelAt - level.xp)} XP`),
+      h('p', { class: 'meta facts' }, facts([xp(level.xp), [`${T.toNext}: `, xp(level.nextLevelAt - level.xp)]])),
       h('h3', {}, T.missions),
       h('ul', { class: 'missions' }, missions.map((m) => h('li', { class: m.done ? 'is-done' : '' },
         h('span', {}, T.missionNames[m.id]),
-        h('span', { class: 'meta' }, m.done ? `${T.missionDone} · +${faNumber(m.xp)} XP` : `${faNumber(m.have)} ${T.of} ${faNumber(m.need)} · ${faNumber(m.xp)} XP`)))),
+        h('span', { class: 'meta facts' }, facts(m.done ? [T.missionDone, xp(m.xp, '+')] : [`${faNumber(m.have)} ${T.of} ${faNumber(m.need)}`, xp(m.xp)]))))),
       h('p', { class: 'meta' }, T.missionsHint),
       h('h3', {}, T.streak),
       h('p', { class: 'study-big' }, `${faNumber(streak.days)} ${T.days}`),
-      h('p', { class: 'meta' }, `${streak.todayDone ? T.streakDone : T.streakNeed} · ${streak.shieldLeft ? T.shieldLeft : T.shieldUsed} · ${T.streakBest}: ${faNumber(streak.best)}`),
+      h('p', { class: 'meta facts' }, facts([streak.todayDone ? T.streakDone : T.streakNeed, streak.shieldLeft ? T.shieldLeft : T.shieldUsed, `${T.streakBest}: ${faNumber(streak.best)}`])),
       h('p', { class: 'meta' }, T.streakRule),
       h('h3', {}, T.rewards),
       h('ul', { class: 'rewards' }, rewards.map((r) => h('li', { class: r.need <= level.level ? 'is-done' : '' },

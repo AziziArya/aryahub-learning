@@ -1,5 +1,6 @@
 // The study garden: four plants of our own drawing, in four growth steps, and withered when a session was left early.
-import { h } from '../../core/dom.js';
+import { h, replaceChildrenOf } from '../../core/dom.js';
+import { facts } from './facts.js';
 import { fa } from '../../core/fa.js';
 import { faNumber, formatDate } from '../../core/format.js';
 import { stageOf } from '../../core/garden.js';
@@ -62,13 +63,13 @@ export function plantArt(species, state, progress = 0) {
 }
 
 export function gardenPanel() {
-  const totals = h('p', { class: 'meta' });
+  const totals = h('p', { class: 'meta facts' });
   const grid = h('div', { class: 'garden' });
   const el = h('div', { class: 'study-fields' }, h('p', { class: 'meta' }, T.gardenHint), totals, grid);
   return {
     el,
     show(data) {
-      totals.textContent = `${T.grownCount}: ${faNumber(data.grown)} · ${T.witheredCount}: ${faNumber(data.withered)}`;
+      replaceChildrenOf(totals, facts([`${T.grownCount}: ${faNumber(data.grown)}`, `${T.witheredCount}: ${faNumber(data.withered)}`]));
       grid.replaceChildren(...(data.plants.length ? data.plants.map((p) => h('figure', { class: 'garden__plot' }, plantArt(p.species, p.state, 0.5),
         h('figcaption', {}, formatDate(p.startedAt, { day: 'numeric', month: 'short' })))) : [h('p', { class: 'meta' }, T.gardenEmpty)]));
     },

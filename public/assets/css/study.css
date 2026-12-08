@@ -150,3 +150,7 @@
 .heat__day--2 { background: color-mix(in srgb, var(--study-ink, currentColor) 52%, transparent); }
 .heat__day--3 { background: color-mix(in srgb, var(--study-ink, currentColor) 76%, transparent); }
 .heat__day--4 { background: var(--study-ink, currentColor); }
+.facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .15rem .9rem; }
+.fact { unicode-bidi: isolate; }
+.fact + .fact::before { content: '·'; margin-inline-end: .9rem; }
+.missions .facts, .study-panel p.facts { justify-content: flex-start; }
