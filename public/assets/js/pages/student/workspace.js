@@ -39,7 +39,8 @@ export async function render({ go }) {
       card([h('p', { class: 'stat-card__label' }, fa.workspace.quizAttempts), h('strong', { class: 'stat-card__value' }, faNumber(progress.quizzes.attempts)), h('p', { class: 'stat-card__note' }, progress.quizzes.averagePercentage === null ? '—' : percent(progress.quizzes.averagePercentage))], 'stat-card'),
       card([h('p', { class: 'stat-card__label' }, fa.workspace.tasksCompleted), h('strong', { class: 'stat-card__value' }, faNumber(progress.tasks.completedInWindow))], 'stat-card'),
       card([h('p', { class: 'stat-card__label' }, fa.workspace.focusMinutes), h('strong', { class: 'stat-card__value' }, faNumber(progress.focus.minutes))], 'stat-card'),
-      card([h('p', { class: 'stat-card__label' }, fa.workspace.xp), h('strong', { class: 'stat-card__value' }, faNumber(progress.gamification.xpInWindow))], 'stat-card')
+      // the same total as the progress page (both come from Gamification::profile); the week is only the note under it
+      card([h('p', { class: 'stat-card__label' }, fa.workspace.xpTotal), h('strong', { class: 'stat-card__value' }, faNumber(progress.gamification.xp)), h('p', { class: 'stat-card__note' }, `${fa.workspace.xpLastWeek}: ${faNumber(progress.gamification.xpInWindow)}`)], 'stat-card')
     ),
     lists,
     h('section', { class: 'section' },

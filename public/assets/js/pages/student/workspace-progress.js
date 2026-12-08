@@ -24,7 +24,7 @@ export async function render({ query, go }) {
     h('section', { class: 'section card-grid' },
       card([sectionHeader(fa.workspace.tasks), h('p', { class: 'score' }, `${faNumber(progress.tasks.plannedCompleted)} / ${faNumber(progress.tasks.plannedInWindow)}`), h('p', { class: 'meta' }, `${fa.workspace.overdue}: ${faNumber(progress.tasks.overdue)}`)]),
       card([sectionHeader(fa.workspace.focus), h('p', { class: 'score' }, `${faNumber(progress.focus.sessionsCompleted)}`), h('p', { class: 'meta' }, `${fa.workspace.interrupted}: ${faNumber(progress.focus.interrupted)}`)]),
-      card([sectionHeader(fa.workspace.xp), h('p', { class: 'score' }, faNumber(progress.gamification.xpInWindow))])
+      card([sectionHeader(fa.workspace.xpWindow), h('p', { class: 'score' }, faNumber(progress.gamification.xpInWindow))])
     ),
     h('section', { class: 'section' },
       h('div', { class: 'section-header' }, h('h2', {}, fa.workspace.recentActivity)),

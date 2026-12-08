@@ -293,7 +293,7 @@ export const fa = {
     focusTitle: 'تمرکز', startFocus: 'شروع تمرکز', pause: 'مکث', resume: 'ادامه', finish: 'پایان', abandon: 'لغو',
     custom: 'سفارشی', minutes: 'دقیقه', remaining: 'زمان باقی‌مانده', history: 'سابقه تمرکز',
     focusTypes: { focus_25: 'تمرکز ۲۵ دقیقه‌ای', focus_50: 'تمرکز ۵۰ دقیقه‌ای', short_break: 'استراحت کوتاه', long_break: 'استراحت بلند', custom: 'زمان سفارشی' },
-    sessionsCompleted: 'جلسه‌های کامل‌شده', focusMinutes: 'دقیقه تمرکز', interrupted: 'ناتمام', xp: 'امتیاز تجربه',
+    sessionsCompleted: 'جلسه‌های کامل‌شده', focusMinutes: 'دقیقه تمرکز', interrupted: 'ناتمام', xpTotal: 'امتیاز تجربهٔ کل', xpLastWeek: '۷ روز اخیر', xpWindow: 'امتیاز تجربه در این بازه',
     quizAttempts: 'تلاش‌های آزمون', average: 'میانگین', best: 'بهترین', assignmentsCompleted: 'تکالیف تکمیل‌شده',
     tasksCompleted: 'کارهای تکمیل‌شده', plannedTasks: 'کارهای برنامه‌ریزی‌شده', recentActivity: 'فعالیت‌های اخیر',
     // Labels for the event names of ProgressService::RECENT (the progress page falls back to lastActivity for any other name).
