@@ -273,3 +273,7 @@ No new data. `GET /api/admin/analytics/learning` aggregates submitted student at
 ## Attachments (0.8.0, migration 017)
 
 Table `content_files`: item (resource or assignment), original file name, random disk name, extension, type, size, uploading administrator, time. The bytes are in `storage/uploads/content`. Only the administrator uploads. Downloads are **not** recorded. Not part of any research export. Shown to the administrator in the upload panel.
+
+## Bulk entry (0.8.0)
+
+`POST /api/admin/import` reads pasted CSV, Excel cells or JSON (`aryahub.content.v1`). The pasted text is **not** stored or logged. It creates ordinary subjects, topics, assignments, exams and resources; each gets one audit row (`via: import`). The chatbot prompt is built in the browser; the site calls no AI service.

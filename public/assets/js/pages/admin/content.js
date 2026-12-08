@@ -7,6 +7,7 @@ import { announce } from '../../core/a11y.js';
 import { messageFor } from '../../core/errors.js';
 import { adminApi } from '../../api/admin.js';
 import { uploader, limitsText } from '../../ui/files.js';
+import { importPanel } from '../../ui/content-import.js';
 import { page, table, apiError } from './common.js';
 
 export const title = 'مدیریت محتوای آموزشی';
@@ -31,7 +32,7 @@ function picker(id, rows) {
 
 function form(entity, state, item, done) {
   const editing = Boolean(item?.id);
-  const keep = item ?? state.defaults[entity] ?? {};
+  const keep = item ?? state.defaults[entity] ?? {};   // an item without an id is a copy: filled in, saved as new
   const status = h('p', { class: 'field__error', role: 'alert' });
   const controls = {};
   const rows = [];
@@ -67,8 +68,8 @@ function form(entity, state, item, done) {
   const body = h('form', { class: 'filter-bar--form form-grid', novalidate: true });
   const files = OWNER[entity] ? uploader({ ownerType: OWNER[entity], ownerId: item?.id ?? null, pasteTarget: body }) : null;
   const submit = h('button', { type: 'submit', class: 'btn' }, T.save);
-  body.append(h('h2', {}, editing ? `${T.editing}: ${item[titleKey]}` : T.newItem), ...rows, ...(files ? [files.el] : []), status,
-    h('div', { class: 'button-row' }, submit, editing ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => done(null) }, T.cancel) : null));
+  body.append(h('h2', {}, editing ? `${T.editing}: ${item[titleKey]}` : (item ? `${T.copied}: ${item[titleKey]}` : T.newItem)), ...rows, ...(files ? [files.el] : []), status,
+    h('div', { class: 'button-row' }, submit, item ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => done(null) }, T.cancel) : null));
   controls.description.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); body.requestSubmit(); } });
 
   body.addEventListener('submit', async (e) => {
@@ -126,8 +127,10 @@ export async function render({ go }) {
   const body = h('div', { class: 'stack' });
 
   async function load(id, item = null) {
-    tabs.replaceChildren(...ENTITIES.map(([k, t]) => h('button', { type: 'button', class: `filter-chip ${k === id ? 'filter-chip--active' : ''}`, 'aria-pressed': k === id ? 'true' : 'false', onClick: () => load(k) }, t)));
+    tabs.replaceChildren(...ENTITIES.map(([k, t]) => h('button', { type: 'button', class: `filter-chip ${k === id ? 'filter-chip--active' : ''}`, 'aria-pressed': k === id ? 'true' : 'false', onClick: () => load(k) }, t)),
+      h('button', { type: 'button', class: `filter-chip ${id === 'import' ? 'filter-chip--active' : ''}`, 'aria-pressed': id === 'import' ? 'true' : 'false', onClick: () => load('import') }, T.importTab));
     try {
+      if (id === 'import') { body.replaceChildren(importPanel({ entities: ENTITIES, subjects: (await adminApi.content('subjects')).subjects })); return; }
       const d = await adminApi.content(id);
       const rows = d[id] || [];
       const key = named(id) ? 'name' : 'title';
@@ -137,7 +140,8 @@ export async function render({ go }) {
       const when = (x) => (id === 'exams' ? formatDateTime(x.examAt) : (id === 'assignments' && x.dueAt ? formatDateTime(x.dueAt) : (x.createdAt ? formatDate(x.createdAt) : '—')));
       body.replaceChildren(quick, h('h2', {}, T.list), rows.length === 0 ? h('p', {}, T.empty) : table([T.title, T.status, T.when, ''], rows.map((x) => [
         h('bdi', {}, x[key] || '—'), T.statuses[x.status] ?? x.status, h('bdi', {}, when(x)),
-        h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, x) }, T.edit),
+        h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, x) }, T.edit),
+          id === 'assignments' || id === 'exams' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, { ...x, id: undefined }) }, T.copy) : null),
       ])), ...(id === 'resources' ? [await limitsPanel()] : []));
       quick.querySelector('input').focus({ preventScroll: !item });
     } catch (e) {
