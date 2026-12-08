@@ -83,6 +83,8 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .user-menu__name { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-1); }
 .user-menu__name .admin-tag { margin: 0; text-decoration: none; }
 .admin-tag::before { content: none; }
+/* text typed with Enter keeps its lines; it is still written as text, never as HTML */
+.keep-lines { white-space: pre-line; overflow-wrap: anywhere; }
 .filter-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); margin-block-end: var(--s-5); }
 .filter-bar--form { align-items: end; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); }
 .filter-chip { min-block-size: var(--target); padding-inline: var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); color: var(--ink); font: inherit; cursor: pointer; }

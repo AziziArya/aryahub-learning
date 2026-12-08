@@ -20,7 +20,7 @@ export async function render({ params, go }) {
     suggestLink('assignment', assignment.id, go),
     card([
       h('div', { class: 'card__topline' }, statusBadge(label, kind)),
-      assignment.description ? h('p', {}, assignment.description) : null,
+      assignment.description ? h('p', { class: 'keep-lines' }, assignment.description) : null,
       h('dl', { class: 'meta-list' },
         assignment.assignedAt ? h('div', {}, h('dt', {}, fa.academic.assignedAt), h('dd', {}, h('bdi', {}, formatDateTime(assignment.assignedAt)))) : null,
         assignment.dueAt ? h('div', {}, h('dt', {}, fa.academic.deadline), h('dd', {}, h('bdi', {}, formatDateTime(assignment.dueAt)))) : null,

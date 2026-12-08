@@ -17,7 +17,7 @@ function itemCard(item, go) {
   return card([
     h('div', { class: 'card__topline' }, statusBadge(label, kind)),
     h('h2', {}, h('a', { href: `#/assignments/${item.id}`, onClick: (e) => { e.preventDefault(); go(`/assignments/${item.id}`); } }, item.title)),
-    item.description ? h('p', {}, item.description) : null,
+    item.description ? h('p', { class: 'keep-lines' }, item.description) : null,
     h('dl', { class: 'meta-list' },
       item.assignedAt ? h('div', {}, h('dt', {}, fa.academic.assignedAt), h('dd', {}, h('bdi', {}, formatDateTime(item.assignedAt)))) : null,
       item.dueAt ? h('div', {}, h('dt', {}, fa.academic.deadline), h('dd', {}, h('bdi', {}, formatDateTime(item.dueAt)))) : null,

@@ -19,7 +19,7 @@ export async function render({ params, go }) {
     suggestLink('exam', exam.id, go),
     card([
       h('div', { class: 'card__topline' }, statusBadge(label, kind)),
-      exam.description ? h('p', {}, exam.description) : null,
+      exam.description ? h('p', { class: 'keep-lines' }, exam.description) : null,
       h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(exam.examAt)), exam.durationMinutes !== null ? ` · ${exam.durationMinutes} ${fa.academic.minutes}` : ''),
       exam.past ? null : h('p', {}, exam.daysRemaining === 0 ? fa.academic.examStates.today : `${fa.academic.daysRemaining}: ${exam.daysRemaining}`),
     ]),

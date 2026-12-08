@@ -12,7 +12,7 @@ function itemCard(item, go) {
   return card([
     h('div', { class: 'card__topline' }, statusBadge(label, kind)),
     h('h2', {}, h('a', { href: `#/exams/${item.id}`, onClick: (e) => { e.preventDefault(); go(`/exams/${item.id}`); } }, item.title)),
-    item.description ? h('p', {}, item.description) : null,
+    item.description ? h('p', { class: 'keep-lines' }, item.description) : null,
     h('p', { class: 'meta' }, h('bdi', {}, formatDateTime(item.examAt)), item.durationMinutes !== null ? ` · ${item.durationMinutes} ${fa.academic.minutes}` : ''),
   ]);
 }
