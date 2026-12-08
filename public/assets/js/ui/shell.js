@@ -62,11 +62,11 @@ export function mountShell(root, { onLogout }) {
     shell.classList.toggle('shell--anon', state.status !== 'authenticated' || state.user?.mustChangePassword === true);
     userMenu.replaceChildren();
     if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
-    append(userMenu, [h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName), state.user.role === 'admin' ? adminTag() : null),
-      h('a', { href: '#/search', 'data-tab': '/search' }, fa.search.title),
-      h('a', { href: '#/groups', 'data-tab': '/groups' }, fa.groups.title),
-      pwa.get().installable ? h('button', { type: 'button', class: 'btn btn--ghost', onClick: install }, fa.pwa.install) : null,
-      h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout)]);
+    append(userMenu, [h('a', { class: 'btn btn--quiet user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName), state.user.role === 'admin' ? adminTag() : null),
+      h('a', { class: 'btn btn--quiet', href: '#/search', 'data-tab': '/search' }, fa.search.title),
+      h('a', { class: 'btn btn--quiet', href: '#/groups', 'data-tab': '/groups' }, fa.groups.title),
+      pwa.get().installable ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: install }, fa.pwa.install) : null,
+      h('button', { type: 'button', class: 'btn btn--quiet', onClick: onLogout }, fa.nav.logout)]);
     updateNav();
   };
 
