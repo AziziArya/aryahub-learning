@@ -41,3 +41,8 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 - Phase I: no migration. No automated accessibility audit tool was available; only the contrast pairs are measured. Screen reader and keyboard-only passes: UNKNOWN.
 - Phase J: no migration. FrontendNavTest's admin route/tab count went from 11 to 12 for the new status page. Moderation queue, reports and the publishing setting already existed; admin tables already scroll inside their box.
 - Phase K not done: with one admin, no SSH and no way to test the host clock or the owner's authenticator from here, the risk of a complete lock-out cannot be tested end to end; the task says not to build it in that case.
+
+## 0.8.0 (admin content intake)
+| Phase | State | Notes |
+|---|---|---|
+| 1 file upload (migration 017) | done | PHP 8.4.28: 382 tests, 381 passed, 1 skipped; headless Chrome upload by drop and paste at 1280px and 390px. Zip is not accepted (not needed). |

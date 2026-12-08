@@ -1,6 +1,12 @@
-import { api } from '../core/api.js';
+import { api, upload } from '../core/api.js';
 
 export const adminApi = {
+  files: (query = {}) => api.get('/api/admin/files', { query }),
+  uploadFile: (ownerType, ownerId, file, onProgress) => upload('/api/admin/files', { query: { ownerType, ownerId }, file, onProgress }),
+  deleteFile: (id) => api.delete(`/api/admin/files/${encodeURIComponent(id)}`),
+  fileLimits: (body) => api.put('/api/admin/files/limits', body),
+  createContent: (entity, body) => api.post(`/api/admin/${entity}`, body),
+  updateContent: (entity, id, body) => api.patch(`/api/admin/${entity}/${encodeURIComponent(id)}`, body),
   overview: (days = 7) => api.get('/api/admin/analytics/overview', { query: { days } }),
   users: (query = {}) => api.get('/api/admin/users', { query }),
   user: (id) => api.get(`/api/admin/users/${encodeURIComponent(id)}`),

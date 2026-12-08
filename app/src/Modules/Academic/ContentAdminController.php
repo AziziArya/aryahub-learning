@@ -128,10 +128,12 @@ final class ContentAdminController
     public function create(Request $r): Response
     {
         $actor = $this->me($r);
-        $in = Validator::validate($r->json(), $this->rules(true));
+        $rules = $this->rules(true) + ($this->entity === 'resources' ? ['hasFile' => ['type' => 'bool']] : []);
+        $in = Validator::validate($r->json(), $rules);
         $cols = $this->toColumns($in);
-        if ($this->entity === 'resources' && ($cols['resource_type'] ?? '') !== 'text' && empty($cols['external_url'])) {
-            throw HttpException::validation([['field' => 'externalUrl', 'message' => 'Give an http(s) link (file uploads arrive in a later release), or use type "text".']]);
+        if (($in['hasFile'] ?? false) === true) { $cols['storage_reference'] = 'content_files'; }
+        if ($this->entity === 'resources' && ($cols['resource_type'] ?? '') !== 'text' && empty($cols['external_url']) && empty($cols['storage_reference'])) {
+            throw HttpException::validation([['field' => 'externalUrl', 'message' => 'Give an http(s) link or attach a file, or use type "text".']]);
         }
         $id = Ids::uuidv7(); $now = Clock::db();
         $cols += ['id' => $id, 'created_at' => $now, 'updated_at' => $now];

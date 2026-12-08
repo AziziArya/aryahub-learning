@@ -2,6 +2,7 @@ import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { academicApi } from '../../api/academic.js';
 import { pageHeader, card, statusBadge, resourceTypeLabel, suggestLink } from './common.js';
+import { fileList } from '../../ui/files.js';
 
 export const title = fa.academic.detail;
 
@@ -20,6 +21,7 @@ export async function render({ params, go }) {
       resource.description ? h('p', {}, resource.description) : null,
       resource.externalUrl ? h('a', { class: 'btn', href: resource.externalUrl, target: '_blank', rel: 'noopener noreferrer' }, fa.academic.openResource) : null,
     ]),
+    fileList(resource.files),
     ...sections,
   );
 }

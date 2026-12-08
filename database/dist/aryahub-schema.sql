@@ -677,6 +677,27 @@ CREATE TABLE weekly_challenges (
   CONSTRAINT fk_weekly_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
   CONSTRAINT fk_weekly_creator FOREIGN KEY (created_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 017_content_files.sql
+-- Files the administrator attaches to resources and assignments. The bytes live under storage/uploads (never web-served). Additive only.
+CREATE TABLE content_files (
+  id UUID NOT NULL,
+  resource_id UUID NULL,
+  assignment_id UUID NULL,
+  original_name VARCHAR(200) NOT NULL,
+  stored_name CHAR(32) NOT NULL,          -- random; the name on disk carries no extension
+  extension VARCHAR(8) NOT NULL,
+  mime VARCHAR(100) NOT NULL,
+  size_bytes BIGINT UNSIGNED NOT NULL,
+  uploaded_by UUID NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_content_files_stored (stored_name),
+  KEY idx_content_files_resource (resource_id),
+  KEY idx_content_files_assignment (assignment_id),
+  CONSTRAINT chk_content_files_owner CHECK ((resource_id IS NULL) <> (assignment_id IS NULL)),
+  CONSTRAINT fk_cf_resource FOREIGN KEY (resource_id) REFERENCES resources(id),
+  CONSTRAINT fk_cf_assignment FOREIGN KEY (assignment_id) REFERENCES assignments(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -692,6 +713,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('013_app_sett
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('014_review.sql', 'fad942aef88e8a7fef4c73763c9ed5c65fa19831e57cdf23c8ea657309144f86', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('015_planner.sql', '0b0121833536b42eeef560a0de64e2b70aa633c73e8b90237d7def4b8a0aca70', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('016_study_groups.sql', '7d5aa5e78f96db700baa3b9a59b964ed318e44d9e74cb5d5b717558ab6c7dd5b', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('017_content_files.sql', '789a3d5491ff466640d011e4df0435df1fd9c974c5e5783038035f9d1ff92d96', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

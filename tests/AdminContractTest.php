@@ -90,9 +90,11 @@ final class AdminContractTest extends ApiTestCase
                 '/api/admin/assignments' => ['assignments[].title', 'assignments[].status', 'assignments[].createdAt'],
                 '/api/admin/exams' => ['exams[].title', 'exams[].status', 'exams[].createdAt'],
                 '/api/admin/resources' => ['resources[].title', 'resources[].status', 'resources[].createdAt'],
+                '/api/admin/files' => ['limits.available', 'limits.appMaxFile', 'limits.maxFile', 'limits.quota', 'limits.used', 'limits.extensions', 'limits.settingsAvailable', 'files'],
             ],
             'js' => ["['subjects','درس‌ها'],['topics','موضوع‌ها'],['assignments','تکالیف'],['exams','امتحان‌ها'],['resources','منابع']", 'adminApi.content(id)',
-                'd[id]', "id==='subjects'||id==='topics'?'name':'title'", 'x[key]', 'x.status', 'x.createdAt'],
+                'd[id]', "named(id) ? 'name' : 'title'", 'x[key]', 'x.status', 'x.createdAt', 'x.examAt', 'x.dueAt', "adminApi.content('subjects')).subjects", "adminApi.content('topics')).topics",
+                't.subjectId', 'adminApi.createContent(entity, data)', 'adminApi.updateContent(entity, item.id, data)', 'result[entity.slice(0, -1)]', 'adminApi.files()', 'limits.appMaxFile', 'limits.quota'],
         ],
     ];
 

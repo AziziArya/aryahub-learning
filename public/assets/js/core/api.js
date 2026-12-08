@@ -72,3 +72,24 @@ export const api = {
   patch: (path, body, options) => request('PATCH', path, { ...options, body }),
   delete: (path, options) => request('DELETE', path, options),
 };
+
+/** Multipart upload of one file with progress (fetch cannot report it). The custom header cannot be sent by a cross-site form. */
+export function upload(path, { query, file, onProgress } = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildUrl(path, query));
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('X-AryaHub-Upload', '1');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) { onProgress?.(e.loaded / e.total); } };
+    xhr.onerror = () => reject(new ApiError({ status: 0, code: 'NETWORK' }));
+    xhr.onload = () => {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch { data = null; }
+      if (xhr.status >= 200 && xhr.status < 300) { resolve(data); return; }
+      reject(failure({ status: xhr.status, headers: { get: (n) => xhr.getResponseHeader(n) } }, data ?? (xhr.status === 413 ? { error: { code: 'FILE_TOO_LARGE' } } : null), path));
+    };
+    const form = new FormData();
+    form.append('file', file);
+    xhr.send(form);
+  });
+}

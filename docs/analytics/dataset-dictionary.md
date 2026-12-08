@@ -269,3 +269,7 @@ No new events or tables. `GET /api/me/export` returns the caller's own rows (no 
 ## Admin views (0.7.0)
 
 No new data. `GET /api/admin/analytics/learning` aggregates submitted student attempts (question and quiz text, counts, percentages, seconds; no user id). `GET /api/admin/status` reads session times, the newest backup file time, applied migrations and the app log, with e-mails, quoted values, tokens and paths removed.
+
+## Attachments (0.8.0, migration 017)
+
+Table `content_files`: item (resource or assignment), original file name, random disk name, extension, type, size, uploading administrator, time. The bytes are in `storage/uploads/content`. Only the administrator uploads. Downloads are **not** recorded. Not part of any research export. Shown to the administrator in the upload panel.

@@ -302,3 +302,15 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .planner-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .site-nav__links a[data-count]::after { content: attr(data-count); min-inline-size: 1.25rem; padding-inline: var(--s-1); border-radius: var(--r-pill); background: var(--accent); color: var(--on-saffron); font-size: 0.75rem; text-align: center; }
 .invite-code { font-size: var(--fs-3); font-weight: 700; letter-spacing: 0.15em; user-select: all; }
+
+/* admin forms and attachments */
+.form-grid { display: grid; gap: var(--s-3); padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); min-inline-size: 0; }
+.form-grid h2 { margin: 0; }
+.files-panel { display: grid; gap: var(--s-2); min-inline-size: 0; border: 1px solid var(--line); border-radius: var(--r-3); padding: var(--s-3); }
+.dropzone { padding: var(--s-4); border: 2px dashed var(--line-strong); border-radius: var(--r-3); background: var(--leaf); }
+.dropzone--over { border-color: var(--indigo); background: var(--indigo-soft); }
+.file-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.file-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.file-row__name { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+.meter { inline-size: 100%; accent-color: var(--indigo); }
+.field__error:empty { display: none; }

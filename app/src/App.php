@@ -19,6 +19,9 @@ use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
+use AryaHub\Modules\Academic\FileController;
+use AryaHub\Modules\Academic\FileService;
+use AryaHub\Core\Settings;
 use AryaHub\Modules\Admin\MyData;
 use AryaHub\Modules\Admin\SiteStatus;
 use AryaHub\Modules\Analytics\LearningStats;
@@ -104,6 +107,9 @@ final class App
         $quizzes = new QuizService($db, $audit);
         $attempts = new AttemptService($db, $quizzes, $events, new AnswerHistory($db));
         $academic = new AcademicService($db, $events);
+        $files = new FileService($db, new Settings($db), $audit, $config->storagePath());
+        $academic->useFiles($files);
+        $filesC = new FileController($files);
 
         $review = new ReviewService($db, $quizzes, $events, $academic);
         $attempts->onSubmitted($review->onQuizSubmitted(...));
@@ -172,6 +178,7 @@ final class App
         $r->add('GET', '/api/exams/{id}', $acadC->exam(...));
         $r->add('GET', '/api/resources', $acadC->resources(...), ['rateLimit' => [60, 60]]);   // LIKE search: keep it cheap to abuse-proof
         $r->add('GET', '/api/resources/{id}', $acadC->resource(...));
+        $r->add('GET', '/api/files/{id}', $filesC->download(...), ['rateLimit' => [120, 60]]);
 
         // quizzes (student)
         $r->add('GET', '/api/quizzes', $quizC->list(...));
@@ -309,6 +316,10 @@ final class App
         $r->add('GET', '/api/admin/status', $analyticsC->status(...), $admin + ['rateLimit' => [30, 60]]);
         // Research datasets (pseudonymous). 10 exports per hour per admin; each one is audited.
         $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
+        $r->add('GET', '/api/admin/files', $filesC->index(...), $admin);
+        $r->add('POST', '/api/admin/files', $filesC->upload(...), $admin + ['rateLimit' => [100, 60]]);
+        $r->add('PUT', '/api/admin/files/limits', $filesC->limits(...), $admin);
+        $r->add('DELETE', '/api/admin/files/{id}', $filesC->delete(...), $admin);
         foreach (['subjects', 'topics', 'assignments', 'exams', 'resources'] as $entity) {
             $c = new ContentAdminController($db, $audit, $entity);
             $r->add('GET', "/api/admin/$entity", $c->list(...), $admin);

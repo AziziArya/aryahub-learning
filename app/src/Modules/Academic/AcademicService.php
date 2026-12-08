@@ -19,7 +19,11 @@ final class AcademicService
     /** @var list<callable(string, string): void> run inside the state transaction when an assignment is marked completed (user id, assignment id) */
     private array $completionListeners = [];
 
+    private ?FileService $files = null;
+
     public function __construct(private readonly Database $db, private readonly EventRecorder $events) {}
+
+    public function useFiles(FileService $files): void { $this->files = $files; }
 
     /** @param callable(string, string): void $fn */
     public function onAssignmentCompleted(callable $fn): void { $this->completionListeners[] = $fn; }
@@ -73,6 +77,7 @@ final class AcademicService
             ?? throw HttpException::notFound('Assignment not found.');
         $this->events->record($u->userId, 'assignment_viewed', $u->sessionId, 'assignment', $id);
         return self::assignmentRow($r) + [
+            'files' => $this->files?->of('assignment', $id) ?? [],
             'resources' => $this->resourcesVia('resource_assignments', 'assignment_id', $id, $u),
             'quizzes' => $this->quizzesVia('assignment_quizzes', 'assignment_id', $id),
             'exams' => array_map(self::examRow(...), $this->db->all('SELECT e.* FROM exams e JOIN exam_assignments ea ON ea.exam_id = e.id WHERE ea.assignment_id = ? AND ' . self::visible('e') . ' ORDER BY e.exam_at', [$id, $u->userId])),
@@ -148,6 +153,7 @@ final class AcademicService
         $r = $this->db->one('SELECT r.* FROM resources r WHERE r.id = ? AND ' . self::visible('r'), [$id, $u->userId]) ?? throw HttpException::notFound('Resource not found.');
         $this->events->record($u->userId, 'resource_viewed', $u->sessionId, 'resource', $id, ['type' => $r['resource_type']]);
         return self::resourceRow($r) + [
+            'files' => $this->files?->of('resource', $id) ?? [],
             'quizzes' => $this->quizzesVia('resource_quizzes', 'resource_id', $id),
             'assignments' => array_map(static fn(array $a): array => ['id' => $a['id'], 'title' => $a['title']], $this->db->all('SELECT t.id, t.title FROM assignments t JOIN resource_assignments ra ON ra.assignment_id = t.id WHERE ra.resource_id = ? AND ' . self::visible('t'), [$id, $u->userId])),
             'exams' => array_map(self::examRow(...), $this->db->all('SELECT e.* FROM exams e JOIN resource_exams re ON re.exam_id = e.id WHERE re.resource_id = ? AND ' . self::visible('e') . ' ORDER BY e.exam_at', [$id, $u->userId])),

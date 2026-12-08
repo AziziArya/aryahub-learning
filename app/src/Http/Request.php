@@ -22,6 +22,8 @@ final class Request
         public readonly string $ip = '0.0.0.0',
         /** URL prefix the app is installed under: '' at the domain root, '/learning' in a sub-folder. $path never contains it. */
         public readonly string $basePath = '',
+        /** Uploaded files (multipart). @var array<string, array{name: string, tmp_name: string, size: int, error: int}> */
+        public readonly array $files = [],
     ) {}
 
     /**
@@ -53,6 +55,7 @@ final class Request
             }
         }
         if (isset($_SERVER['CONTENT_TYPE'])) { $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE']; }
+        if (isset($_SERVER['CONTENT_LENGTH'])) { $headers['content-length'] = (string) $_SERVER['CONTENT_LENGTH']; }
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
         $proxy = $config->trustedProxyHeader();
         if ($proxy !== null) {
@@ -66,7 +69,19 @@ final class Request
         $path = self::stripBasePath($path, $base);
         // Reading is capped one byte past the limit so oversized bodies are detected without buffering them all.
         $body = (string) file_get_contents('php://input', false, null, 0, 1_048_577);
-        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), rawurldecode($path), array_map('strval', $_GET), $headers, array_map('strval', $_COOKIE), $body, $ip, $base);
+        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), rawurldecode($path), array_map('strval', $_GET), $headers, array_map('strval', $_COOKIE), $body, $ip, $base, self::uploads($_FILES));
+    }
+
+    /** Single files only: array-style fields are ignored. @param array<string, mixed> $raw @return array<string, array{name: string, tmp_name: string, size: int, error: int}> */
+    private static function uploads(array $raw): array
+    {
+        $out = [];
+        foreach ($raw as $field => $f) {
+            if (is_array($f) && is_string($f['name'] ?? null) && is_string($f['tmp_name'] ?? null)) {
+                $out[(string) $field] = ['name' => $f['name'], 'tmp_name' => $f['tmp_name'], 'size' => (int) ($f['size'] ?? 0), 'error' => (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE)];
+            }
+        }
+        return $out;
     }
 
     public function header(string $name): ?string { return $this->headers[strtolower($name)] ?? null; }

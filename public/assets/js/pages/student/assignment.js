@@ -3,6 +3,7 @@ import { fa } from '../../core/fa.js';
 import { formatDateTime } from '../../core/format.js';
 import { academicApi } from '../../api/academic.js';
 import { pageHeader, card, statusBadge, assignmentState, resourceCard, quizLink, suggestLink } from './common.js';
+import { fileList } from '../../ui/files.js';
 
 export const title = fa.academic.detail;
 
@@ -29,6 +30,7 @@ export async function render({ params, go }) {
         assignment.myStatus !== 'completed' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { await academicApi.setAssignmentState(assignment.id, 'completed'); go(`/assignments/${assignment.id}`); } }, fa.academic.markCompleted) : null,
       ),
     ]),
+    fileList(assignment.files),
     ...related,
   );
 }
