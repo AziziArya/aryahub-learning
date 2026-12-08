@@ -79,3 +79,10 @@ Permanent deletion (administrator): hard delete, no required migration, optional
 - XP and creator rankings, group quiz results and the creator card count student accounts only. An administrator in a group stays a listed member, last and without points. The weekly challenge already did this.
 - Registration form: invite code is required. The server asks for it only when `registration_invite_code` is set; with an empty value the form still asks and the server ignores what is typed.
 - Local tests: 425, 424 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. CI and host: UNKNOWN.
+
+## Administrator is not a student (no migration)
+
+- The administrator cannot start, answer or submit a quiz or rate one (403 `ADMIN_READ_ONLY`) and earns no XP. Reading and the admin preview are unchanged. Stored rows are kept.
+- Not counted: studying together, community quiz attempts, averages and stars, study group sizes and the size limit.
+- Tag beside the administrator name (header, group member list; `isAdmin` is added only to that row). Admin home at `#/`. Invite field says required only when a code is configured. Assignment and exam descriptions keep new lines.
+- Local tests: 434, 433 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. CI and host: UNKNOWN.
