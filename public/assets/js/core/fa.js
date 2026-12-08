@@ -350,6 +350,7 @@ export const fa = {
     },
   },
   dash: {
+    contactTitle: 'ارتباط با ما', contactText: 'پیشنهاد یا ایرادی داری؟ برای ما بنویس.',
     hello: 'سلام', intro: 'اول قدم بعدی، بعد بقیهٔ کارها.', nextTitle: 'قدم بعدی',
     nextAttempt: 'کوییز نیمه‌تمام را تمام کنید', nextAssignment: 'تکلیف پیش رو', nextQuiz: 'یک کوییز تازه امتحان کنید', nextNothing: 'امروز کار عقب‌مانده‌ای ندارید.',
     nextWorkspace: 'برنامه‌ریزی در فضای کار', today: 'کارهای امروز', noToday: 'برای امروز کاری ثبت نشده است.', done: 'انجام شد', upcoming: 'تکالیف پیش‌رو',

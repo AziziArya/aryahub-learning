@@ -113,6 +113,12 @@ function weekChart({ xp }) {
     h('span', { class: 'week__day' }, formatDate(d.start, { weekday: 'narrow' })))));
 }
 
+/** The way to the suggestions page: it sits here, at the bottom of the home page, instead of in the menu. */
+const contact = () => h('section', { class: 'card dashboard__contact', 'aria-labelledby': 'contact-title' },
+  h('h2', { id: 'contact-title' }, fa.dash.contactTitle),
+  h('p', { class: 'meta' }, fa.dash.contactText),
+  h('a', { class: 'btn btn--quiet', href: '#/suggestions' }, fa.nav.suggestions));
+
 export async function render({ go }) {
   const { dashboard } = await academicApi.dashboard();
   const [study, weekly, today, reminders, quizzes, tasks, xp, community] = await Promise.allSettled([
@@ -151,5 +157,6 @@ export async function render({ go }) {
         h('span', { class: 'meta' }, h('bdi', {}, formatDateTime(x.submittedAt)))))) : empty(fa.academic.noRecentResults)),
       section(fa.dash.community, '/community', part(community, ({ quizzes: list }) => (list.length ? h('ul', { class: 'item-list' }, list.slice(0, 3).map((q) => h('li', {},
         h('a', { href: `#/quizzes/${q.id}`, dir: 'auto' }, q.title), h('span', { class: 'meta' }, `${faNumber(q.questionCount)} ${fa.quiz.questions}`)))) : empty(fa.dash.noCommunity)), retry)),
-    ));
+    ),
+    contact());
 }
