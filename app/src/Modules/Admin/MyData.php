@@ -38,6 +38,8 @@ final class MyData
         'taskPlans' => ['task_plans', 'SELECT task_id, planned_date, estimate_minutes, block_start, block_end, checklist, important, repeat_rule FROM task_plans WHERE user_id = ?', '015_planner.sql'],
         'plannerTemplates' => ['planner_templates', 'SELECT name, items, created_at FROM planner_templates WHERE user_id = ?', '015_planner.sql'],
         'reviewNotebook' => ['review_items', 'SELECT question_id, source, box, lapses, due_at, created_at, last_reviewed_at FROM review_items WHERE user_id = ?', '014_review.sql'],
+        'studySettings' => ['study_prefs', 'SELECT settings, updated_at FROM study_prefs WHERE user_id = ?', '018_study_room.sql'],
+        'studyRituals' => ['study_sessions', 'SELECT rhythm, intention, mood, reflection, subject_id, created_at FROM study_sessions WHERE user_id = ?', '018_study_room.sql'],
         'studyGroups' => ['study_group_members', 'SELECT g.name, m.status, m.joined_at FROM study_group_members m JOIN study_groups g ON g.id = m.group_id WHERE m.user_id = ?', '016_study_groups.sql'],
     ];
 

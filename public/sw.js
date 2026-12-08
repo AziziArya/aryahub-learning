@@ -1,6 +1,6 @@
 // Service worker. It keeps only static files and the offline page. It never answers API requests and never stores a page
 // that belongs to a session, so signing out leaves nothing behind in the cache.
-const RELEASE = '0.8.1';   // must equal Version::APP (tests/PwaTest.php): a new release gets a new cache and drops the old ones
+const RELEASE = '0.9.0';   // must equal Version::APP (tests/PwaTest.php): a new release gets a new cache and drops the old ones
 const PREFIX = 'aryahub-static-';
 const CACHE = `${PREFIX}${RELEASE}`;
 const SCOPE = new URL('./', self.location.href).pathname;
@@ -11,6 +11,7 @@ const PRECACHE = [
   `assets/css/base.css?v=${RELEASE}`,
   `assets/css/layout.css?v=${RELEASE}`,
   `assets/css/components.css?v=${RELEASE}`,
+  `assets/css/study.css?v=${RELEASE}`,
   'assets/fonts/Vazirmatn-Variable.woff2',
   'assets/icons/icon-192.png',
 ];

@@ -50,3 +50,14 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | final: 0.8.0, docs, zip | done | PHP 8.4.28 and 8.3.37: 388 tests, 387 passed, 1 skipped; node tests 23/0; headless Chrome before and after migration 017 |
 
 0.8.1: subjects and topics by name, subject merge; no migration. PHP 8.4.28 and 8.3.37: 392 tests, 391 passed, 1 skipped; node tests 25/0.
+
+# 0.9.0 Study Room (A, B, C)
+Owner's rules for this task: after **each** stage a separate commit, update zip, upload list, tests and report; then wait for approval before the next stage. Screenshots (390px and desktop, light and dark) after A (clocks) and B (scenes). Sound only after the first touch, with a clear Persian message when refused; say honestly in the UI that iOS gives no bell in the background. Never push.
+
+| Stage | State | Tests |
+|---|---|---|
+| A clocks, rhythms, ritual, planner link (migration 018) | done, waiting for approval | PHP 8.4.28 and 8.3.37: 397 tests, 396 passed, 1 skipped; js-syntax 104/0; js-import 49/0; node --test 28/0; headless Chrome: five faces at 390px and 1280px in both themes, start, pause, reload, early finish, natural end (times moved back in a throw-away database), reflection, break, before-migration state |
+| B scenes, sound mixer, garden (migration 019) | not started | |
+| C XP, missions, streak and shield, heatmap, together, week card (migration 020) | not started | |
+
+Only a real device can confirm: the bell (and that it is silent on a locked or background iPhone), wake lock, real full screen, timer after a long time in the background.

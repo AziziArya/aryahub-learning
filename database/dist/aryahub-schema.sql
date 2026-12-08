@@ -698,6 +698,32 @@ CREATE TABLE content_files (
   CONSTRAINT fk_cf_resource FOREIGN KEY (resource_id) REFERENCES resources(id),
   CONSTRAINT fk_cf_assignment FOREIGN KEY (assignment_id) REFERENCES assignments(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 018_study_room.sql
+-- Study room: each student's settings, and what the ritual around a focus session holds. Time itself stays in focus_sessions. Additive only.
+CREATE TABLE study_prefs (
+  user_id UUID NOT NULL,
+  settings TEXT NOT NULL,                 -- JSON, only values the application knows
+  updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_study_prefs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE study_sessions (
+  focus_session_id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  rhythm ENUM('pomodoro','deep','custom') NOT NULL,
+  break_minutes SMALLINT NOT NULL,
+  intention VARCHAR(140) NULL,            -- the student's own words; never exported for research
+  mood ENUM('calm','energetic','tired','anxious') NULL,
+  reflection TINYINT NULL,                -- 1 to 5, after the session
+  subject_id UUID NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (focus_session_id),
+  KEY idx_study_sessions_user (user_id, created_at),
+  CONSTRAINT chk_study_reflection CHECK (reflection IS NULL OR reflection BETWEEN 1 AND 5),
+  CONSTRAINT fk_study_focus FOREIGN KEY (focus_session_id) REFERENCES focus_sessions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_study_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_study_subject FOREIGN KEY (subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -714,6 +740,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('014_review.s
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('015_planner.sql', '0b0121833536b42eeef560a0de64e2b70aa633c73e8b90237d7def4b8a0aca70', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('016_study_groups.sql', '7d5aa5e78f96db700baa3b9a59b964ed318e44d9e74cb5d5b717558ab6c7dd5b', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('017_content_files.sql', '789a3d5491ff466640d011e4df0435df1fd9c974c5e5783038035f9d1ff92d96', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('018_study_room.sql', 'f71c1974e6a7323cfe30e81c91bc4b89fa9311ceb023bfdf0591db603c0df226', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

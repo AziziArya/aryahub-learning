@@ -1,0 +1,256 @@
+// The study room: a large clock, rhythms with a gentle bell, and the ritual around each focus session.
+// The server measures the time; this page only shows it. Breaks live in the browser and are never recorded.
+import { h } from '../../core/dom.js';
+import { fa } from '../../core/fa.js';
+import { faNumber, formatDate, tehranClock } from '../../core/format.js';
+import { remainingAt, breakRemaining, progressOf, breakFor, pieces } from '../../core/study-timer.js';
+import { messageFor } from '../../core/errors.js';
+import { announce } from '../../core/a11y.js';
+import { studyApi } from '../../api/study.js';
+import { workspaceApi } from '../../api/workspace.js';
+import { academicApi } from '../../api/academic.js';
+import { createClock } from '../../ui/study/clocks.js';
+import { openingForm, closingScreen } from '../../ui/study/ritual.js';
+import * as chime from '../../ui/study/chime.js';
+import { stage } from '../../ui/study/stage.js';
+import { confirmDialog } from '../../ui/feedback.js';
+
+export const title = fa.study.title;
+
+const T = fa.study;
+const SESSION_KEY = 'aryahub.study.session';   // an id, so a session that ended while away still gets its closing screen
+const BREAK_KEY = 'aryahub.study.break';
+const keep = (key, value) => { try { if (value === null) { localStorage.removeItem(key); } else { localStorage.setItem(key, JSON.stringify(value)); } } catch { /* private mode */ } };
+const kept = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+
+export async function render() {
+  const [state, subjects, tasks, assignments] = await Promise.all([
+    studyApi.state(),
+    academicApi.subjects().then((d) => d.subjects).catch(() => []),
+    workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }).then((d) => d.tasks).catch(() => []),
+    academicApi.assignments({ filter: 'open', pageSize: 50 }).then((d) => d.assignments).catch(() => []),
+  ]);
+  let { settings, session, today } = state;
+  const available = state.available;
+  let snapshot = null;
+  let rest = kept(BREAK_KEY);
+  let belled = false;
+  let settling = false;
+
+  const clock = createClock();
+  const mode = h('p', { class: 'study__mode' });
+  const wallClock = h('p', { class: 'study__now' });
+  const todayLine = h('p', { class: 'meta' });
+  const panel = h('div', { class: 'study__panel' });
+  const message = h('p', { class: 'field__error', role: 'alert' });
+  const soundNote = h('p', { class: 'meta', role: 'status' });
+  const fullButton = h('button', { type: 'button', class: 'btn btn--quiet' }, T.fullScreen);
+  const room = h('div', { class: 'study' });
+  const screen = stage(room, (full) => { fullButton.textContent = full ? T.leaveFullScreen : T.fullScreen; });
+  fullButton.addEventListener('click', () => screen.toggleFull());
+
+  const fail = (error) => { message.textContent = messageFor(error); };
+  const paint = () => { room.dataset.color = settings.color; room.dataset.size = settings.size; };
+
+  // ---- sound: only after the first touch ----
+  const wake = async () => {
+    if (!settings.chime || chime.ready()) { return; }
+    const result = await chime.unlock();
+    soundNote.textContent = result === 'ready' ? '' : (result === 'unsupported' ? T.soundUnsupported : T.soundBlocked);
+    if (result === 'ready') { plan(); }
+  };
+  room.addEventListener('pointerdown', wake);
+  room.addEventListener('keydown', wake);
+
+  const left = (now) => (session ? remainingAt(snapshot, now) : (rest ? breakRemaining(rest, now) : 0));
+  const running = () => (session ? session.status === 'active' : Boolean(rest));
+  const plan = () => {
+    chime.cancel();
+    belled = false;
+    if (settings.chime && running()) { belled = chime.ringIn(left(Date.now())); }
+  };
+
+  let wallShown = '';
+  const tick = () => {
+    const now = Date.now();
+    const wall = tehranClock(now);
+    const second = new Date(now).getSeconds();
+    const minuteKey = `${wall.hour}:${wall.minute}`;
+    if (wallShown !== minuteKey) {
+      wallShown = minuteKey;
+      wallClock.textContent = `${faNumber(wall.hour, { minimumIntegerDigits: 2 })}:${faNumber(wall.minute, { minimumIntegerDigits: 2 })} · ${formatDate(new Date(now).toISOString(), { weekday: 'long', day: 'numeric', month: 'long' })}`;
+    }
+    if (session || rest) {
+      const seconds = left(now);
+      const planned = session ? session.plannedSeconds : rest.minutes * 60;
+      mode.textContent = session ? (session.status === 'paused' ? T.paused : T.focusing) : T.onBreak;
+      clock.update(settings.face, { values: pieces(seconds, settings.seconds), seconds, showSeconds: settings.seconds, hands: null, progress: progressOf(seconds, planned), label: T.remaining });
+      if (seconds === 0 && running()) { ended(); }
+    } else {
+      mode.textContent = T.idle;
+      clock.update(settings.face, { values: settings.seconds ? [wall.hour, wall.minute, second] : [wall.hour, wall.minute], seconds: second, showSeconds: settings.seconds,
+        hands: { hour: wall.hour, minute: wall.minute, second }, progress: second / 60, label: T.now });
+    }
+  };
+
+  const showToday = () => { todayLine.textContent = `${T.todayMinutes}: ${faNumber(today.minutes)} · ${T.todayRounds}: ${faNumber(today.rounds)}`; };
+
+  // ---- panels ----
+  const adopt = (data) => {
+    session = data.session;
+    today = data.today;
+    if (session) {
+      snapshot = { remainingSeconds: session.remainingSeconds, status: session.status, at: Date.now() };
+      keep(SESSION_KEY, session.id);
+      rest = null;
+      keep(BREAK_KEY, null);
+    }
+    showToday();
+  };
+
+  const opening = () => openingForm({ settings, available, subjects, tasks, assignments, onStart: async (body, chosen) => {
+    message.textContent = '';
+    await wake();
+    try {
+      adopt(await studyApi.start(body));
+      // remembering the choice must never get in the way of the session that has already started
+      if (available) { settings = await studyApi.saveSettings(chosen).then((d) => d.settings, () => settings); }
+      screen.keepAwake(true).then((ok) => { if (!ok) { soundNote.textContent = T.noWakeLock; } });
+      plan();
+      show();
+      announce(T.focusing);
+    } catch (error) { fail(error); }
+  } });
+
+  const act = async (name) => {
+    message.textContent = '';
+    try {
+      await workspaceApi.focusAction(session.id, name);
+      if (name === 'finish' || name === 'cancel') { chime.cancel(); await close(session.id); return; }
+      adopt(await studyApi.state());
+      plan();
+      show();
+    } catch (error) { fail(error); }
+  };
+
+  const controls = () => h('div', { class: 'button-row study__controls' },
+    h('button', { type: 'button', class: 'btn', onClick: () => act(session.status === 'active' ? 'pause' : 'resume') }, session.status === 'active' ? fa.workspace.pause : fa.workspace.resume),
+    h('button', { type: 'button', class: 'btn btn--accent', onClick: () => act('finish') }, fa.workspace.finish),
+    h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { if (await confirmDialog({ title: T.abandonTitle, text: T.abandonText, confirm: fa.workspace.abandon, danger: true })) { act('cancel'); } } }, fa.workspace.abandon));
+
+  const live = () => h('div', { class: 'study-panel' }, session.study?.intention ? h('p', {}, h('bdi', {}, session.study.intention)) : null, controls());
+
+  const resting = () => h('div', { class: 'study-panel' }, h('p', {}, T.breakHint),
+    h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => { rest = null; keep(BREAK_KEY, null); chime.cancel(); show(); } }, T.endBreak));
+
+  const show = () => {
+    paint();
+    panel.replaceChildren(session ? live() : (rest ? resting() : opening()));
+    tick();
+  };
+
+  async function close(id) {
+    session = null;
+    screen.keepAwake(false);
+    try {
+      const { summary } = await studyApi.summary(id);
+      today = summary.today;
+      showToday();
+      const done = () => { keep(SESSION_KEY, null); show(); };
+      panel.replaceChildren(closingScreen({
+        summary, available, breakMinutes: breakFor(summary.study?.rhythm ?? settings.rhythm, summary.today.rounds, summary.study?.breakMinutes ?? settings.breakMinutes),
+        onReflect: async (n) => { try { await studyApi.reflect(id, n); return true; } catch (error) { fail(error); return false; } },
+        onBreak: async (minutes) => { await wake(); keep(SESSION_KEY, null); rest = { minutes, endsAt: Date.now() + minutes * 60000 }; keep(BREAK_KEY, rest); plan(); show(); },
+        onDone: done,
+      }));
+      announce(summary.status === 'completed' ? T.finished : T.stopped);
+      tick();
+    } catch (error) {
+      keep(SESSION_KEY, null);
+      if (error.status !== 404) { fail(error); }   // 404: an id left by another account on this device
+      show();
+    }
+  }
+
+  /** The count reached zero: the server decides whether the session is really over. */
+  async function ended() {
+    if (settling) { return; }
+    settling = true;
+    if (!belled && settings.chime) { chime.ringIn(0); }
+    if (rest && !session) {
+      rest = null;
+      keep(BREAK_KEY, null);
+      announce(T.breakOver);
+      show();
+      message.textContent = '';
+      soundNote.textContent = T.breakOver;
+    } else if (session) {
+      try {
+        const id = session.id;
+        const data = await studyApi.state();
+        if (data.session) { adopt(data); show(); } else { await close(id); }
+      } catch (error) { fail(error); }
+    }
+    settling = false;
+  }
+
+  // ---- settings ----
+  const change = async (patch) => {
+    settings = { ...settings, ...patch };
+    paint();
+    tick();
+    if ('chime' in patch) { await wake(); plan(); }
+    if (!available) { return; }
+    try { await studyApi.saveSettings(patch); } catch (error) { fail(error); }
+  };
+  const choose = (key, labels) => {
+    const el = h('select', { id: `v-${key}`, class: 'field__input', onChange: () => change({ [key]: el.value }) }, Object.entries(labels).map(([v, t]) => h('option', { value: v }, t)));
+    el.value = settings[key];
+    return h('div', { class: 'field' }, h('label', { class: 'field__label', for: `v-${key}` }, T.settingNames[key]), el);
+  };
+  const check = (key) => {
+    const el = h('input', { type: 'checkbox', onChange: () => change({ [key]: el.checked }) });
+    el.checked = settings[key];
+    return h('label', { class: 'check' }, el, T.settingNames[key]);
+  };
+  const look = h('details', { class: 'study-panel' }, h('summary', {}, T.look),
+    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds'), check('chime')),
+    h('p', { class: 'meta' }, T.bellLimit),
+    available ? null : h('p', { class: 'meta' }, T.settingsNotKept));
+
+  room.append(
+    h('h1', { class: 'study__title' }, T.title),
+    mode, clock.el, wallClock, todayLine,
+    h('div', { class: 'button-row' }, fullButton),
+    message, soundNote, panel, look);
+
+  paint();
+  showToday();
+  if (session) { adopt(state); }
+  if (rest && breakRemaining(rest, Date.now()) === 0) { rest = null; keep(BREAK_KEY, null); }
+  show();
+  const pending = kept(SESSION_KEY);
+  if (!session && pending) { await close(pending); }
+
+  const resync = async () => {
+    if (document.visibilityState !== 'visible' || !session) { tick(); return; }
+    try {
+      const id = session.id;
+      const data = await studyApi.state();
+      if (data.session) { adopt(data); show(); } else { await close(id); }
+    } catch (error) { fail(error); }
+  };
+  document.addEventListener('visibilitychange', resync);
+
+  let seen = false;
+  const timer = window.setInterval(() => {
+    if (room.isConnected) { seen = true; tick(); return; }
+    if (!seen) { return; }   // not on screen yet
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', resync);
+    chime.cancel();
+    screen.destroy();
+  }, 250);
+
+  return room;
+}

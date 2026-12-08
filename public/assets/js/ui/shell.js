@@ -15,7 +15,7 @@ import { workspaceApi } from '../api/workspace.js';
 const ICONS = { '/': 'home', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
 // "Learning" is one destination with four pages; its link stays current on all of them.
 const LEARNING = [['/subjects', 'subjects'], ['/assignments', 'assignments'], ['/exams', 'exams'], ['/resources', 'resources'], ['/review', 'review']];
-const FOCUS = [[/^\/attempts\/[^/]+$/, '/quizzes'], [/^\/workspace\/focus$/, '/workspace']];
+const FOCUS = [[/^\/attempts\/[^/]+$/, '/quizzes'], [/^\/workspace\/focus$/, '/workspace'], [/^\/study$/, '/']];
 
 const under = (path, target) => (target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`));
 

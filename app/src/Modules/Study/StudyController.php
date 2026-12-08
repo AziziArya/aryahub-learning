@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+
+namespace AryaHub\Modules\Study;
+
+use AryaHub\Http\HttpException;
+use AryaHub\Http\Principal;
+use AryaHub\Http\Request;
+use AryaHub\Http\Response;
+use AryaHub\Http\Validator;
+
+final class StudyController
+{
+    public function __construct(private readonly StudyService $study) {}
+
+    private function me(Request $r): Principal { return $r->principal ?? throw HttpException::unauthorized(); }
+
+    private static function id(array $p): string
+    {
+        Validator::validate(['id' => $p['id'] ?? ''], ['id' => ['type' => 'string', 'uuid' => true, 'required' => true]]);
+        return $p['id'];
+    }
+
+    public function show(Request $r): Response { return Response::json($this->study->state($this->me($r)->userId)); }
+
+    public function settings(Request $r): Response
+    {
+        $rules = [];
+        foreach (StudyService::SETTINGS as $k => $allowed) { $rules[$k] = ['type' => 'string', 'enum' => $allowed]; }
+        foreach (StudyService::FLAGS as $k => $_) { $rules[$k] = ['type' => 'bool']; }
+        foreach (StudyService::NUMBERS as $k => [$min, $max]) { $rules[$k] = ['type' => 'int', 'min' => $min, 'max' => $max]; }
+        return Response::json(['settings' => $this->study->saveSettings($this->me($r)->userId, Validator::validate($r->json(), $rules))]);
+    }
+
+    public function start(Request $r): Response
+    {
+        $uuid = ['type' => 'string', 'uuid' => true];
+        $in = Validator::validate($r->json(), [
+            'rhythm' => ['type' => 'string', 'required' => true, 'enum' => StudyService::SETTINGS['rhythm']],
+            'minutes' => ['type' => 'int', 'min' => StudyService::NUMBERS['focusMinutes'][0], 'max' => StudyService::NUMBERS['focusMinutes'][1]],
+            'breakMinutes' => ['type' => 'int', 'min' => StudyService::NUMBERS['breakMinutes'][0], 'max' => StudyService::NUMBERS['breakMinutes'][1]],
+            'intention' => ['type' => 'string', 'max' => 140], 'mood' => ['type' => 'string', 'enum' => StudyService::MOODS],
+            'subjectId' => $uuid, 'taskId' => $uuid, 'assignmentId' => $uuid,
+        ]);
+        return Response::json($this->study->start($this->me($r)->userId, $in), 201);
+    }
+
+    public function summary(Request $r, array $p): Response { return Response::json(['summary' => $this->study->summary($this->me($r)->userId, self::id($p))]); }
+
+    public function reflect(Request $r, array $p): Response
+    {
+        $in = Validator::validate($r->json(), ['reflection' => ['type' => 'int', 'required' => true, 'min' => 1, 'max' => 5]]);
+        $this->study->reflect($this->me($r)->userId, self::id($p), $in['reflection']);
+        return Response::json(['saved' => true]);
+    }
+}

@@ -20,6 +20,7 @@ const routes = [
   { path: '/workspace/goals', access: 'auth', load: () => import('./pages/student/workspace-goals.js') },
   { path: '/workspace/focus', access: 'auth', load: () => import('./pages/student/workspace-focus.js') },
   { path: '/workspace/progress', access: 'auth', load: () => import('./pages/student/workspace-progress.js') },
+  { path: '/study', access: 'auth', load: () => import('./pages/student/study.js') },
   { path: '/suggestions', access: 'auth', load: () => import('./pages/student/suggestions.js') },
   { path: '/subjects', access: 'auth', load: () => import('./pages/student/subjects.js') },
   { path: '/assignments', access: 'auth', load: () => import('./pages/student/assignments.js') },

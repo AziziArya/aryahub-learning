@@ -281,3 +281,7 @@ Table `content_files`: item (resource or assignment), original file name, random
 ## Subjects and topics by name (0.8.1)
 
 No new table or column. Admin create/update calls accept `subjectName` / `topicName` (found or created; matching ignores spaces, ZWNJ, Arabic yeh/kaf, case); a topic without a subject goes under «عمومی»; an archived name typed again is re-activated. Creations, re-activations and merges are written to the audit log.
+
+## Study room (0.9.0, migration 018)
+
+`study_prefs`: the student's clock and rhythm settings. `study_sessions`: per focus session the rhythm, break length, optional one-line intention, mood, a 1-5 reflection and an optional subject. Study time itself is the existing `focus_sessions` row and its existing events. Intention, mood and reflection are **not** part of any research export and are not shown to the administrator. They are listed on "My data", included in the JSON copy and deleted with the account. Breaks are not recorded.

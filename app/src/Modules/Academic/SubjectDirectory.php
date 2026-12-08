@@ -113,6 +113,7 @@ final class SubjectDirectory
             }
             $tables = ['assignments', 'exams', 'resources', 'quizzes', 'notes'];
             if ($this->db->value("SELECT 1 FROM schema_migrations WHERE name = '015_planner.sql'") !== null) { $tables[] = 'task_plans'; }
+            if ($this->db->value("SELECT 1 FROM schema_migrations WHERE name = '018_study_room.sql'") !== null) { $tables[] = 'study_sessions'; }
             foreach ($tables as $table) { $this->db->exec("UPDATE $table SET subject_id = ? WHERE subject_id = ?", [$intoId, $fromId]); }
             $this->db->exec("UPDATE subjects SET status = 'archived', updated_at = ? WHERE id = ?", [Clock::db(), $fromId]);
             $this->revive('subjects', $actorId, $intoId);

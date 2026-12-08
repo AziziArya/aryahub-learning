@@ -126,6 +126,7 @@ export async function render({ go }) {
     today.status === 'fulfilled' && today.value.next.reason !== 'none' && !dashboard.openAttempts[0] ? reasonedStep(today.value.next) : nextStep(dashboard, quiz),
     reminders.status === 'fulfilled' ? reminderLine(reminders.value) : null,
     weekly.status === 'fulfilled' ? weeklyCard(weekly.value.challenge) : null,
+    h('p', { class: 'study-entry' }, h('a', { class: 'btn btn--quiet', href: '#/study' }, fa.study.enter), h('span', { class: 'meta' }, fa.study.enterText)),
     h('div', { class: 'card-grid dashboard__grid' },
       section(fa.today.mission, null, part(today, mission, retry)),
       today.status === 'fulfilled' && today.value.exams.length ? section(fa.today.exams, '/exams', countdown(today.value.exams)) : null,

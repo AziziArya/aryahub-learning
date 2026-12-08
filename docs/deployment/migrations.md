@@ -1,4 +1,4 @@
-# Host migrations up to 0.8.0
+# Host migrations up to 0.9.0
 
 The site keeps working **before** any of these is run: each feature that needs a new table stays switched off. Every file only creates new, empty tables.
 Which of them the host already has is **UNKNOWN** from the repository (010 and 011 were never reported as run); `/setup` shows the pending list.
@@ -13,6 +13,7 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `015_planner.sql` | `task_plans`, `planner_prefs`, `planner_templates` | planner (ordinary tasks work as before) |
 | `016_study_groups.sql` | `study_groups`, `study_group_members`, `study_group_quizzes`, `weekly_challenges` | study groups and weekly challenge (search works) |
 | `017_content_files.sql` | `content_files` | file attachments (content forms, bulk import and bulk changes work without it) |
+| `018_study_room.sql` | `study_prefs`, `study_sessions` | study room settings, intention, state of mind and reflection (the clock and the timer work without it) |
 
 `007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
@@ -29,6 +30,10 @@ If a file fails, the earlier ones stay applied and their features work; note the
 
 ## Rolling back
 In phpMyAdmin on the learning database. Run the `DELETE` line first (the application stops using the table), then the `DROP`. The data in those tables is lost; nothing else is touched.
+
+    -- 018  (focus sessions and their minutes stay; only the room's own data is lost)
+    DELETE FROM schema_migrations WHERE name = '018_study_room.sql';
+    DROP TABLE study_sessions, study_prefs;
 
     -- 017  (afterwards also delete the folder AryaHubPrivate/storage/uploads/content, or the files stay on disk)
     DELETE FROM schema_migrations WHERE name = '017_content_files.sql';

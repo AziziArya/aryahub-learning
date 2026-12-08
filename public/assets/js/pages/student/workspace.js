@@ -35,6 +35,7 @@ export async function render({ go }) {
       ]))) : emptyState({ title: fa.workspace.noGoals, inline: true })
     ),
     h('section', { class: 'section' },
+      h('a', { class: 'btn btn--quiet', href: '#/study' }, fa.study.enter),
       sectionHeader(fa.workspace.focus, h('a', { class: 'link-button', href: '#/workspace/focus', onClick: (e) => { e.preventDefault(); go('/workspace/focus'); } }, fa.workspace.show)),
       current ? card([statusBadge(current.status === 'active' ? fa.workspace.inProgress : fa.workspace.pending, 'warn'), h('h3', {}, fa.workspace.focusTypes[current.timerType] ?? current.timerType), h('p', { class: 'score' }, formatSeconds(current.remainingSeconds)), h('p', { class: 'meta' }, `${fa.workspace.focusMinutes}: ${faNumber(Math.floor(current.focusSeconds / 60))}`)]) : emptyState({ title: fa.workspace.noCurrentFocus, inline: true })
     )
