@@ -11,6 +11,7 @@ final class XpRules
         'assignment_completed' => 15, 'assignment_daily_cap' => 60,
         'task_completed' => 3, 'task_daily_cap' => 15,
         'focus_per_5min' => 1, 'focus_max_per_session' => 10, 'focus_daily_cap' => 30, 'focus_min_seconds' => 300,
+        'study_mission' => 10,
         'creator_approved' => 20, 'creator_completion' => 2, 'creator_rating' => 2, 'creator_daily_cap' => 40,
     ];
 

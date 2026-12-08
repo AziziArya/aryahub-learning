@@ -18,6 +18,8 @@ import { createMixer } from '../../ui/study/mixer.js';
 import { createDock } from '../../ui/study/dock.js';
 import { startSummary, soundSummary } from '../../core/study-summary.js';
 import { gardenPanel, plantArt } from '../../ui/study/garden.js';
+import { progressPanel, statsPanel } from '../../ui/study/progress.js';
+import { lockedAt } from '../../core/study-progress.js';
 import { stageOf } from '../../core/garden.js';
 import { confirmDialog } from '../../ui/feedback.js';
 
@@ -64,6 +66,30 @@ export async function render() {
   const garden = worldAvailable ? gardenPanel() : null;
   const refreshGarden = () => { if (garden) { studyApi.garden().then((d) => { garden.show(d); dock.summarize('garden', `${faNumber(d.grown)} ${T.plantsWord}`); }).catch(fail); } };
   const growing = h('div', { class: 'study__plant' });
+  // ---- what stays: level, missions, statistics, and the anonymous count ----
+  const { locks, togetherAvailable } = state;
+  let level = state.level;
+  const togetherLine = h('p', { class: 'meta study__together', role: 'status' });
+  let lastBeat = 0;
+  const beat = (now) => {
+    if (!togetherAvailable || !settings.together || session?.status !== 'active') { togetherLine.textContent = ''; lastBeat = 0; return; }
+    if (now - lastBeat < 60000) { return; }
+    lastBeat = now;
+    studyApi.presence().then((d) => { togetherLine.textContent = d.count === null ? T.togetherFew : `${faNumber(d.count)} ${T.togetherMany}`; }).catch(() => { togetherLine.textContent = ''; });
+  };
+  const togetherBox = h('input', { type: 'checkbox', disabled: !togetherAvailable, onChange: async () => { await change({ together: togetherBox.checked }); lastBeat = 0; beat(Date.now()); } });
+  togetherBox.checked = settings.together;
+  const progress = progressPanel({ together: h('div', { class: 'study-fields' }, h('h3', {}, T.together), h('label', { class: 'check' }, togetherBox, T.together),
+    h('p', { class: 'meta' }, T.togetherAbout), togetherAvailable ? null : h('p', { class: 'meta' }, T.togetherPending)) });
+  const stats = statsPanel();
+  const refreshProgress = () => studyApi.progress().then((d) => {
+    level = d.level.level;
+    progress.show(d, locks);
+    stats.show(d);
+    applyLocks();
+    dock.summarize('progress', `${T.level} ${faNumber(level)} · ${faNumber(d.missions.filter((m) => m.done).length)}/${faNumber(d.missions.length)}`);
+    dock.summarize('stats', `${faNumber(d.week.minutes)} ${T.minute}`);
+  }).catch((error) => { progress.fail(messageFor(error)); stats.fail(messageFor(error)); });
   let plantShown = '';
   const showPlant = (progress) => {
     const plant = session?.plant;
@@ -137,6 +163,7 @@ export async function render() {
         hands: { hour: wall.hour, minute: wall.minute, second }, progress: second / 60, label: T.now });
       showPlant(0);
     }
+    beat(now);
   };
 
   const showToday = () => { todayLine.textContent = `${T.todayMinutes}: ${faNumber(today.minutes)} · ${T.todayRounds}: ${faNumber(today.rounds)}`; };
@@ -217,6 +244,7 @@ export async function render() {
       panel.scrollIntoView({ block: 'nearest' });
       announce(summary.status === 'completed' ? T.finished : T.stopped);
       refreshGarden();
+      refreshProgress();
       tick();
     } catch (error) {
       keep(SESSION_KEY, null);
@@ -268,6 +296,22 @@ export async function render() {
     el.checked = settings[key];
     return h('label', { class: 'check' }, el, T.settingNames[key]);
   };
+  /** Marks the looks above the student's level; the server refuses them too. */
+  function applyLocks() {
+    for (const button of sceneButtons) {
+      const value = button.getAttribute('data-scene-choice');
+      const need = lockedAt(locks, 'scene', value, level);
+      button.disabled = need > 0 && value !== settings.scene;
+      button.textContent = need ? `${T.scenes[value]} · ${T.lockedChoice} ${faNumber(need)}` : T.scenes[value];
+    }
+    for (const [key, labels] of [['face', T.faces], ['plant', T.species]]) {
+      for (const option of room.querySelectorAll(`#v-${key} option`)) {
+        const need = lockedAt(locks, key, option.value, level);
+        option.disabled = need > 0 && option.value !== settings[key];
+        option.textContent = need ? `${labels[option.value]} · ${T.lockedChoice} ${faNumber(need)}` : labels[option.value];
+      }
+    }
+  }
   const bellNote = h('p', { class: 'field__error', role: 'status' });
   const look = h('div', { class: 'study-fields' },
     h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds')),
@@ -291,6 +335,8 @@ export async function render() {
     { name: 'rhythm', title: T.rhythm, body: form },
     { name: 'look', title: T.lookTab, body: look },
     ...(garden ? [{ name: 'garden', title: T.gardenTab, body: gardenBody }] : []),
+    { name: 'progress', title: T.progressTab, body: progress.el },
+    { name: 'stats', title: T.statsTab, body: stats.el },
   ]);
   dock.summarize('sound', soundSummary({}, T, faNumber));
   dock.summarize('rhythm', startSummary({ rhythm: settings.rhythm, focusMinutes: settings.focusMinutes }, T, faNumber));
@@ -298,7 +344,7 @@ export async function render() {
   // append() from core/dom skips null and undefined; the browser's own append would print them as words
   append(room, [
     h('h1', { class: 'study__title' }, T.title),
-    h('div', { class: 'study__view' }, scene.el, fullButton, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine), growing),
+    h('div', { class: 'study__view' }, scene.el, fullButton, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine, togetherLine), growing),
     message, soundNote, panel,
     available ? null : h('p', { class: 'meta' }, T.pending),
     dock.el,
@@ -310,6 +356,8 @@ export async function render() {
   if (rest && breakRemaining(rest, Date.now()) === 0) { rest = null; keep(BREAK_KEY, null); }
   show();
   refreshGarden();
+  applyLocks();
+  refreshProgress();
   const pending = kept(SESSION_KEY);
   if (!session && pending) { await close(pending); }
 

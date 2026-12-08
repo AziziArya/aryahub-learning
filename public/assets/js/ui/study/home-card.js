@@ -11,7 +11,7 @@ const T = fa.study;
 /** @param {object|null} state GET /api/study, or null when it could not be read: the card still leads to the room */
 export function studyCard(state, go) {
   const error = h('p', { role: 'alert' });
-  const stat = (label, value) => h('div', {}, h('strong', {}, faNumber(value)), h('span', {}, label));
+  const stat = (label, value) => h('div', {}, h('strong', {}, `${faNumber(value)} ${T.minute}`), h('span', {}, label));
   let main = h('a', { class: 'btn btn--accent', href: '#/study' }, T.enter);
   let line = null;
   if (state?.session) {
@@ -31,7 +31,7 @@ export function studyCard(state, go) {
   return h('section', { class: 'study-card', 'aria-labelledby': 'study-card-title' },
     h('h2', { id: 'study-card-title' }, T.title),
     line ? h('p', {}, line) : null,
-    state ? h('div', { class: 'study-card__stats' }, stat(T.todayMinutes, state.today.minutes), stat(T.cardBest, state.bestDayMinutes)) : null,
+    state ? h('div', { class: 'study-card__stats' }, stat(T.cardToday, state.today.minutes), stat(T.cardBest, state.bestDayMinutes)) : null,
     h('div', { class: 'study-card__actions' }, main, h('a', { class: 'link-button', href: '#/study' }, T.cardRoom)),
     error);
 }

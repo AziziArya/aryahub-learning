@@ -12,6 +12,7 @@ $app['limiter']->purge();
 $app['auth']->purgeExpired();
 $swept = $app['attempts']->sweep();   // auto-submit timed-out quiz attempts, close attempts abandoned for 2+ days
 $swept['focusEnded'] = $app['focus']->sweep();   // settle focus sessions nobody looked at
+$swept['presenceRemoved'] = $app['presence']->purge();
 $app['logger']->info('cron sweep', $swept);
 $app['logger']->info('cron ran');
 echo "ok\n";

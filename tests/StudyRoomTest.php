@@ -15,9 +15,18 @@ final class StudyRoomTest extends ApiTestCase
         return $session;
     }
 
+    /** Enough points in the ledger to open every look. */
+    private function openAll(): void
+    {
+        foreach (array_column($this->db->all("SELECT id FROM users WHERE role = 'student'"), 'id') as $uid) {
+            $this->db->exec('INSERT INTO xp_events (id, user_id, amount, source_type, reason, idempotency_key, created_at) VALUES (?,?,?,?,?,?,?)',
+                [\AryaHub\Core\Ids::uuidv7(), $uid, 800, 'test', 'test', "test:$uid", Clock::db()]);
+        }
+    }
+
     public function testSettingsAreCheckedAndKept(): void
     {
-        $s = $this->student();
+        $s = $this->student(); $this->openAll();
         $d = $this->json($s->get('/api/study'));
         $this->assertSame('digital', $d['settings']['face']);
         $this->assertTrue($d['settings']['chime']);
@@ -82,7 +91,7 @@ final class StudyRoomTest extends ApiTestCase
 
     public function testTheGardenFollowsTheServerTimer(): void
     {
-        $s = $this->student(); $other = $this->student();
+        $s = $this->student(); $other = $this->student(); $this->openAll();
         $this->json($s->put('/api/study/settings', ['plant' => 'cypress', 'scene' => 'forest', 'power' => 'low', 'volume' => 'loud']));
         $this->at('2026-12-01 06:00:00');
         $grown = $this->run25($s);

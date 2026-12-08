@@ -31,12 +31,13 @@ final class StudyService
         'plant' => StudyWorld::SPECIES,
         'volume' => ['medium', 'soft', 'loud'],
     ];
-    public const FLAGS = ['seconds' => true, 'chime' => true];
+    public const FLAGS = ['seconds' => true, 'chime' => true, 'together' => false];
     public const NUMBERS = ['focusMinutes' => [5, 180, 30], 'breakMinutes' => [1, 60, 5]];
 
     private ?bool $available = null;
 
-    public function __construct(private readonly Database $db, private readonly FocusService $focus, private readonly StudyWorld $world) {}
+    public function __construct(private readonly Database $db, private readonly FocusService $focus, private readonly StudyWorld $world,
+        private readonly StudyRewards $rewards, private readonly StudyPresence $presence) {}
 
     public function available(): bool
     {
@@ -59,9 +60,12 @@ final class StudyService
     public function saveSettings(string $uid, array $changes): array
     {
         if (!$this->available()) { throw HttpException::conflict('MIGRATION_PENDING', 'The study room settings need database migration ' . self::MIGRATION . '.'); }
-        $all = array_replace($this->settings($uid), $changes);
+        $current = $this->settings($uid);
+        $this->rewards->assertOpen($uid, $changes, $current);
+        $all = array_replace($current, $changes);
         $this->db->exec('INSERT INTO study_prefs (user_id, settings, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE settings = VALUES(settings), updated_at = VALUES(updated_at)',
             [$uid, json_encode($all, JSON_THROW_ON_ERROR), Clock::db()]);
+        if (!$all['together']) { $this->presence->leave($uid); }
         return $all;
     }
 
@@ -104,6 +108,7 @@ final class StudyService
         $current = $this->focus->current($uid);
         if ($current !== null && in_array($current['timerType'], ['short_break', 'long_break'], true)) { $current = null; }
         return ['available' => $this->available(), 'worldAvailable' => $this->world->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id']), 'plant' => $this->world->plantOf($uid, $current['id'])],
+            'level' => $this->rewards->level($uid)['level'], 'locks' => StudyRewards::LOCKS, 'togetherAvailable' => $this->available() && $this->presence->available(),
             'today' => $this->today($uid), 'bestDayMinutes' => $this->bestDay($uid), 'serverTime' => Clock::iso(Clock::db())];
     }
 
@@ -162,6 +167,12 @@ final class StudyService
             'study' => $this->details($id), 'plant' => $this->world->plantOf($uid, $id),
         ];
     }
+
+    /** @return array<string, mixed> */
+    public function progress(string $uid): array { return $this->rewards->progress($uid, $this->available()); }
+
+    /** @return array{count: int|null, below: int} */
+    public function together(string $uid): array { return $this->presence->beat($uid, $this->settings($uid)['together']); }
 
     public function reflect(string $uid, string $id, int $value): void
     {

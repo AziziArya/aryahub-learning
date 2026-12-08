@@ -747,6 +747,15 @@ CREATE TABLE study_plants (
   CONSTRAINT fk_study_plant_focus FOREIGN KEY (focus_session_id) REFERENCES focus_sessions(id) ON DELETE CASCADE,
   CONSTRAINT fk_study_plant_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 020_study_presence.sql
+-- Study room, "studying together": a keyed hash and a time, nothing that names an account. Rows are deleted after a few
+-- minutes. Additive only.
+CREATE TABLE study_presence (
+  token CHAR(64) NOT NULL,
+  seen_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (token),
+  KEY idx_study_presence_seen (seen_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -765,6 +774,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('016_study_gr
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('017_content_files.sql', '789a3d5491ff466640d011e4df0435df1fd9c974c5e5783038035f9d1ff92d96', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('018_study_room.sql', 'f71c1974e6a7323cfe30e81c91bc4b89fa9311ceb023bfdf0591db603c0df226', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('019_study_world.sql', '0310c04282b2c063363d4832c29ec3bf2264161f234bd37d91d3ee77f584c7e8', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('020_study_presence.sql', '08050cfc6f2281137a8131286fbcd2a09c03ceecf979c5e81f76f60eb09bef21', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

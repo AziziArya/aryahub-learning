@@ -84,6 +84,7 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 | Study room: clock faces, opening form, closing screen | پیشنهادی |
 | Study room: six scenes (night pictures in both themes), sound mixer, garden, bell controls | پیشنهادی |
 | Study room entry in the main menu, home card, one-panel button row (bottom sheet on phones) | پیشنهادی |
+| Study room: progress and statistics panels, locked looks, "studying together", week picture | پیشنهادی |
 
 ### Known differences from the canvas
 - Sign in: a link between sign in and register, not a segmented switch; a different headline and brand mark.

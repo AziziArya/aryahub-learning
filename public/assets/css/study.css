@@ -95,7 +95,8 @@
 .study__live .study__controls { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--s-2); }
 .study__intention { margin: 0; }
 .dock { display: grid; justify-items: center; gap: var(--s-3); inline-size: min(100%, 40rem); min-inline-size: 0; }
-.dock__buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--s-2); inline-size: 100%; }
+.dock__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); inline-size: 100%; }
+.dock__buttons > * { flex: 1 1 6.5rem; }
 .dock__button { position: relative; display: grid; gap: 0; min-block-size: var(--control); min-inline-size: 0; padding: var(--s-1) var(--s-2) var(--s-3); border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--leaf); color: var(--ink); font: inherit; cursor: pointer; }
 .dock__title { font-weight: 700; font-size: var(--fs-small); }
 .dock__summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: var(--fs-label); }
@@ -131,3 +132,21 @@
 
 @media (prefers-reduced-motion: reduce) { .flip__card--turn { animation: none; } }
 :root[data-motion="reduce"] .flip__card--turn { animation: none; }
+
+/* progress and statistics */
+.meter { block-size: .6rem; border-radius: 1rem; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
+.meter > span { display: block; block-size: 100%; inline-size: calc(var(--p, 0) * 100%); background: var(--study-ink, currentColor); }
+.study-big { font-size: 1.8rem; font-weight: 800; margin: 0; }
+.missions, .rewards, .weekbars { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.missions li, .rewards li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; padding-block: .35rem; border-block-end: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.missions li.is-done > span:first-child { font-weight: 700; }
+.rewards li:not(.is-done) > span:first-child { opacity: .7; }
+.weekbars li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 5.5rem; align-items: center; gap: .5rem; }
+.heat { display: grid; gap: 3px; max-block-size: 16rem; overflow-y: auto; }
+.heat__week { display: grid; grid-template-columns: 4.5rem repeat(7, minmax(0, 1.4rem)); gap: 3px; }
+.heat__month { font-size: .75rem; line-height: 1rem; opacity: .8; }
+.heat__day { block-size: 1rem; border-radius: 3px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.heat__day--1 { background: color-mix(in srgb, var(--study-ink, currentColor) 30%, transparent); }
+.heat__day--2 { background: color-mix(in srgb, var(--study-ink, currentColor) 52%, transparent); }
+.heat__day--3 { background: color-mix(in srgb, var(--study-ink, currentColor) 76%, transparent); }
+.heat__day--4 { background: var(--study-ink, currentColor); }

@@ -54,6 +54,14 @@ final class StudyController
         return Response::json(['saved' => true]);
     }
 
+    public function progress(Request $r): Response { return Response::json($this->study->progress($this->me($r)->userId)); }
+
+    public function presence(Request $r): Response
+    {
+        Validator::validate($r->json(), []);
+        return Response::json($this->study->together($this->me($r)->userId));
+    }
+
     public function garden(Request $r): Response { return Response::json($this->world->garden($this->me($r)->userId)); }
 
     public function mixes(Request $r): Response { return Response::json($this->world->mixes($this->me($r)->userId)); }

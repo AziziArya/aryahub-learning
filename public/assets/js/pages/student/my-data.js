@@ -34,6 +34,7 @@ export async function render() {
   return h('div', { class: 'student-page stack' },
     pageHeader(title, t.intro),
     card([h('h2', {}, t.stored), h('ul', { class: 'item-list' }, Object.entries(counts).map(([key, n]) => h('li', {}, h('span', {}, t.kinds[key] ?? key), h('strong', {}, faNumber(n)))))]),
+    card([h('h2', {}, t.togetherTitle), h('p', {}, t.togetherText), h('h2', {}, t.studyComputedTitle), h('p', {}, t.studyComputedText)]),
     card([h('h2', {}, t.copyTitle), h('p', {}, t.copyText), h('button', { type: 'button', class: 'btn', onClick: download }, t.download)], 'card--ribbon'),
     auth.get().user.role === 'admin' ? h('p', { class: 'alert' }, t.adminStays) : remove);
 }

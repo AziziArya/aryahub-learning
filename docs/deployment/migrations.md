@@ -15,6 +15,10 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `017_content_files.sql` | `content_files` | file attachments (content forms, bulk import and bulk changes work without it) |
 | `018_study_room.sql` | `study_prefs`, `study_sessions` | study room settings, intention, state of mind and reflection (the clock and the timer work without it) |
 | `019_study_world.sql` | `study_mixes`, `study_plants` | saved sound mixes and the study garden (scenes and sounds work without it) |
+| `020_study_presence.sql` | `study_presence` | "studying together" (missions, streak, rewards, statistics and the week picture work without it) |
+
+## The study room release (0.9.0): 018, 019 and 020 together
+The host has release `10485ce` (0.8.1). The one cumulative zip brings all of the study room; *Run migrations* then applies 018, 019 and 020 in one press (plus any older file still pending). All three only create new tables. After running, check in the room: save a clock face, save a sound mix, finish one short session and see the plant, and turn on «با هم مطالعه می‌کنیم» in *پیشرفت*. The hourly cron also clears old presence rows (they are cleared on each heartbeat as well).
 
 `007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
@@ -31,6 +35,10 @@ If a file fails, the earlier ones stay applied and their features work; note the
 
 ## Rolling back
 In phpMyAdmin on the learning database. Run the `DELETE` line first (the application stops using the table), then the `DROP`. The data in those tables is lost; nothing else is touched.
+
+    -- 020  (only the short-lived presence rows are lost)
+    DELETE FROM schema_migrations WHERE name = '020_study_presence.sql';
+    DROP TABLE study_presence;
 
     -- 019  (saved mixes and the garden are lost; focus sessions stay)
     DELETE FROM schema_migrations WHERE name = '019_study_world.sql';

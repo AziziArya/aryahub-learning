@@ -20,6 +20,8 @@ use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
 use AryaHub\Modules\Study\StudyController;
+use AryaHub\Modules\Study\StudyPresence;
+use AryaHub\Modules\Study\StudyRewards;
 use AryaHub\Modules\Study\StudyService;
 use AryaHub\Modules\Study\StudyWorld;
 use AryaHub\Modules\Academic\BulkController;
@@ -291,12 +293,14 @@ final class App
 
         // study room (the timer itself is the existing focus session)
         $world = new StudyWorld($db);
-        $studyC = new StudyController(new StudyService($db, $focus, $world), $world);
+        $studyC = new StudyController(new StudyService($db, $focus, $world, new StudyRewards($db, $xp, new XpRules($config->xp())), $presence = new StudyPresence($db, $config->secret())), $world);
         $r->add('GET', '/api/study', $studyC->show(...));
         $r->add('PUT', '/api/study/settings', $studyC->settings(...), ['rateLimit' => [60, 60]]);
         $r->add('POST', '/api/study/sessions', $studyC->start(...), ['rateLimit' => [30, 60]]);
         $r->add('GET', '/api/study/sessions/{id}/summary', $studyC->summary(...));
         $r->add('PUT', '/api/study/sessions/{id}/reflection', $studyC->reflect(...));
+        $r->add('GET', '/api/study/progress', $studyC->progress(...), ['rateLimit' => [60, 60]]);
+        $r->add('POST', '/api/study/presence', $studyC->presence(...), ['rateLimit' => [6, 60]]);
         $r->add('GET', '/api/study/garden', $studyC->garden(...));
         $r->add('GET', '/api/study/mixes', $studyC->mixes(...));
         $r->add('PUT', '/api/study/mixes', $studyC->saveMix(...), ['rateLimit' => [30, 60]]);
@@ -364,7 +368,7 @@ final class App
         $r->add('POST', '/api/admin/quizzes/{id}/archive', $quizAdminC->archive(...), $admin);
 
         $kernel = new Kernel($r, $sessions, $limiter, $csrf, $config, $logger, $view);
-        return compact('kernel', 'db', 'config', 'logger', 'limiter', 'csrf', 'cookies', 'view', 'migrator', 'setup', 'auth', 'audit', 'events', 'quizzes', 'attempts', 'academic', 'gam', 'focus');
+        return compact('kernel', 'db', 'config', 'logger', 'limiter', 'csrf', 'cookies', 'view', 'migrator', 'setup', 'auth', 'audit', 'events', 'quizzes', 'attempts', 'academic', 'gam', 'focus', 'presence');
     }
 
     /** Web entry point (public/index.php). */
