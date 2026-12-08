@@ -113,14 +113,14 @@ final class GroupService
     {
         $g = $this->member($u->userId, $groupId);
         $isOwner = $g['owner_id'] === $u->userId;
-        $members = $this->db->all("SELECT u.id, u.display_name, p.show_on_leaderboard AS visible, (SELECT COALESCE(SUM(x.amount), 0) FROM xp_events x WHERE x.user_id = u.id AND x.created_at >= ?) AS xp
+        $members = $this->db->all("SELECT u.id, u.display_name, u.role, p.show_on_leaderboard AS visible, (SELECT COALESCE(SUM(x.amount), 0) FROM xp_events x WHERE x.user_id = u.id AND x.created_at >= ?) AS xp
             FROM study_group_members m JOIN users u ON u.id = m.user_id AND u.account_status = 'active' JOIN user_preferences p ON p.user_id = u.id
-            WHERE m.group_id = ? AND m.status = 'active' ORDER BY xp DESC, m.joined_at, u.id", [Clock::plus('-7 days'), $groupId]);
+            WHERE m.group_id = ? AND m.status = 'active' ORDER BY (u.role <> 'student'), xp DESC, m.joined_at, u.id", [Clock::plus('-7 days'), $groupId]);
         $name = static fn(array $r): string => (string) PersonName::forViewer($r['display_name'], $r['id'] === $u->userId);
         $quizzes = $this->db->all('SELECT z.id, z.title FROM study_group_quizzes q JOIN quizzes z ON z.id = q.quiz_id WHERE q.group_id = ? AND ' . self::OPEN . ' ORDER BY q.added_at, z.id', [$groupId]);
         foreach ($quizzes as &$z) {
             $scores = $this->db->all("SELECT u.id, u.display_name, MAX(a.percentage) AS best FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id AND v.quiz_id = ?
-                JOIN study_group_members m ON m.user_id = a.user_id AND m.group_id = ? AND m.status = 'active' JOIN users u ON u.id = a.user_id AND u.account_status = 'active'
+                JOIN study_group_members m ON m.user_id = a.user_id AND m.group_id = ? AND m.status = 'active' JOIN users u ON u.id = a.user_id AND u.account_status = 'active' AND u.role = 'student'
                 JOIN user_preferences p ON p.user_id = u.id WHERE a.status = 'submitted' AND (p.show_on_leaderboard = 1 OR u.id = ?) GROUP BY u.id, u.display_name ORDER BY best DESC, u.id", [$z['id'], $groupId, $u->userId]);
             $z['results'] = array_map(static fn(array $r): array => ['name' => $name($r), 'percentage' => (float) $r['best'], 'isMe' => $r['id'] === $u->userId], $scores);
         }
@@ -128,7 +128,8 @@ final class GroupService
         return [
             'id' => $g['id'], 'name' => $g['name'], 'code' => $g['code'], 'isOwner' => $isOwner, 'maxMembers' => self::MAX_MEMBERS, 'memberCount' => count($members),
             // The creator needs every member to be able to remove one; others see only those who show themselves.
-            'members' => array_values(array_map(static fn(array $r): array => ['name' => $name($r), 'xp' => (int) $r['visible'] === 1 || $r['id'] === $u->userId ? (int) $r['xp'] : null, 'isMe' => $r['id'] === $u->userId, 'isOwner' => $r['id'] === $g['owner_id']]
+            // An administrator who is a member stays listed, last and without points: points here are a ranking of students.
+            'members' => array_values(array_map(static fn(array $r): array => ['name' => $name($r), 'xp' => $r['role'] === 'student' && ((int) $r['visible'] === 1 || $r['id'] === $u->userId) ? (int) $r['xp'] : null, 'isMe' => $r['id'] === $u->userId, 'isOwner' => $r['id'] === $g['owner_id']]
                 + ($isOwner ? ['userId' => $r['id']] : []), array_filter($members, static fn(array $r): bool => $isOwner || (int) $r['visible'] === 1 || $r['id'] === $u->userId))),
             'quizzes' => $quizzes,
         ];
