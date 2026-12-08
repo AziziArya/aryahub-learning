@@ -20,6 +20,7 @@ Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node
 | Study room, stage A: five clock faces, focus rhythms, opening and closing ritual (migration 018) | Implemented; sound, full screen and wake lock not checked on a real device |
 | Study room, stage B: six drawn scenes, generated sound mixer, study garden (migration 019) | Implemented; sound and smoothness not checked on a real device |
 | Study room, stage C: daily missions, level rewards, shielded streak, statistics and year map, anonymous "studying together" (migration 020), week picture | Implemented; not checked on a real device or the host |
+| Quick add of a task, goal or note (workspace overview and study room) | Implemented; not checked on a real phone |
 | AI generation inside the site, two-step sign-in | Not started |
 | Deployment | 0.6.0 deployed by the owner; 0.7.0 and 0.8.0 **not deployed or verified on the host** |
 
