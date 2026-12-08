@@ -11,7 +11,7 @@ final class PwaTest extends TestCase
     public function testTheManifestStaysInsideTheInstallFolderAndItsIconsExist(): void
     {
         $m = json_decode($this->file('assets/manifest.webmanifest'), true);
-        $this->assertSame(['آریاهاب', 'fa', 'rtl', '../', '../', 'standalone'], [$m['name'], $m['lang'], $m['dir'], $m['start_url'], $m['scope'], $m['display']]);
+        $this->assertSame(['AryaHub', 'fa', 'rtl', '../', '../', 'standalone'], [$m['name'], $m['lang'], $m['dir'], $m['start_url'], $m['scope'], $m['display']]);
         $sizes = [];
         foreach ($m['icons'] as $icon) {
             $path = dirname(__DIR__) . '/public/assets/' . $icon['src'];

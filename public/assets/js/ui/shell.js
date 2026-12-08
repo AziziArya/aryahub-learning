@@ -124,7 +124,7 @@ export function mountShell(root, { onLogout }) {
     const name = ICONS[link.getAttribute('data-nav')];
     if (name) { link.prepend(icon(name)); }
   }
-  header.append(h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark', 'aria-hidden': 'true' }), fa.app.name), nav);
+  header.append(h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand__mark', 'aria-hidden': 'true' }), h('bdi', {}, fa.app.name)), nav);
   shell.append(header, h('div', { class: 'shell__content' }, banner, updateBar, queueBar, focusBar, learningTabs, main,
     h('footer', { class: 'site-footer' }, h('div', { class: 'container' }, credit()))));
   root.replaceChildren(skip, shell);

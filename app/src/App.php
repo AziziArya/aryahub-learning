@@ -159,7 +159,7 @@ final class App
         $admin = ['auth' => 'admin'];
         // auth => 'none' is an explicit opt-out (and pinned by a test). Everything else needs a session; admin routes need the admin role.
         // The single-page app: the browser routes by the part after "#", so the server only ever serves this one shell.
-        $shell = static fn(Request $q): Response => Response::html($view->render('shell', ['title' => 'آریاهاب | AryaHub Learning', 'version' => Version::APP, 'base' => $q->basePath], null));
+        $shell = static fn(Request $q): Response => Response::html($view->render('shell', ['title' => 'AryaHub Learning', 'version' => Version::APP, 'base' => $q->basePath], null));
         $r->add('GET', '/', $shell, $none);
         $r->add('GET', '/reset-password', $shell, $none);   // target of the reset email link; the browser reads ?token= and removes it from the address bar
         $r->add('GET', '/api/health', static function () use ($db): Response { $db->value('SELECT 1'); return Response::json(['status' => 'ok']); }, $none);
