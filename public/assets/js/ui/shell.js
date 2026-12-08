@@ -6,6 +6,7 @@ import { auth } from '../core/auth.js';
 import { announce } from '../core/a11y.js';
 import { credit } from './credit.js';
 import { icon } from './icons.js';
+import { adminTag } from './admin-tag.js';
 import { pwa, install, applyUpdate } from './pwa.js';
 import { sync, flushQueue, discardFailed } from '../core/sync.js';
 import { faNumber } from '../core/format.js';
@@ -61,7 +62,7 @@ export function mountShell(root, { onLogout }) {
     shell.classList.toggle('shell--anon', state.status !== 'authenticated' || state.user?.mustChangePassword === true);
     userMenu.replaceChildren();
     if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
-    append(userMenu, [h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
+    append(userMenu, [h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName), state.user.role === 'admin' ? adminTag() : null),
       h('a', { href: '#/search', 'data-tab': '/search' }, fa.search.title),
       h('a', { href: '#/groups', 'data-tab': '/groups' }, fa.groups.title),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),

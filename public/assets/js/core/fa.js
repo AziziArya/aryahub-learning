@@ -306,7 +306,7 @@ export const fa = {
     linkType: 'نوع پیوند', linkId: 'شناسه پیوند',
     show: 'مشاهده', next: 'بعدی', previous: 'قبلی',
   },
-  common: { loading: 'در حال بارگذاری…', retry: 'تلاش دوباره', back: 'بازگشت', confirm: 'تأیید', cancel: 'انصراف', backHome: 'بازگشت به خانه', close: 'بستن', optional: 'اختیاری', ref: 'کد پیگیری' },
+  common: { adminTag: 'ادمین', loading: 'در حال بارگذاری…', retry: 'تلاش دوباره', back: 'بازگشت', confirm: 'تأیید', cancel: 'انصراف', backHome: 'بازگشت به خانه', close: 'بستن', optional: 'اختیاری', ref: 'کد پیگیری' },
   states: { offline: 'اتصال اینترنت قطع است. دوباره که وصل شوید ادامه می‌دهیم.', online: 'اتصال دوباره برقرار شد.',
     notFoundTitle: 'صفحه پیدا نشد', notFoundText: 'نشانی‌ای که باز کردید وجود ندارد یا جابه‌جا شده است.',
     forbiddenTitle: 'دسترسی ندارید', forbiddenText: 'این بخش برای حساب شما در دسترس نیست.',

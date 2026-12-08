@@ -79,6 +79,8 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .badge--warn::before { content: '◐'; }
 .badge--info { background: var(--indigo-soft); color: var(--indigo); }
 .badge--info::before { content: '●'; }
+.admin-tag { margin-inline-start: var(--s-1); min-block-size: 1.25rem; padding-inline: var(--s-2); vertical-align: middle; }
+.admin-tag::before { content: none; }
 .filter-bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); margin-block-end: var(--s-5); }
 .filter-bar--form { align-items: end; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-3); background: var(--paper-2); }
 .filter-chip { min-block-size: var(--target); padding-inline: var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--leaf); color: var(--ink); font: inherit; cursor: pointer; }

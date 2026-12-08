@@ -7,6 +7,7 @@ import { quizApi } from '../../api/quiz.js';
 import { emptyState, confirmDialog } from '../../ui/feedback.js';
 import { pageHeader, card, statusBadge } from './common.js';
 import { field, selectField, guard } from './workspace-common.js';
+import { adminTag } from '../../ui/admin-tag.js';
 
 export const title = fa.groups.title;
 
@@ -25,7 +26,7 @@ async function groupPage(id, go) {
     pageHeader(group.name, `${faNumber(group.memberCount)} / ${faNumber(group.maxMembers)} ${t.members}`),
     card([h('p', {}, `${t.code}: `, h('bdi', { class: 'invite-code' }, group.code)), h('p', { class: 'meta' }, t.codeHint)], 'card--ribbon'),
     h('section', { class: 'section' }, h('h2', {}, t.ranking), h('ol', { class: 'item-list' }, group.members.map((m) => h('li', {},
-      h('span', {}, h('bdi', {}, m.name), m.isMe ? ` (${t.me})` : '', m.isOwner ? ` · ${t.owner}` : ''),
+      h('span', {}, h('bdi', {}, m.name), m.isAdmin ? adminTag() : null, m.isMe ? ` (${t.me})` : '', m.isOwner ? ` · ${t.owner}` : ''),
       h('span', {}, m.xp === null ? '—' : `${faNumber(m.xp)} XP`),
       group.isOwner && !m.isMe ? h('button', { type: 'button', class: 'link-button', 'aria-label': `${t.remove}: ${m.name}`, onClick: ask(`${t.remove}: ${m.name}`, async () => { await groupsApi.removeMember(id, m.userId); reload(); }) }, t.remove) : null)))),
     h('section', { class: 'section' }, h('h2', {}, t.quizzes),

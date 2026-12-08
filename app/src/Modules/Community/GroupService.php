@@ -133,6 +133,7 @@ final class GroupService
             // The creator needs every member to be able to remove one; others see only those who show themselves.
             // An administrator who is a member stays listed, last and without points: points here are a ranking of students.
             'members' => array_values(array_map(static fn(array $r): array => ['name' => $name($r), 'xp' => $r['role'] === 'student' && ((int) $r['visible'] === 1 || $r['id'] === $u->userId) ? (int) $r['xp'] : null, 'isMe' => $r['id'] === $u->userId, 'isOwner' => $r['id'] === $g['owner_id']]
+                + ($r['role'] === 'admin' ? ['isAdmin' => true] : [])   // only on the administrator's row, for the tag beside the name
                 + ($isOwner ? ['userId' => $r['id']] : []), array_filter($members, static fn(array $r): bool => $isOwner || (int) $r['visible'] === 1 || $r['id'] === $u->userId))),
             'quizzes' => $quizzes,
         ];
