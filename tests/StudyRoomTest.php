@@ -33,6 +33,10 @@ final class StudyRoomTest extends ApiTestCase
         $saved = $this->json($s->put('/api/study/settings', ['face' => 'ring', 'seconds' => false, 'focusMinutes' => 45]))['settings'];
         $this->assertSame(['ring', false, 45], [$saved['face'], $saved['seconds'], $saved['focusMinutes']]);
         $this->assertSame('ring', $this->json($s->get('/api/study'))['settings']['face']);
+        $this->assertSame('mono', $saved['font']);
+        $this->assertSame('digital', $this->json($s->put('/api/study/settings', ['font' => 'digital']))['settings']['font']);
+        $this->assertSame('digital', $this->json($s->get('/api/study'))['settings']['font']);
+        $this->assertSame(400, $s->put('/api/study/settings', ['font' => 'comic'])->status);
         foreach ([['face' => 'neon'], ['focusMinutes' => 500], ['other' => 1]] as $bad) { $this->assertSame(400, $s->put('/api/study/settings', $bad)->status, json_encode($bad)); }
     }
 

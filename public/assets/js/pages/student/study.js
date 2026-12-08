@@ -103,6 +103,7 @@ export async function render() {
   const paint = () => {
     room.dataset.color = settings.color;
     room.dataset.size = settings.size;
+    room.dataset.font = settings.font;
     room.dataset.scene = settings.scene;
     scene.set(settings.scene, settings.power);
     summarize();
@@ -316,7 +317,7 @@ export async function render() {
   }
   const bellNote = h('p', { class: 'field__error', role: 'status' });
   const look = h('div', { class: 'study-fields' },
-    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds')),
+    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('font', T.fonts), choose('color', T.colors), choose('size', T.sizes), check('seconds')),
     h('div', { class: 'study-fields' }, check('chime'), choose('volume', T.volumes),
       h('div', { class: 'study-bell' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: testBell }, T.testBell), h('span', { class: 'meta' }, T.testBellHint)), bellNote),
     h('p', { class: 'meta' }, T.bellWhen),

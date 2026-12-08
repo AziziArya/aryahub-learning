@@ -23,6 +23,7 @@ final class StudyService
     /** setting => allowed values (list) or [min, max]; the first value or the third entry is the default */
     public const SETTINGS = [
         'face' => ['digital', 'flip', 'analog', 'ring', 'minimal'],
+        'font' => ['mono', 'round', 'narrow', 'bold', 'digital'],
         'color' => ['saffron', 'indigo', 'sage', 'clay', 'paper'],
         'size' => ['medium', 'small', 'large'],
         'rhythm' => ['pomodoro', 'deep', 'custom'],

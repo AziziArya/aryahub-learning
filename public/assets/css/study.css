@@ -25,6 +25,18 @@
    --clock-em and --flip-em are the widths of the digits and of the cards in em, for two or three groups. */
 .clock { --clock-em: 4.8; --flip-em: 6; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; min-block-size: calc(9rem * var(--study-size)); font-variant-numeric: tabular-nums; }
 .clock[data-parts="2"] { --clock-em: 3; --flip-em: 4; }
+/* The clock font changes only the digits; each one says how wide its digits are, so the fit above stays true. */
+.clock__digital, .clock__minimal, .clock__sub, .flip__card, .ring-clock__text { font-family: var(--clock-font, "AH Clock Mono"), monospace; font-synthesis: none; }
+.study[data-font="mono"] .clock { --clock-font: "AH Clock Mono"; --clock-em: 5; }
+.study[data-font="mono"] .clock[data-parts="2"] { --clock-em: 3.15; }
+.study[data-font="round"] .clock { --clock-font: "AH Clock Round"; --clock-em: 4.1; }
+.study[data-font="round"] .clock[data-parts="2"] { --clock-em: 2.65; }
+.study[data-font="narrow"] .clock { --clock-font: "AH Clock Narrow"; --clock-em: 3.75; }
+.study[data-font="narrow"] .clock[data-parts="2"] { --clock-em: 2.4; }
+.study[data-font="bold"] .clock { --clock-font: "AH Clock Bold"; --clock-em: 5.15; --flip-em: 6.4; }
+.study[data-font="bold"] .clock[data-parts="2"] { --clock-em: 3.3; --flip-em: 4.3; }
+.study[data-font="digital"] .clock { --clock-font: "AH Clock Segment"; --clock-em: 4.2; }
+.study[data-font="digital"] .clock[data-parts="2"] { --clock-em: 2.75; }
 .clock__digital { font-weight: 800; line-height: 1.1; font-size: min(calc(clamp(2.75rem, 15vw, 10rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--clock-em))); color: var(--study-accent); }
 .clock__minimal { font-weight: 300; line-height: 1.2; font-size: min(calc(clamp(2.5rem, 11vw, 5rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--clock-em))); color: var(--study-accent); }
 .clock__stack { display: grid; justify-items: center; gap: var(--s-2); }

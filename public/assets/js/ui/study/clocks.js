@@ -1,11 +1,11 @@
 // The five clock faces. Each gets the same model: { values: number[], hands: {hour, minute, second} | null per value, progress 0..1, label }.
 // All drawing is our own HTML and SVG.
 import { h } from '../../core/dom.js';
-import { faNumber } from '../../core/format.js';
 import { handAngles } from '../../core/study-timer.js';
 import { svg } from './svg.js';
 
-const two = (n) => faNumber(n, { minimumIntegerDigits: 2 });
+// Clock digits are Latin on purpose, drawn with the chosen clock font; dates and sentences stay Persian.
+const two = (n) => String(n).padStart(2, '0');
 const joined = (values) => values.map(two).join(':');
 const set = (el, text) => { if (el.textContent !== text) { el.textContent = text; } };
 

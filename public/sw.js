@@ -13,6 +13,7 @@ const PRECACHE = [
   `assets/css/components.css?v=${RELEASE}`,
   `assets/css/study.css?v=${RELEASE}`,
   'assets/fonts/Vazirmatn-Variable.woff2',
+  'assets/fonts/clock/mono.ttf',
   'assets/icons/icon-192.png',
 ];
 

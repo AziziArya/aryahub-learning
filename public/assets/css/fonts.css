@@ -7,3 +7,10 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* Study room clock: digits and colon only (see ../fonts/clock/README.txt). A file is fetched only when its font is used. */
+@font-face { font-family: "AH Clock Mono"; src: url("../fonts/clock/mono.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "AH Clock Round"; src: url("../fonts/clock/round.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "AH Clock Narrow"; src: url("../fonts/clock/narrow.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "AH Clock Bold"; src: url("../fonts/clock/bold.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "AH Clock Segment"; src: url("../fonts/clock/segment.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
