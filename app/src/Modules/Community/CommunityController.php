@@ -71,8 +71,9 @@ final class CommunityController extends ApiController
     // ---- taking part ----
     public function rate(Request $r, array $p): Response
     {
+        $me = $this->me($r)->requireStudent();
         $in = Validator::validate($r->json(), ['rating' => ['type' => 'int', 'required' => true, 'min' => 1, 'max' => 5], 'feedback' => ['type' => 'string', 'max' => 1000, 'nullable' => true]]);
-        return Response::json($this->svc->rate($this->me($r)->userId, self::id($p), $in['rating'], $in['feedback'] ?? null));
+        return Response::json($this->svc->rate($me->userId, self::id($p), $in['rating'], $in['feedback'] ?? null));
     }
 
     public function report(Request $r, array $p): Response

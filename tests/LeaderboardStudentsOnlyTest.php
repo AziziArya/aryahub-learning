@@ -31,9 +31,13 @@ final class LeaderboardStudentsOnlyTest extends ApiTestCase
         $group = $this->json($adm->post('/api/study-groups', ['name' => 'Class']), 201);
         foreach ([$first, $second] as $s) { $this->json($s->post('/api/study-groups/join', ['code' => $group['code']])); }
         $this->assertSame(204, $adm->post("/api/study-groups/{$group['id']}/quizzes", ['quizId' => $official])->status);
-        foreach ([$adm, $first, $second] as $c) { $this->takeQuiz($c, $official); }
+        // attempts the administrator made before the account became read-only: they are still stored and must not count
+        $this->db->exec("UPDATE users SET role = 'student' WHERE email = 'admin@example.test'");
+        foreach ([$official, $byStudent] as $quiz) { $this->takeQuiz($adm, $quiz); }
+        $this->db->exec("UPDATE users SET role = 'admin' WHERE email = 'admin@example.test'");
+        foreach ([$first, $second] as $c) { $this->takeQuiz($c, $official); }
         foreach ([$first, $second] as $c) { $this->takeQuiz($c, $byAdmin); }
-        foreach ([$adm, $second] as $c) { $this->takeQuiz($c, $byStudent); }
+        $this->takeQuiz($second, $byStudent);
         $this->points('admin@example.test', 5000);
         $this->points('first@example.test', 300);
         $this->points('second@example.test', 100);

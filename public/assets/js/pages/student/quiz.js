@@ -3,6 +3,7 @@ import { promptDialog } from '../../ui/feedback.js';
 import { messageFor } from '../../core/errors.js';
 import { fa } from '../../core/fa.js';
 import { quizApi } from '../../api/quiz.js';
+import { isAdmin } from '../../core/auth.js';
 import { pageHeader, card, statusBadge, suggestLink } from './common.js';
 import { faNumber } from '../../core/format.js';
 
@@ -55,7 +56,9 @@ export async function render({ params, go }) {
         quiz.passingPercentage !== null ? h('div', {}, h('dt', {}, fa.quiz.percentage), h('dd', {}, `${faNumber(quiz.passingPercentage, { maximumFractionDigits: 1 })}٪`)) : null,
       ),
       h('div', { class: 'row' },
-        quiz.openAttemptId
+        isAdmin()
+          ? h('p', { class: 'meta' }, fa.errors.ADMIN_READ_ONLY)
+          : quiz.openAttemptId
           ? h('button', { type: 'button', class: 'btn', onClick: () => go(`/attempts/${quiz.openAttemptId}`) }, fa.quiz.continue)
           : canStart
             ? h('button', { type: 'button', class: 'btn', onClick: async (e) => {

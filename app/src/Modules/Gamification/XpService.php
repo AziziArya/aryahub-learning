@@ -11,6 +11,7 @@ use AryaHub\Modules\Analytics\EventRecorder;
 /**
  * The XP ledger is append-only and server-authoritative. `idempotency_key` (UNIQUE) makes a retried or replayed action pay once;
  * `dailyCap` bounds what one source type can pay per UTC day, so repeated trivial actions cannot inflate XP.
+ * Only student accounts earn: the administrator's actions pay nothing (points stored earlier stay).
  */
 final class XpService
 {
@@ -19,7 +20,7 @@ final class XpService
     /** @return int XP actually granted (0 = duplicate, cap reached, or non-positive) */
     public function award(string $userId, int $amount, string $sourceType, ?string $sourceId, string $reason, string $key, ?int $dailyCap = null): int
     {
-        if ($amount <= 0) { return 0; }
+        if ($amount <= 0 || $this->db->value("SELECT 1 FROM users WHERE id = ? AND role = 'admin'", [$userId]) !== null) { return 0; }
         if ($dailyCap !== null) {
             $used = (int) $this->db->value('SELECT COALESCE(SUM(amount), 0) FROM xp_events WHERE user_id = ? AND source_type = ? AND created_at >= ?', [$userId, $sourceType, Clock::db(Clock::now()->setTime(0, 0))]);
             $amount = min($amount, $dailyCap - $used);

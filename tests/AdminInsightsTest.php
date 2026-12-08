@@ -242,7 +242,10 @@ final class AdminInsightsTest extends ApiTestCase
         $this->freezeAt('2026-05-10 10:00:00');
         $this->takeQuiz($a, $quiz, true); $this->takeQuiz($a, $quiz, false); $this->takeQuiz($c, $quiz, true);
         $this->takeQuiz($b, $quiz, true, false);                 // submitted without answering
-        $this->takeQuiz($adm, $quiz, true);                      // an administrator is not a student
+        // an administrator is not a student: an attempt stored from before the account became read-only still does not count
+        $this->db->exec("UPDATE users SET role = 'student' WHERE email = 'admin@example.test'");
+        $this->takeQuiz($adm, $quiz, true);
+        $this->db->exec("UPDATE users SET role = 'admin' WHERE email = 'admin@example.test'");
         $this->freezeAt(self::NOW);
         $this->assertSame(['attempts' => 3, 'distinctUsers' => 2, 'averagePercentage' => 66.7, 'emptySubmissions' => 1], $this->ov($adm)['quizzes'], '(100 + 0 + 100) / 3, empty submissions counted apart');
     }

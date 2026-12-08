@@ -29,6 +29,8 @@ final class Gamification
     public function onQuizSubmitted(array $attempt, array $result, string $quizId): void
     {
         $uid = (string) $attempt['user_id'];
+        // an administrator's attempt left open from before (timed out by cron) pays nobody, the quiz's creator included
+        if ($this->db->value("SELECT 1 FROM users WHERE id = ? AND role = 'admin'", [$uid]) !== null) { return; }
         $answered = (int) $result['correct'] + (int) $result['incorrect'];
         $quiz = $this->db->one('SELECT quiz_type, created_by FROM quizzes WHERE id = ?', [$quizId]);
         if ($quiz === null) { return; }

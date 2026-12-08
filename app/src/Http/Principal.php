@@ -18,4 +18,10 @@ final class Principal
     ) {}
 
     public function isAdmin(): bool { return $this->role === 'admin'; }
+
+    /** The administrator account manages and reads; it does not take part as a student. */
+    public function requireStudent(): self
+    {
+        return $this->isAdmin() ? throw new HttpException(403, 'ADMIN_READ_ONLY', 'The administrator account does not take quizzes or rate them.') : $this;
+    }
 }

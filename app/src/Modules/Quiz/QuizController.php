@@ -29,7 +29,7 @@ final class QuizController
 
     public function show(Request $r, array $p): Response { return Response::json(['quiz' => $this->attempts->detailFor($this->me($r), self::id($p))]); }
 
-    public function start(Request $r, array $p): Response { return Response::json(['attempt' => $this->attempts->start($this->me($r), self::id($p))], 201); }
+    public function start(Request $r, array $p): Response { return Response::json(['attempt' => $this->attempts->start($this->me($r)->requireStudent(), self::id($p))], 201); }
 
     public function history(Request $r, array $p): Response { return Response::json(['attempts' => $this->attempts->history($this->me($r), self::id($p))]); }
 
@@ -37,6 +37,7 @@ final class QuizController
 
     public function answer(Request $r, array $p): Response
     {
+        $me = $this->me($r)->requireStudent();
         $body = $r->json();
         if (!is_array($body) || !array_key_exists('answer', $body) || array_diff(array_keys($body), ['answer', 'visibleMs']) !== []) {
             throw HttpException::validation([['field' => 'answer', 'message' => 'Send {"answer": {...}} (or null to clear), optionally with "visibleMs".']]);
@@ -46,11 +47,12 @@ final class QuizController
         if ($ms !== null && (!is_int($ms) || $ms < 0 || $ms > AnswerHistory::MAX_VISIBLE_MS)) {
             throw HttpException::validation([['field' => 'visibleMs', 'message' => 'Send a whole number of milliseconds from 0 to ' . AnswerHistory::MAX_VISIBLE_MS . '.']]);
         }
-        return Response::json($this->attempts->saveAnswer($this->me($r), $p['id'] ?? '', self::id($p, 'qid'), $body['answer'], $ms));
+        return Response::json($this->attempts->saveAnswer($me, $p['id'] ?? '', self::id($p, 'qid'), $body['answer'], $ms));
     }
 
     public function submit(Request $r, array $p): Response
     {
+        $me = $this->me($r)->requireStudent();
         $body = $r->json();
         $batch = null;
         if ($body !== []) {
@@ -58,7 +60,7 @@ final class QuizController
             $batch = $in['answers'] ?? null;
             if ($batch !== null && (!is_array($batch) || ($batch !== [] && array_is_list($batch)))) { throw HttpException::validation([['field' => 'answers', 'message' => 'Send an object of questionId => answer.']]); }
         }
-        return Response::json(['result' => $this->attempts->submit($this->me($r), $p['id'] ?? '', $batch)]);
+        return Response::json(['result' => $this->attempts->submit($me, $p['id'] ?? '', $batch)]);
     }
 
     public function result(Request $r, array $p): Response { return Response::json(['result' => $this->attempts->result($this->me($r), $p['id'] ?? '')]); }
