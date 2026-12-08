@@ -27,6 +27,9 @@ final class GroupService
     private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     private const OPEN = "z.status = 'published' AND z.current_version_id IS NOT NULL AND (z.quiz_type = 'official' OR z.visibility = 'public')";
 
+    /** Member counters (and the size limit) hold students; an administrator who is a member is listed but not counted. */
+    private const STUDENT = "IN (SELECT id FROM users WHERE role = 'student')";
+
     private ?bool $available = null;
 
     public function __construct(private readonly Database $db, private readonly AuditLog $audit) {}
@@ -61,7 +64,7 @@ final class GroupService
     public function mine(string $uid): array
     {
         if (!$this->available()) { return ['available' => false, 'groups' => []]; }
-        $rows = $this->db->all("SELECT g.id, g.name, g.owner_id, (SELECT COUNT(*) FROM study_group_members x WHERE x.group_id = g.id AND x.status = 'active') AS n
+        $rows = $this->db->all("SELECT g.id, g.name, g.owner_id, (SELECT COUNT(*) FROM study_group_members x WHERE x.group_id = g.id AND x.status = 'active' AND x.user_id " . self::STUDENT . ") AS n
             FROM study_groups g JOIN study_group_members m ON m.group_id = g.id AND m.user_id = ? AND m.status = 'active' ORDER BY g.created_at, g.id", [$uid]);
         return ['available' => true, 'groups' => array_map(static fn(array $g): array => ['id' => $g['id'], 'name' => $g['name'], 'members' => (int) $g['n'], 'isOwner' => $g['owner_id'] === $uid], $rows)];
     }
@@ -100,7 +103,7 @@ final class GroupService
             if ($state === 'removed') { throw $unknown; }   // someone the creator removed does not come back with the same code
             if ($state === 'active') { return ['id' => $g['id']]; }
             if ($this->joinedCount($uid) >= self::MAX_JOINED) { throw HttpException::conflict('TOO_MANY_GROUPS', 'You are in as many groups as allowed.'); }
-            if ((int) $this->db->value("SELECT COUNT(*) FROM study_group_members WHERE group_id = ? AND status = 'active'", [$g['id']]) >= self::MAX_MEMBERS) {
+            if ((int) $this->db->value("SELECT COUNT(*) FROM study_group_members WHERE group_id = ? AND status = 'active' AND user_id " . self::STUDENT, [$g['id']]) >= self::MAX_MEMBERS) {
                 throw HttpException::conflict('GROUP_FULL', 'This group is full.');
             }
             $this->db->exec('INSERT INTO study_group_members (group_id, user_id, joined_at) VALUES (?,?,?)', [$g['id'], $uid, Clock::db()]);
@@ -126,7 +129,7 @@ final class GroupService
         }
         unset($z);
         return [
-            'id' => $g['id'], 'name' => $g['name'], 'code' => $g['code'], 'isOwner' => $isOwner, 'maxMembers' => self::MAX_MEMBERS, 'memberCount' => count($members),
+            'id' => $g['id'], 'name' => $g['name'], 'code' => $g['code'], 'isOwner' => $isOwner, 'maxMembers' => self::MAX_MEMBERS, 'memberCount' => count(array_filter($members, static fn(array $r): bool => $r['role'] === 'student')),
             // The creator needs every member to be able to remove one; others see only those who show themselves.
             // An administrator who is a member stays listed, last and without points: points here are a ranking of students.
             'members' => array_values(array_map(static fn(array $r): array => ['name' => $name($r), 'xp' => $r['role'] === 'student' && ((int) $r['visible'] === 1 || $r['id'] === $u->userId) ? (int) $r['xp'] : null, 'isMe' => $r['id'] === $u->userId, 'isOwner' => $r['id'] === $g['owner_id']]
@@ -176,7 +179,7 @@ final class GroupService
     public function adminList(): array
     {
         if (!$this->available()) { return ['available' => false, 'groups' => []]; }
-        $rows = $this->db->all("SELECT g.id, g.name, g.created_at, u.display_name AS owner, (SELECT COUNT(*) FROM study_group_members m WHERE m.group_id = g.id AND m.status = 'active') AS n
+        $rows = $this->db->all("SELECT g.id, g.name, g.created_at, u.display_name AS owner, (SELECT COUNT(*) FROM study_group_members m WHERE m.group_id = g.id AND m.status = 'active' AND m.user_id " . self::STUDENT . ") AS n
             FROM study_groups g JOIN users u ON u.id = g.owner_id ORDER BY g.created_at DESC, g.id LIMIT 200");
         return ['available' => true, 'groups' => array_map(static fn(array $g): array => ['id' => $g['id'], 'name' => $g['name'], 'owner' => $g['owner'], 'members' => (int) $g['n'], 'createdAt' => Clock::iso($g['created_at'])], $rows)];
     }

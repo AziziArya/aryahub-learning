@@ -42,7 +42,7 @@ final class LeaderboardService
     public function creators(?string $me = null, bool $viewerIsAdmin = false): array
     {
         $rows = $this->db->all("SELECT u.id, u.display_name, COUNT(DISTINCT a.user_id) AS completers, COUNT(DISTINCT z.id) AS quizzes,
-                (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r JOIN quizzes z2 ON z2.id = r.quiz_id WHERE z2.created_by = u.id AND z2.quiz_type = 'community') AS rating
+                (SELECT ROUND(AVG(r.rating), 1) FROM quiz_ratings r JOIN quizzes z2 ON z2.id = r.quiz_id WHERE z2.created_by = u.id AND z2.quiz_type = 'community' AND r.user_id IN (SELECT id FROM users WHERE role = 'student')) AS rating
             FROM quizzes z JOIN users u ON u.id = z.created_by JOIN user_preferences p ON p.user_id = u.id JOIN quiz_versions v ON v.quiz_id = z.id
             JOIN quiz_attempts a ON a.quiz_version_id = v.id AND a.status = 'submitted' AND a.user_id <> z.created_by AND a.user_id IN (SELECT id FROM users WHERE role = 'student') AND a.correct_count + a.incorrect_count > 0 AND (a.correct_count + a.incorrect_count) * 2 >= a.correct_count + a.incorrect_count + a.unanswered_count
             WHERE z.quiz_type = 'community' AND z.status = 'published' AND z.visibility = 'public' AND u.account_status = 'active' AND u.role = 'student' AND p.show_on_leaderboard = 1

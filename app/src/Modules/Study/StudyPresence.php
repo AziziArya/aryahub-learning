@@ -28,13 +28,13 @@ final class StudyPresence
         return $this->available ??= $this->db->value('SELECT 1 FROM schema_migrations WHERE name = ?', [self::MIGRATION]) !== null;
     }
 
-    /** One heartbeat; recorded only while a focus session is really running. @return array{count: int|null, below: int} */
+    /** One heartbeat; recorded only while a focus session of a student is really running (the administrator is not counted). @return array{count: int|null, below: int} */
     public function beat(string $uid, bool $optedIn): array
     {
         if (!$this->available()) { throw HttpException::conflict('MIGRATION_PENDING', 'Run the database migration first.'); }
         if (!$optedIn) { throw HttpException::conflict('TOGETHER_OFF', 'Turn on studying together first.'); }
         $this->purge();
-        if ($this->db->value("SELECT 1 FROM focus_sessions WHERE user_id = ? AND status = 'active' AND timer_type NOT IN ('short_break','long_break')", [$uid]) !== null) {
+        if ($this->db->value("SELECT 1 FROM focus_sessions WHERE user_id = ? AND status = 'active' AND timer_type NOT IN ('short_break','long_break') AND user_id IN (SELECT id FROM users WHERE role = 'student')", [$uid]) !== null) {
             $this->db->exec('INSERT INTO study_presence (token, seen_at) VALUES (?,?) ON DUPLICATE KEY UPDATE seen_at = VALUES(seen_at)', [$this->token($uid, 0), Clock::db()]);
         }
         $count = (int) $this->db->value('SELECT COUNT(*) FROM study_presence WHERE seen_at >= ?', [Clock::plus('-' . self::LIVE_SECONDS . ' seconds')]);

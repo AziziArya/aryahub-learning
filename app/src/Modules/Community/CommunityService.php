@@ -86,7 +86,8 @@ final class CommunityService
         return $this->db->one("SELECT * FROM quizzes WHERE id = ? AND created_by = ? AND quiz_type = 'community'" . ($lock ? ' FOR UPDATE' : ''), [$quizId, $userId]) ?? throw HttpException::notFound('Quiz not found.');
     }
 
-    private const M = "FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.status = 'submitted' AND a.user_id <> z.created_by";
+    private const STUDENT = "IN (SELECT id FROM users WHERE role = 'student')";
+    private const M = "FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.status = 'submitted' AND a.user_id <> z.created_by AND a.user_id IN (SELECT id FROM users WHERE role = 'student')";
 
     /** @param array<string, mixed> $z @return array<string, mixed> */
     private function present(array $z): array
@@ -105,7 +106,7 @@ final class CommunityService
     {
         return 'SELECT z.*, (SELECT MAX(version_number) FROM quiz_versions WHERE quiz_id = z.id) AS latest_version, (SELECT version_number FROM quiz_versions WHERE id = z.current_version_id) AS live_version,
                 (SELECT COUNT(*) ' . self::M . ') AS completions, (SELECT COUNT(DISTINCT a.user_id) ' . self::M . ') AS takers, (SELECT ROUND(AVG(a.percentage), 1) ' . self::M . ') AS avg_pct,
-                (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_avg, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_n FROM quizzes z ';
+                (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id AND user_id ' . self::STUDENT . ') AS rating_avg, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id AND user_id ' . self::STUDENT . ') AS rating_n FROM quizzes z ';
     }
 
     /** @return list<array<string, mixed>> */
@@ -194,7 +195,7 @@ final class CommunityService
             $this->db->exec('INSERT INTO quiz_ratings (id, quiz_id, user_id, rating, feedback, created_at, updated_at) VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE rating = VALUES(rating), feedback = VALUES(feedback), updated_at = VALUES(updated_at)', [Ids::uuidv7(), $quizId, $userId, $rating, $feedback, $now, $now]);
             $this->gam->onRated((string) $q['created_by'], $userId, $quizId, $rating);   // first rating of >= 4 pays the creator once per rater
         });
-        $r = $this->db->one('SELECT ROUND(AVG(rating), 1) AS a, COUNT(*) AS n FROM quiz_ratings WHERE quiz_id = ?', [$quizId]);
+        $r = $this->db->one('SELECT ROUND(AVG(rating), 1) AS a, COUNT(*) AS n FROM quiz_ratings WHERE quiz_id = ? AND user_id ' . self::STUDENT, [$quizId]);
         return ['rating' => $rating, 'average' => (float) $r['a'], 'count' => (int) $r['n']];
     }
 
@@ -215,7 +216,7 @@ final class CommunityService
     public function creator(string $creatorId, ?Principal $viewer = null): array
     {
         $u = $this->db->one("SELECT u.id, u.display_name FROM users u WHERE u.id = ? AND u.account_status = 'active' AND EXISTS (SELECT 1 FROM quizzes z WHERE z.created_by = u.id AND z.quiz_type = 'community' AND z.status = 'published' AND z.visibility = 'public')", [$creatorId]) ?? throw HttpException::notFound('Creator not found.');
-        $quizzes = $this->db->all("SELECT z.id, z.title, z.difficulty, (SELECT COUNT(*) FROM questions WHERE quiz_version_id = z.current_version_id) AS question_count, (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id) AS rating, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_n
+        $quizzes = $this->db->all("SELECT z.id, z.title, z.difficulty, (SELECT COUNT(*) FROM questions WHERE quiz_version_id = z.current_version_id) AS question_count, (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id AND user_id " . self::STUDENT . ") AS rating, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id AND user_id " . self::STUDENT . ") AS rating_n
             FROM quizzes z WHERE z.created_by = ? AND z.quiz_type = 'community' AND z.status = 'published' AND z.visibility = 'public' ORDER BY z.published_at DESC LIMIT 50", [$creatorId]);
         $score = (int) $this->db->value("SELECT COUNT(DISTINCT a.user_id) FROM quizzes z JOIN quiz_versions v ON v.quiz_id = z.id JOIN quiz_attempts a ON a.quiz_version_id = v.id AND a.status = 'submitted' AND a.user_id <> z.created_by AND a.user_id IN (SELECT id FROM users WHERE role = 'student') AND a.correct_count + a.incorrect_count > 0 AND (a.correct_count + a.incorrect_count) * 2 >= a.correct_count + a.incorrect_count + a.unanswered_count WHERE z.created_by = ? AND z.quiz_type = 'community' AND z.status = 'published'", [$creatorId]);
         return ['id' => $u['id'], 'displayName' => PersonName::forViewer($u['display_name'], $viewer !== null && ($viewer->isAdmin() || $viewer->userId === $creatorId)), 'level' => XpRules::level($this->gam->xp->total($creatorId)), 'badgesEarned' => $this->gam->badges->count($creatorId), 'creatorScore' => $score,

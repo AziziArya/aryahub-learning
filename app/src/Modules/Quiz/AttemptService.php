@@ -56,7 +56,7 @@ final class AttemptService
         $rows = $this->db->all(
             "SELECT z.id, z.title, z.description, z.quiz_type, z.created_by, z.difficulty, z.estimated_duration_minutes, z.subject_id, z.topic_id, z.current_version_id, z.published_at,
                     (SELECT display_name FROM users WHERE id = z.created_by) AS creator_name,
-                    (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_avg, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id) AS rating_n,
+                    (SELECT ROUND(AVG(rating), 1) FROM quiz_ratings WHERE quiz_id = z.id AND user_id IN (SELECT id FROM users WHERE role = 'student')) AS rating_avg, (SELECT COUNT(*) FROM quiz_ratings WHERE quiz_id = z.id AND user_id IN (SELECT id FROM users WHERE role = 'student')) AS rating_n,
                     (SELECT COUNT(*) FROM questions WHERE quiz_version_id = z.current_version_id) AS question_count,
                     (SELECT COUNT(*) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.user_id = ? AND a.status = 'submitted') AS my_attempts,
                     (SELECT MAX(a.percentage) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = z.id AND a.user_id = ? AND a.status = 'submitted') AS my_best,
@@ -73,7 +73,7 @@ final class AttemptService
         $q = $this->visibleQuiz($quizId, $u->userId);
         $s = $this->quizzes->settings($q['current_version_id']);
         $q['question_count'] = (int) $this->db->value('SELECT COUNT(*) FROM questions WHERE quiz_version_id = ?', [$q['current_version_id']]);
-        $extra = $this->db->one('SELECT (SELECT display_name FROM users WHERE id = ?) AS creator_name, ROUND(AVG(rating), 1) AS rating_avg, COUNT(*) AS rating_n FROM quiz_ratings WHERE quiz_id = ?', [$q['created_by'], $quizId]);
+        $extra = $this->db->one('SELECT (SELECT display_name FROM users WHERE id = ?) AS creator_name, ROUND(AVG(rating), 1) AS rating_avg, COUNT(*) AS rating_n FROM quiz_ratings WHERE quiz_id = ? AND user_id IN (SELECT id FROM users WHERE role = \'student\')', [$q['created_by'], $quizId]);
         $q += $extra ?? [];
         $used = (int) $this->db->value("SELECT COUNT(*) FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status <> 'in_progress'", [$quizId, $u->userId]);
         $open = $this->db->value("SELECT a.id FROM quiz_attempts a JOIN quiz_versions v ON v.id = a.quiz_version_id WHERE v.quiz_id = ? AND a.user_id = ? AND a.status = 'in_progress' LIMIT 1", [$quizId, $u->userId]);
