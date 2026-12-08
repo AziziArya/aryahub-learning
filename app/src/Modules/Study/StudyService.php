@@ -105,6 +105,8 @@ final class StudyService
     /** @return array<string, mixed> what the room shows when it opens */
     public function state(string $uid): array
     {
+        // Cron may not be set up: old presence rows also go whenever anyone opens the room (one indexed DELETE).
+        $this->presence->purge();
         $current = $this->focus->current($uid);
         if ($current !== null && in_array($current['timerType'], ['short_break', 'long_break'], true)) { $current = null; }
         return ['available' => $this->available(), 'worldAvailable' => $this->world->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id']), 'plant' => $this->world->plantOf($uid, $current['id'])],

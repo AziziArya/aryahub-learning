@@ -126,6 +126,19 @@ final class StudyProgressTest extends ApiTestCase
         $this->assertSame(1, $this->count('SELECT COUNT(*) FROM study_presence'), 'old rows are deleted');
     }
 
+    public function testOldRowsGoWithoutCron(): void
+    {
+        $this->at('2026-12-01 06:00:00');
+        $s = $this->student(); $other = $this->student();
+        $this->json($s->put('/api/study/settings', ['together' => true]));
+        $this->json($s->post('/api/study/sessions', ['rhythm' => 'pomodoro']), 201);
+        $this->json($s->post('/api/study/presence', []));
+        $this->assertSame(1, $this->count('SELECT COUNT(*) FROM study_presence'));
+        $this->at('2026-12-01 06:11:00');
+        $this->json($other->get('/api/study'));   // someone who never turned the feature on
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM study_presence'));
+    }
+
     public function testPresenceIsRateLimited(): void
     {
         $this->boot(['rate_limit_enabled' => true]);

@@ -18,7 +18,7 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `020_study_presence.sql` | `study_presence` | "studying together" (missions, streak, rewards, statistics and the week picture work without it) |
 
 ## The study room release (0.9.0): 018, 019 and 020 together
-The host has release `10485ce` (0.8.1). The one cumulative zip brings all of the study room; *Run migrations* then applies 018, 019 and 020 in one press (plus any older file still pending). All three only create new tables. After running, check in the room: save a clock face, save a sound mix, finish one short session and see the plant, and turn on «با هم مطالعه می‌کنیم» in *پیشرفت*. The hourly cron also clears old presence rows (they are cleared on each heartbeat as well).
+The host has release `10485ce` (0.8.1). The one cumulative zip brings all of the study room; *Run migrations* then applies 018, 019 and 020 in one press (plus any older file still pending). All three only create new tables. After running, check in the room: save a clock face, save a sound mix, finish one short session and see the plant, and turn on «با هم مطالعه می‌کنیم» in *پیشرفت*. Old presence rows are cleared by every heartbeat and every opening of the study room, so cron is not required for it.
 
 `007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
