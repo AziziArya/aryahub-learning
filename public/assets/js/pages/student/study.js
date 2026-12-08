@@ -20,6 +20,7 @@ import { startSummary, soundSummary } from '../../core/study-summary.js';
 import { gardenPanel, plantArt } from '../../ui/study/garden.js';
 import { progressPanel, statsPanel } from '../../ui/study/progress.js';
 import { lockedAt } from '../../core/study-progress.js';
+import { quickAddButton } from '../../ui/quick-add.js';
 import { facts } from '../../ui/study/facts.js';
 import { stageOf } from '../../core/garden.js';
 import { confirmDialog } from '../../ui/feedback.js';
@@ -347,6 +348,7 @@ export async function render() {
     h('h1', { class: 'study__title' }, T.title),
     h('div', { class: 'study__view' }, scene.el, fullButton, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine, togetherLine), growing),
     message, soundNote, panel,
+    quickAddButton({ kinds: ['note', 'task'], className: 'btn--quiet quick-add', host: () => room }),
     available ? null : h('p', { class: 'meta' }, T.pending),
     dock.el,
   ]);

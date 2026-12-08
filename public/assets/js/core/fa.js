@@ -260,6 +260,12 @@ export const fa = {
     toReview: 'برای مرور', notYet: 'هنوز به حد قبولی نرسیدید', newBadge: 'نشان تازه', yourScore: 'امتیاز شما', noneCorrect: 'این بار پاسخ درستی ثبت نشد.', noneToReview: 'چیزی برای مرور نمانده است.',
     correctOption: 'پاسخ درست', recorded: 'پاسخ‌ها و مدت نمایش هر سؤال ثبت می‌شوند.',
   },
+  quickAdd: {
+    button: 'افزودن سریع', kind: 'نوع', kinds: { task: 'کار', goal: 'هدف', note: 'یادداشت' }, save: 'افزودن', saveMore: 'افزودن و ادامه',
+    noDate: 'بدون مهلت', today: 'امروز', tomorrow: 'فردا', pick: 'انتخاب تاریخ', date: 'تاریخ', target: 'مقدار هدف (عدد)', full: 'ویرایش کامل (فرم کامل)',
+    saved: { task: 'کار افزوده شد:', goal: 'هدف افزوده شد:', note: 'یادداشت افزوده شد:' }, newSubject: 'ساخت درس', willCreate: 'ساخته می‌شود.', noSubjectYet: 'درس برای کار هنوز فعال نیست و ثبت نشد.',
+    errors: { title: 'عنوان را بنویسید.', target: 'مقدار هدف را با یک عدد بیشتر از صفر بنویسید.', date: 'تاریخ را انتخاب کنید.' }, recentNotes: 'یادداشت‌های تازه',
+  },
   workspace: {
     title: 'فضای کار', intro: 'کارها، یادداشت‌ها، هدف‌ها و زمان تمرکز خود را مدیریت کنید.',
     tasks: 'کارها', notes: 'یادداشت‌ها', goals: 'هدف‌ها', focus: 'تمرکز', progress: 'پیشرفت',

@@ -321,3 +321,16 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .combo__list { margin: 0; padding: var(--s-1); list-style: none; max-block-size: 15rem; overflow-y: auto; border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--leaf); }
 .combo__option { padding: var(--s-2) var(--s-3); border-radius: var(--r-control); cursor: pointer; overflow-wrap: anywhere; }
 .combo__option:hover, .combo__option[aria-selected="true"] { background: var(--indigo-soft); }
+
+/* quick add: a sheet at the bottom on phones, a small window on wider screens */
+.quick-add { align-self: center; }
+dialog.quick { inline-size: min(100vw, 30rem); max-block-size: 90vh; overflow-y: auto; text-align: start; }
+.quick__top { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-block-end: var(--s-3); }
+.quick__fields { display: grid; gap: var(--s-3); }
+.quick__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.quick-toast { position: fixed; inset-inline: var(--s-4); inset-block-start: var(--s-4); z-index: var(--z-toast); margin: 0 auto; max-inline-size: 26rem; padding: var(--s-3) var(--s-4); border-radius: var(--r-control); background: var(--surface-ink); color: #fff; box-shadow: var(--shadow-2); }
+@media (max-width: 599px) {
+  .quick-add--float { position: fixed; inset-inline-end: var(--s-4); inset-block-end: calc(5rem + env(safe-area-inset-bottom, 0px)); z-index: var(--z-drawer); box-shadow: var(--shadow-2); }
+  dialog.quick { margin: auto 0 0; max-inline-size: 100%; border-radius: var(--r-card) var(--r-card) 0 0; }
+}
+@media (max-width: 599px) { .student-page:has(.quick-add--float) { padding-block-end: 5rem; } }  /* room under the floating button */
