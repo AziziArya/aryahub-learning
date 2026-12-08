@@ -9,6 +9,9 @@ import { adminApi } from '../../api/admin.js';
 import { uploader, limitsText } from '../../ui/files.js';
 import { importPanel } from '../../ui/content-import.js';
 import { bulkBar } from '../../ui/content-bulk.js';
+import { combobox } from '../../ui/combobox.js';
+import { mergePanel } from '../../ui/subject-merge.js';
+import { nameKey } from '../../core/names.js';
 import { page, table, apiError } from './common.js';
 
 export const title = 'مدیریت محتوای آموزشی';
@@ -22,14 +25,7 @@ const field = (id, label, control, hint = null) => h('div', { class: 'field' }, 
 const input = (id, props = {}) => h('input', { id, class: 'field__input', type: 'text', ...props });
 const select = (id, options, value) => { const s = h('select', { id, class: 'field__input' }, options.map(([v, t]) => h('option', { value: v }, t))); if (value) { s.value = value; } return s; };
 
-/** A searchable choice: native input + datalist, resolved to an id by name. */
-function picker(id, rows) {
-  const list = h('datalist', { id: `${id}-list` }, rows().map((r) => h('option', { value: r.name })));
-  const el = input(id, { list: `${id}-list`, autocomplete: 'off' });
-  el.addEventListener('focus', () => list.replaceChildren(...rows().map((r) => h('option', { value: r.name }))));
-  return { el, list, set: (rowId) => { el.value = rows().find((r) => r.id === rowId)?.name ?? ''; },
-    id: () => { const name = el.value.trim(); return name === '' ? null : (rows().find((r) => r.name === name)?.id ?? undefined); } };
-}
+const picker = (id, rows, create) => combobox({ id, rows, createText: (name) => `${create} «${name}»`, newHint: (name) => `«${name}» ${T.willCreate}` });
 
 function form(entity, state, item, done) {
   const editing = Boolean(item?.id);
@@ -44,13 +40,15 @@ function form(entity, state, item, done) {
   let subject = null;
   let topic = null;
   if (entity !== 'subjects') {
-    subject = picker('c-subject', () => state.subjects);
+    subject = picker('c-subject', () => state.subjects, T.createSubject);
     subject.set(keep.subjectId);
-    rows.push(field('c-subject', T.subject, subject.el, T.subjectHint), subject.list);
+    rows.push(field('c-subject', T.subject, subject.el, T.subjectHint));
     if (entity !== 'topics') {
-      topic = picker('c-topic', () => state.topics.filter((t) => t.subjectId === subject.id()));
+      // topics of the typed subject; with no subject, those under the general one
+      const under = () => { const key = nameKey(subject.input.value) || nameKey(T.general); return state.subjects.find((s) => nameKey(s.name) === key)?.id; };
+      topic = picker('c-topic', () => state.topics.filter((t) => t.subjectId === under()), T.createTopic);
       topic.set(keep.topicId);
-      rows.push(field('c-topic', T.topic, topic.el), topic.list);
+      rows.push(field('c-topic', T.topic, topic.el, T.topicGeneral));
     }
   }
   if (entity === 'assignments' || entity === 'exams') {
@@ -80,11 +78,10 @@ function form(entity, state, item, done) {
     const data = { [titleKey]: value(titleKey), description: value('description') || null, status: value('status') };
     if (data[titleKey] === '') { status.textContent = fa.validation.required; controls[titleKey].focus(); return; }
     if (subject) {
-      const id = subject.id();
-      if (id === undefined || (entity === 'topics' && !id)) { status.textContent = T.badSubject; subject.el.focus(); return; }
-      data.subjectId = id;
+      const chosen = subject.choice();
+      if (chosen.id) { data.subjectId = chosen.id; } else { data.subjectName = chosen.name ?? (entity === 'topics' ? T.general : null); }
     }
-    if (topic) { const id = topic.id(); if (id === undefined) { status.textContent = T.badTopic; topic.el.focus(); return; } data.topicId = id; }
+    if (topic) { const chosen = topic.choice(); if (chosen.id) { data.topicId = chosen.id; } else { data.topicName = chosen.name; } }
     if (controls.date) {
       const key = entity === 'exams' ? 'examAt' : 'dueAt';
       if (value('date') === '') {
@@ -140,11 +137,12 @@ export async function render({ go }) {
       const quick = form(id, state, item, (next) => load(id, next));
       const when = (x) => (id === 'exams' ? formatDateTime(x.examAt) : (id === 'assignments' ? (x.dueAt ? formatDateTime(x.dueAt) : '—') : (x.createdAt ? formatDate(x.createdAt) : '—')));
       const bulk = bulkBar({ entity: id, onDone: () => load(id) });
+      const merge = id === 'subjects' ? mergePanel({ subjects: rows, onDone: () => load(id) }) : null;
       body.replaceChildren(quick, h('h2', {}, T.list), rows.length === 0 ? h('p', {}, T.empty) : bulk.el, rows.length === 0 ? '' : table([T.title, T.status, T.when, ''], rows.map((x) => [
         h('label', { class: 'check-row' }, bulk.checkbox(x.id, x[key]), h('bdi', {}, x[key] || '—')), T.statuses[x.status] ?? x.status, h('bdi', {}, when(x)),
         h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, x) }, T.edit),
           id === 'assignments' || id === 'exams' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, { ...x, id: undefined }) }, T.copy) : null),
-      ])), ...(id === 'resources' ? [await limitsPanel()] : []));
+      ])), ...(merge ? [merge] : []), ...(id === 'resources' ? [await limitsPanel()] : []));
       quick.querySelector('input').focus({ preventScroll: !item });
     } catch (e) {
       body.replaceChildren(apiError(e));
@@ -164,6 +162,6 @@ export async function render({ go }) {
     return panel;
   }
 
-  await load('subjects');
+  await load('assignments');
   return page(title, T.intro, go, '/admin/content', tabs, body);
 }

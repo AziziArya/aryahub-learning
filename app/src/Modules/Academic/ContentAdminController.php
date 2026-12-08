@@ -58,6 +58,32 @@ final class ContentAdminController
 
     public function __construct(private readonly Database $db, private readonly AuditLog $audit, private readonly string $entity) {}
 
+    /** Optional additive fields: a subject or topic given by name instead of id; it is found or created when saving. @return array<string, array<string, mixed>> */
+    private function nameRules(): array
+    {
+        $name = ['type' => 'string', 'max' => SubjectDirectory::MAX_NAME, 'nullable' => true];
+        return match ($this->entity) { 'subjects' => [], 'topics' => ['subjectName' => $name], default => ['subjectName' => $name, 'topicName' => $name] };
+    }
+
+    /** @param array<string, mixed> $in @param array<string, mixed> $cols @param array<string, mixed>|null $before @return array<string, mixed> */
+    private function resolveNames(array $in, array $cols, ?array $before, string $actorId): array
+    {
+        $directory = new SubjectDirectory($this->db, $this->audit);
+        if (array_key_exists('subjectName', $in)) {
+            $id = $directory->subject($actorId, (string) $in['subjectName']);
+            if ($id !== null || !array_key_exists('subject_id', $cols)) { $cols['subject_id'] = $id; }
+        }
+        if (trim((string) ($in['topicName'] ?? '')) !== '') {
+            $subject = array_key_exists('subject_id', $cols) ? $cols['subject_id'] : ($before['subject_id'] ?? null);
+            $topic = $directory->topic($actorId, $subject, $in['topicName']);
+            $cols['topic_id'] = $topic['topicId'];
+            $cols['subject_id'] = $topic['subjectId'];
+        } elseif (array_key_exists('topicName', $in) && !array_key_exists('topic_id', $cols)) {
+            $cols['topic_id'] = null;
+        }
+        return $cols;
+    }
+
     /** A unique-name collision is the caller's mistake (409), not a server fault (500). */
     private function conflictOrRethrow(DatabaseException $e): \Throwable
     {
@@ -128,8 +154,11 @@ final class ContentAdminController
     public function create(Request $r): Response
     {
         $actor = $this->me($r);
-        $rules = $this->rules(true) + ($this->entity === 'resources' ? ['hasFile' => ['type' => 'bool']] : []);
-        $in = Validator::validate($r->json(), $rules);
+        $rules = $this->rules(true) + $this->nameRules() + ($this->entity === 'resources' ? ['hasFile' => ['type' => 'bool']] : []);
+        $body = $r->json();
+        // a new topic may name its subject instead of giving its id
+        if ($this->entity === 'topics' && is_array($body) && trim((string) (is_string($body['subjectName'] ?? null) ? $body['subjectName'] : '')) !== '') { unset($rules['subjectId']['required']); }
+        $in = Validator::validate($body, $rules);
         $cols = $this->toColumns($in);
         if (($in['hasFile'] ?? false) === true) { $cols['storage_reference'] = 'content_files'; }
         if ($this->entity === 'resources' && ($cols['resource_type'] ?? '') !== 'text' && empty($cols['external_url']) && empty($cols['storage_reference'])) {
@@ -139,7 +168,8 @@ final class ContentAdminController
         $cols += ['id' => $id, 'created_at' => $now, 'updated_at' => $now];
         if ($this->spec()['owner']) { $cols['created_by'] = $actor->userId; }
         try {
-            $this->db->transaction(function () use ($cols, $actor, $id): void {
+            $this->db->transaction(function () use ($in, $cols, $actor, $id): void {
+                $cols = $this->resolveNames($in, $cols, null, $actor->userId);
                 $names = array_keys($cols);
                 $this->db->exec('INSERT INTO ' . $this->spec()['table'] . ' (' . implode(',', $names) . ') VALUES (' . implode(',', array_fill(0, count($names), '?')) . ')', array_values($cols));
                 $this->audit->audit($actor->userId, $this->entity . '.created', rtrim($this->entity, 's'), $id);
@@ -154,7 +184,7 @@ final class ContentAdminController
     {
         $actor = $this->me($r);
         $id = self::id($p);
-        $in = Validator::validate($r->json(), $this->rules(false));
+        $in = Validator::validate($r->json(), $this->rules(false) + $this->nameRules());
         if ($in === []) { throw HttpException::validation([['field' => '', 'message' => 'Nothing to update.']]); }
         $before = $this->db->one("SELECT * FROM {$this->spec()['table']} WHERE id = ?", [$id]) ?? throw HttpException::notFound('Not found.');
         $cols = $this->toColumns($in) + ['updated_at' => Clock::db()];
@@ -169,7 +199,8 @@ final class ContentAdminController
         if ($status === 'published' && in_array($this->entity, ['assignments'], true) && $before['assigned_at'] === null && !array_key_exists('assigned_at', $cols)) { $cols['assigned_at'] = Clock::db(); }
         if ($this->spec()['archivedAt'] && $status !== null) { $cols['archived_at'] = $status === 'archived' ? Clock::db() : null; }
         try {
-            $this->db->transaction(function () use ($cols, $id, $actor, $before): void {
+            $this->db->transaction(function () use ($in, $cols, $id, $actor, $before): void {
+                $cols = $this->resolveNames($in, $cols, $before, $actor->userId);
                 $set = implode(', ', array_map(static fn(string $c): string => "$c = ?", array_keys($cols)));
                 $this->db->exec("UPDATE {$this->spec()['table']} SET $set WHERE id = ?", [...array_values($cols), $id]);
                 $changed = array_values(array_diff(array_keys($cols), ['updated_at', 'archived_at']));

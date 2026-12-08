@@ -321,13 +321,18 @@ export const fa = {
   content: {
     intro: 'درس، موضوع، تکلیف، امتحان و منبع را اینجا بسازید و ویرایش کنید.',
     newItem: 'مورد تازه', editing: 'ویرایش', save: 'ذخیره و ادامه', cancel: 'انصراف از ویرایش', saved: 'ذخیره شد.',
-    name: 'نام', title: 'عنوان', description: 'توضیحات', subject: 'درس', topic: 'موضوع', none: 'بدون', subjectHint: 'چند حرف بنویسید و انتخاب کنید',
+    name: 'نام', title: 'عنوان', description: 'توضیحات', subject: 'درس', topic: 'موضوع', none: 'بدون', subjectHint: 'اختیاری. هر نامی بنویسید.', general: 'عمومی', createSubject: 'ساخت درس', createTopic: 'ساخت موضوع', willCreate: 'تازه است و هنگام ذخیره ساخته می‌شود.',
+    topicGeneral: 'موضوعِ بدون درس زیر «عمومی» می‌رود.',
     dueDate: 'تاریخ مهلت', date: 'تاریخ امتحان', time: 'ساعت (تهران)', dateHint: 'مثل ۱۴۰۵/۰۹/۲۰', duration: 'مدت (دقیقه)',
     type: 'نوع', url: 'پیوند (http یا https)', status: 'وضعیت',
     statuses: { draft: 'پیش‌نویس', published: 'منتشرشده', archived: 'بایگانی', active: 'فعال' },
     types: { pdf: 'PDF', presentation: 'ارائه', document: 'سند', image: 'تصویر', link: 'پیوند', text: 'متن', other: 'دیگر' },
-    badDate: 'تاریخ یا ساعت معتبر نیست.', badSubject: 'این درس در فهرست نیست.', badTopic: 'این موضوع در فهرست این درس نیست.', needDate: 'تاریخ امتحان لازم است.',
+    badDate: 'تاریخ یا ساعت معتبر نیست.', needDate: 'تاریخ امتحان لازم است.',
     list: 'فهرست', edit: 'ویرایش', empty: 'هنوز موردی نیست.', when: 'تاریخ', copy: 'کپی', copied: 'نسخهٔ تازه از', importTab: 'ورود دسته‌ای', keys: 'Enter ذخیره می‌کند و فرم برای مورد بعدی آماده می‌ماند. در کادر توضیحات از Ctrl+Enter استفاده کنید.',
+  },
+  merge: {
+    title: 'ادغام دو درس', intro: 'همه‌چیزِ درس اول به درس دوم منتقل و درس اول بایگانی می‌شود. چیزی پاک نمی‌شود، ولی جابه‌جایی خودکار برنمی‌گردد.',
+    from: 'درسی که ادغام می‌شود', into: 'درسی که می‌ماند', run: 'ادغام', confirmTitle: 'ادغام درس‌ها', done: 'ادغام شد.', pick: 'دو درس متفاوت انتخاب کنید.',
   },
   bulk: {
     title: 'تغییر گروهی', selected: 'انتخاب‌شده', all: 'انتخاب همه', pick: 'انتخاب', publish: 'انتشار', archive: 'بایگانی', setDate: 'تنظیم تاریخ تازه', shift: 'جابه‌جایی تاریخ', days: 'چند روز (منفی یعنی زودتر)',
@@ -337,10 +342,11 @@ export const fa = {
     intro: 'جدول را از Excel رونوشت و اینجا بچسبانید، یا CSV یا JSON. ردیف اول سرستون است. تاریخ‌ها شمسی یا میلادی و به ساعت تهران. متن چسبانده‌شده ذخیره نمی‌شود.',
     kind: 'نوع محتوا', mixed: 'چند نوع با هم (فقط JSON)', text: 'متن', status: 'وضعیت موردهای تازه', sample: 'دانلود CSV نمونه', preview: 'پیش‌نمایش', run: 'وارد کن', onlyValid: 'فقط ردیف‌های سالم را وارد کن',
     summary: 'ردیف‌ها', ready: 'آمادهٔ ورود', invalid: 'خطادار', duplicate: 'تکراری (رد می‌شود)', created: 'مورد ساخته شد.', ignored: 'ستون‌های ناشناخته که نادیده گرفته شدند',
+    newSubject: 'درس جدید', newTopic: 'موضوع جدید', newSubjects: 'درس‌هایی که ساخته می‌شوند', newTopics: 'موضوع‌هایی که ساخته می‌شوند',
     row: 'ردیف', result: 'نتیجه', ok: 'سالم', repeated: 'تکراری: مورد مشابه وجود دارد',
     fields: { name: 'نام', title: 'عنوان', subject: 'درس', topic: 'موضوع', description: 'توضیحات', dueDate: 'تاریخ مهلت', date: 'تاریخ', duration: 'مدت', type: 'نوع', url: 'پیوند' },
     errors: {
-      REQUIRED: 'خالی است', TOO_LONG: 'خیلی بلند است', BAD_DATE: 'معتبر نیست', BAD_NUMBER: 'باید عددی بین ۱ تا ۱۴۴۰ باشد', SUBJECT_UNKNOWN: 'وجود ندارد؛ اول درس را بسازید', TOPIC_UNKNOWN: 'در این درس وجود ندارد',
+      REQUIRED: 'خالی است', TOO_LONG: 'خیلی بلند است', BAD_DATE: 'معتبر نیست', BAD_NUMBER: 'باید عددی بین ۱ تا ۱۴۴۰ باشد',
       BAD_URL: 'نشانی http یا https معتبر نیست', BAD_TYPE: 'ناشناخته است', URL_REQUIRED: 'برای این نوع لازم است (فایل را از فرم منابع اضافه کنید)',
     },
   },
@@ -353,7 +359,7 @@ export const fa = {
       rulesTitle: 'قوانین:', exampleTitle: 'قالب دقیق (نمونه):', textTitle: 'متن من:',
       rules: {
         only: 'فقط یک JSON بده، بدون توضیح پیش یا پس از آن.', dates: 'تاریخ‌ها به شکل شمسی 1405/09/20 و ساعت‌ها 24 ساعته مثل 08:30 (وقت تهران).', noGuess: 'چیزی را که در متن نیست حدس نزن؛ فیلدش را حذف کن.',
-        subjects: 'نام درس را دقیقاً مثل فهرست درس‌های موجود بنویس؛ درس تازه را در subjects هم بیاور.', sections: 'بخش خالی را حذف کن. kind لازم نیست.', types: 'type منبع یکی از link، text، pdf، presentation، document، image، other است و برای غیر text نشانی url لازم است.',
+        subjects: 'نام درس را دقیقاً مثل فهرست درس‌های موجود بنویس؛ درس تازه خودکار ساخته می‌شود.', sections: 'بخش خالی را حذف کن. kind لازم نیست.', types: 'type منبع یکی از link، text، pdf، presentation، document، image، other است و برای غیر text نشانی url لازم است.',
       },
     },
   },

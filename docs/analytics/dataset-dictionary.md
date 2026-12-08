@@ -277,3 +277,7 @@ Table `content_files`: item (resource or assignment), original file name, random
 ## Bulk entry (0.8.0)
 
 `POST /api/admin/import` reads pasted CSV, Excel cells or JSON (`aryahub.content.v1`). The pasted text is **not** stored or logged. It creates ordinary subjects, topics, assignments, exams and resources; each gets one audit row (`via: import`). The chatbot prompt is built in the browser; the site calls no AI service.
+
+## Subjects and topics by name (0.8.1)
+
+No new table or column. Admin create/update calls accept `subjectName` / `topicName` (found or created; matching ignores spaces, ZWNJ, Arabic yeh/kaf, case); a topic without a subject goes under «عمومی»; an archived name typed again is re-activated. Creations, re-activations and merges are written to the audit log.

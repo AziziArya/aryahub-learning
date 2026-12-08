@@ -1,6 +1,7 @@
 import { api, upload } from '../core/api.js';
 
 export const adminApi = {
+  mergeSubject: (id, intoId) => api.post(`/api/admin/subjects/${encodeURIComponent(id)}/merge`, { intoId }),
   bulkContent: (body) => api.post('/api/admin/content/bulk', body),
   importContent: (body) => api.post('/api/admin/import', body),
   files: (query = {}) => api.get('/api/admin/files', { query }),

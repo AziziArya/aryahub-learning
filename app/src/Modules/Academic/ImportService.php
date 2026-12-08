@@ -164,13 +164,16 @@ final class ImportService
     {
         ['rows' => $rows, 'ignored' => $ignored] = self::parse($text, $entity);
         $subjects = [];
-        foreach ($this->db->all('SELECT id, name FROM subjects') as $r) { $subjects[self::key($r['name'])] = $r['id']; }
+        foreach ($this->db->all("SELECT id, name, status FROM subjects ORDER BY status = 'active', name") as $r) { $subjects[SubjectDirectory::key($r['name'])] = $r['id']; }   // active last: it wins
         $topics = [];
-        foreach ($this->db->all('SELECT id, subject_id, name FROM topics') as $r) { $topics[$r['subject_id'] . '|' . self::key($r['name'])] = $r['id']; }
+        foreach ($this->db->all("SELECT id, subject_id, name, status FROM topics ORDER BY status = 'active', name") as $r) { $topics[$r['subject_id'] . '|' . SubjectDirectory::key($r['name'])] = $r['id']; }
         $seen = $this->existing();
 
         $report = [];
         $inserts = [];
+        $rowsReady = 0;
+        $used = ['subjects' => [], 'topics' => []];   // existing items the rows name: archived ones come back
+        $new = ['subjects' => [], 'topics' => []];
         $now = Clock::db();
         foreach ($rows as $row) {
             $e = $row['entity'];
@@ -188,19 +191,32 @@ final class ImportService
             $cols = [$titleField => $name, 'description' => $text('description', $e === 'resources' ? 20000 : ($titleField === 'name' ? 2000 : 10000), false)];
             $date = null;
 
+            // A subject or topic nobody has typed before is planned here and created only if the row itself is good.
             $subjectId = null;
+            $create = [];
+            $plan = static function (string $table, array $values) use (&$create): string {
+                $id = Ids::uuidv7();
+                $create[] = [$table, ['id' => $id] + $values];
+                return $id;
+            };
+            $subjectFor = static function (string $sname) use ($subjects, $plan, $err): ?string {
+                $sname = SubjectDirectory::clean($sname);
+                if ($sname === '') { return null; }
+                if (mb_strlen($sname) > SubjectDirectory::MAX_NAME) { $err('subject', 'TOO_LONG'); return null; }
+                return $subjects[SubjectDirectory::key($sname)] ?? $plan('subjects', ['name' => $sname]);
+            };
             if ($e !== 'subjects') {
+                $tname = $e === 'topics' ? '' : SubjectDirectory::clean($d['topic'] ?? '');
                 $sname = $d['subject'] ?? '';
-                if ($sname !== '') { $subjectId = $subjects[self::key($sname)] ?? null; if ($subjectId === null) { $err('subject', 'SUBJECT_UNKNOWN'); } }
-                elseif ($e === 'topics') { $err('subject', 'REQUIRED'); }
+                if (SubjectDirectory::clean($sname) === '' && ($e === 'topics' || $tname !== '')) { $sname = SubjectDirectory::GENERAL; }
+                $subjectId = $subjectFor($sname);
                 $cols['subject_id'] = $subjectId;
             }
             if (!in_array($e, ['subjects', 'topics'], true)) {
-                $tname = $d['topic'] ?? '';
                 $cols['topic_id'] = null;
-                if ($tname !== '') {
-                    $cols['topic_id'] = $subjectId === null ? null : ($topics[$subjectId . '|' . self::key($tname)] ?? null);
-                    if ($cols['topic_id'] === null) { $err('topic', 'TOPIC_UNKNOWN'); }
+                if ($tname !== '' && $subjectId !== null) {
+                    if (mb_strlen($tname) > SubjectDirectory::MAX_NAME) { $err('topic', 'TOO_LONG'); }
+                    else { $cols['topic_id'] = $topics[$subjectId . '|' . SubjectDirectory::key($tname)] ?? $plan('topics', ['subject_id' => $subjectId, 'name' => $tname]); }
                 }
                 $cols['status'] = $status;
             }
@@ -232,25 +248,39 @@ final class ImportService
             }
 
             $duplicate = false;
+            $fresh = ['subjects' => null, 'topics' => null];
             if ($errors === []) {
                 $dupe = self::dupeKey($e, (string) $name, $subjectId, $date);
                 $duplicate = isset($seen[$dupe]);
                 if (!$duplicate) {
                     $seen[$dupe] = true;
                     $id = Ids::uuidv7();
+                    foreach ($create as [$table, $values]) {
+                        $inserts[] = [$table, $values];
+                        $fresh[$table] = $values['name'];
+                        $new[$table][] = $values['name'];
+                        if ($table === 'subjects') { $subjects[SubjectDirectory::key($values['name'])] = $values['id']; }
+                        else { $topics[$values['subject_id'] . '|' . SubjectDirectory::key($values['name'])] = $values['id']; }
+                    }
+                    if (in_array($e, ['subjects', 'topics'], true)) { $cols[$titleField] = SubjectDirectory::clean((string) $name); }
                     $inserts[] = [$e, ['id' => $id] + $cols];
-                    if ($e === 'subjects') { $subjects[self::key((string) $name)] = $id; }
-                    if ($e === 'topics') { $topics[$subjectId . '|' . self::key((string) $name)] = $id; }
+                    $rowsReady++;
+                    if ($e !== 'subjects' && $cols['subject_id'] !== null) { $used['subjects'][$cols['subject_id']] = true; }
+                    if (($cols['topic_id'] ?? null) !== null) { $used['topics'][$cols['topic_id']] = true; }
+                    if ($e === 'subjects') { $subjects[SubjectDirectory::key((string) $name)] = $id; }
+                    if ($e === 'topics') { $topics[$subjectId . '|' . SubjectDirectory::key((string) $name)] = $id; }
                 }
             }
-            $report[] = ['entity' => $e, 'row' => $row['row'], 'title' => mb_substr((string) $name, 0, 200), 'date' => Clock::iso($date), 'errors' => $errors, 'duplicate' => $duplicate];
+            $report[] = ['entity' => $e, 'row' => $row['row'], 'title' => mb_substr((string) $name, 0, 200), 'date' => Clock::iso($date), 'errors' => $errors, 'duplicate' => $duplicate, 'newSubject' => $fresh['subjects'], 'newTopic' => $fresh['topics']];
         }
 
         $invalid = count(array_filter($report, static fn(array $r): bool => $r['errors'] !== []));
-        $counts = ['total' => count($report), 'ready' => count($inserts), 'invalid' => $invalid, 'duplicate' => count(array_filter($report, static fn(array $r): bool => $r['duplicate'])), 'created' => 0];
+        $counts = ['total' => count($report), 'ready' => $rowsReady, 'invalid' => $invalid, 'duplicate' => count(array_filter($report, static fn(array $r): bool => $r['duplicate'])), 'created' => 0];
         if (!$dryRun) {
             if ($invalid > 0 && !$onlyValid) { throw new HttpException(422, 'IMPORT_HAS_ERRORS', 'Some rows have problems. Fix them or import only the good rows.'); }
-            $this->db->transaction(function () use ($inserts, $actor, $now): void {
+            $this->db->transaction(function () use ($inserts, $used, $actor, $now): void {
+                $directory = new SubjectDirectory($this->db, $this->audit);
+                foreach ($used as $table => $ids) { foreach (array_keys($ids) as $id) { $directory->revive($table, $actor->userId, (string) $id); } }
                 foreach ($inserts as [$e, $cols]) {
                     $cols += ['created_at' => $now, 'updated_at' => $now];
                     if (!in_array($e, ['subjects', 'topics'], true)) { $cols['created_by'] = $actor->userId; }
@@ -259,9 +289,9 @@ final class ImportService
                     $this->audit->audit($actor->userId, $e . '.created', rtrim($e, 's'), $cols['id'], ['via' => 'import']);
                 }
             });
-            $counts['created'] = count($inserts);
+            $counts['created'] = $rowsReady;
         }
-        return ['rows' => $report, 'counts' => $counts, 'ignored' => array_slice($ignored, 0, 20)];
+        return ['rows' => $report, 'counts' => $counts, 'ignored' => array_slice($ignored, 0, 20), 'newSubjects' => $new['subjects'], 'newTopics' => $new['topics']];
     }
 
     /** "Same item": a subject or topic by name; an assignment or exam by title and Tehran day; a resource by title and subject. */
@@ -272,7 +302,7 @@ final class ImportService
             'assignments', 'exams' => $date === null ? '' : (new \DateTimeImmutable($date, new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Asia/Tehran'))->format('Y-m-d'),
             default => '',
         };
-        return $entity . '|' . self::key($name) . '|' . $extra;
+        return $entity . '|' . (in_array($entity, ['subjects', 'topics'], true) ? SubjectDirectory::key($name) : self::key($name)) . '|' . $extra;
     }
 
     /** @return array<string, true> */

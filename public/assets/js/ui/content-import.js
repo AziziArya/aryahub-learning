@@ -44,10 +44,13 @@ export function importPanel({ entities, subjects }) {
     run.disabled = data.counts.ready === 0;
     report.replaceChildren(
       h('p', {}, `${T.summary}: ${faNumber(data.counts.total)} · ${T.ready}: ${faNumber(data.counts.ready)} · ${T.invalid}: ${faNumber(data.counts.invalid)} · ${T.duplicate}: ${faNumber(data.counts.duplicate)}`),
+      ...(data.newSubjects.length ? [h('p', { class: 'alert' }, `${T.newSubjects}: ${data.newSubjects.join('، ')}`)] : []),
+      ...(data.newTopics.length ? [h('p', { class: 'alert' }, `${T.newTopics}: ${data.newTopics.join('، ')}`)] : []),
       ...(data.ignored.length ? [h('p', { class: 'alert alert--warn' }, `${T.ignored}: ${data.ignored.join('، ')}`)] : []),
       h('div', { class: 'table-wrap' }, h('table', {}, h('thead', {}, h('tr', {}, [T.row, T.kind, fa.content.title, fa.content.when, T.result].map((x) => h('th', {}, x)))),
         h('tbody', {}, data.rows.map((r) => h('tr', {}, h('td', {}, faNumber(r.row)), h('td', {}, names[r.entity]), h('td', {}, h('bdi', {}, r.title || '—')), h('td', {}, h('bdi', {}, r.date ? formatDateTime(r.date) : '—')),
-          h('td', {}, r.errors.length ? h('ul', {}, r.errors.map((e) => h('li', { class: 'field__error' }, line(r, e)))) : (r.duplicate ? T.repeated : T.ok))))))),
+          h('td', {}, r.errors.length ? h('ul', {}, r.errors.map((e) => h('li', { class: 'field__error' }, line(r, e)))) : (r.duplicate ? T.repeated : T.ok),
+            r.newSubject ? h('div', { class: 'meta' }, `${T.newSubject}: `, h('bdi', {}, r.newSubject)) : null, r.newTopic ? h('div', { class: 'meta' }, `${T.newTopic}: `, h('bdi', {}, r.newTopic)) : null)))))),
       ...(data.counts.invalid ? [h('label', { class: 'check-row' }, onlyValid, T.onlyValid)] : []),
       h('div', { class: 'button-row' }, run));
   };

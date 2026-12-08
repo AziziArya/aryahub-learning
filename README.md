@@ -5,7 +5,7 @@
 Product spec: `docs/spec/platform.txt` and `docs/spec/BUILD_INSTRUCTIONS.md`.
 Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node.js, SSH, Docker, Redis or Composer at runtime.
 
-## Status (0.8.0)
+## Status (0.8.1)
 | Area | State |
 |---|---|
 | Foundation, authentication, one active device per student | Implemented |
@@ -20,7 +20,7 @@ Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node
 | AI generation inside the site, two-step sign-in | Not started |
 | Deployment | 0.6.0 deployed by the owner; 0.7.0 and 0.8.0 **not deployed or verified on the host** |
 
-Tests, local run for 0.8.0: 388 tests, 387 passed, 0 failed, 1 skipped, on PHP 8.3.37 and 8.4.28; `node --test tests/js/*.mjs` 23 passed (not part of CI). CI for 0.8.0: not run yet.
+Tests, local run for 0.8.1: 392 tests, 391 passed, 0 failed, 1 skipped, on PHP 8.3.37 and 8.4.28; `node --test tests/js/*.mjs` 25 passed (not part of CI). CI for 0.8.1: not run yet.
 
 ## Layout
 ```

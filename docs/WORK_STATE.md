@@ -48,3 +48,5 @@ Test command: `php tests/run.php` on PHP 8.3 and 8.4, `node --input-type=module 
 | 1 file upload (migration 017) | done | PHP 8.4.28: 382 tests, 381 passed, 1 skipped; headless Chrome upload by drop and paste at 1280px and 390px. Zip is not accepted (not needed). |
 | 2 bulk import, chatbot entry, copy | done | no migration |\n| 3 keyboard forms, searchable subject, bulk change | done | no migration |
 | final: 0.8.0, docs, zip | done | PHP 8.4.28 and 8.3.37: 388 tests, 387 passed, 1 skipped; node tests 23/0; headless Chrome before and after migration 017 |
+
+0.8.1: subjects and topics by name, subject merge; no migration. PHP 8.4.28 and 8.3.37: 392 tests, 391 passed, 1 skipped; node tests 25/0.

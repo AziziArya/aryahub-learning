@@ -24,6 +24,8 @@ use AryaHub\Modules\Academic\FileController;
 use AryaHub\Modules\Academic\FileService;
 use AryaHub\Modules\Academic\ImportController;
 use AryaHub\Modules\Academic\ImportService;
+use AryaHub\Modules\Academic\MergeController;
+use AryaHub\Modules\Academic\SubjectDirectory;
 use AryaHub\Core\Settings;
 use AryaHub\Modules\Admin\MyData;
 use AryaHub\Modules\Admin\SiteStatus;
@@ -320,6 +322,7 @@ final class App
         $r->add('GET', '/api/admin/status', $analyticsC->status(...), $admin + ['rateLimit' => [30, 60]]);
         // Research datasets (pseudonymous). 10 exports per hour per admin; each one is audited.
         $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
+        $r->add('POST', '/api/admin/subjects/{id}/merge', (new MergeController(new SubjectDirectory($db, $audit)))->run(...), $admin + ['rateLimit' => [30, 60]]);
         $r->add('POST', '/api/admin/content/bulk', (new BulkController($db, $audit))->run(...), $admin + ['rateLimit' => [60, 60]]);
         $r->add('POST', '/api/admin/import', $importC->run(...), $admin + ['rateLimit' => [30, 60]]);
         $r->add('GET', '/api/admin/import/template/{entity}', $importC->template(...), $admin);

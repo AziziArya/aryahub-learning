@@ -54,9 +54,10 @@ final class ImportTest extends ApiTestCase
         $this->import($adm, ['entity' => 'subjects', 'text' => "نام\nریاضی", 'dryRun' => false]);
         $table = "عنوان\tدرس\tمهلت\tرنگ\nالف\tریاضی\t۱۴۰۵/۰۹/۲۵\tx\nب\tشیمی\t1405/09/25\t\nج\t\tفردا\t\nالف\tریاضی\t1405/09/25\t";
         $r = $this->import($adm, ['entity' => 'assignments', 'text' => $table]);
-        $this->assertSame(['total' => 4, 'ready' => 1, 'invalid' => 2, 'duplicate' => 1, 'created' => 0], $r['counts']);
+        $this->assertSame(['total' => 4, 'ready' => 2, 'invalid' => 1, 'duplicate' => 1, 'created' => 0], $r['counts']);
         $this->assertSame(['رنگ'], $r['ignored']);
-        $this->assertSame('SUBJECT_UNKNOWN', $r['rows'][1]['errors'][0]['code']);
+        $this->assertSame('شیمی', $r['rows'][1]['newSubject']);
+        $this->assertSame(1, $this->count('SELECT COUNT(*) FROM subjects'), 'a preview creates nothing');
         $this->assertSame(['field' => 'dueDate', 'code' => 'BAD_DATE', 'value' => 'فردا'], $r['rows'][2]['errors'][0]);
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM assignments'));
 
@@ -64,8 +65,9 @@ final class ImportTest extends ApiTestCase
         $this->assertSame('IMPORT_HAS_ERRORS', $this->json($refused, 422)['error']['code']);
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM assignments'));
         $done = $this->import($adm, ['entity' => 'assignments', 'text' => $table, 'dryRun' => false, 'onlyValid' => true, 'status' => 'published']);
-        $this->assertSame(1, $done['counts']['created']);
-        $this->assertSame('2026-12-16 20:29:00.000', $this->db->value('SELECT due_at FROM assignments'));
+        $this->assertSame(2, $done['counts']['created']);
+        $this->assertSame(2, $this->count('SELECT COUNT(*) FROM subjects'));
+        $this->assertSame('2026-12-16 20:29:00.000', $this->db->value("SELECT due_at FROM assignments WHERE title = 'الف'"));
         $this->assertSame(0, $this->import($adm, ['entity' => 'assignments', 'text' => $table])['counts']['ready'], 'running it again creates nothing');
     }
 

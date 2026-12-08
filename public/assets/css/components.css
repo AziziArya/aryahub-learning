@@ -315,3 +315,9 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .meter { inline-size: 100%; accent-color: var(--indigo); }
 .field__error:empty { display: none; }
 .check-row { display: flex; align-items: center; gap: var(--s-2); }
+
+/* combobox */
+.combo { position: relative; display: grid; gap: var(--s-1); }
+.combo__list { margin: 0; padding: var(--s-1); list-style: none; max-block-size: 15rem; overflow-y: auto; border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--leaf); }
+.combo__option { padding: var(--s-2) var(--s-3); border-radius: var(--r-control); cursor: pointer; overflow-wrap: anywhere; }
+.combo__option:hover, .combo__option[aria-selected="true"] { background: var(--indigo-soft); }
