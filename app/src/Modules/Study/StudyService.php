@@ -56,12 +56,12 @@ final class StudyService
         return $out;
     }
 
-    /** @param array<string, mixed> $changes validated @return array<string, mixed> */
-    public function saveSettings(string $uid, array $changes): array
+    /** The administrator may choose every look; students go by their level. @param array<string, mixed> $changes validated @return array<string, mixed> */
+    public function saveSettings(string $uid, array $changes, bool $admin = false): array
     {
         if (!$this->available()) { throw HttpException::conflict('MIGRATION_PENDING', 'The study room settings need database migration ' . self::MIGRATION . '.'); }
         $current = $this->settings($uid);
-        $this->rewards->assertOpen($uid, $changes, $current);
+        if (!$admin) { $this->rewards->assertOpen($uid, $changes, $current); }
         $all = array_replace($current, $changes);
         $this->db->exec('INSERT INTO study_prefs (user_id, settings, updated_at) VALUES (?,?,?) ON DUPLICATE KEY UPDATE settings = VALUES(settings), updated_at = VALUES(updated_at)',
             [$uid, json_encode($all, JSON_THROW_ON_ERROR), Clock::db()]);
@@ -70,7 +70,7 @@ final class StudyService
     }
 
     /** @param array<string, mixed> $in validated @return array<string, mixed> */
-    public function start(string $uid, array $in): array
+    public function start(string $uid, array $in, bool $admin = false): array
     {
         $rhythm = $in['rhythm'];
         $subject = $in['subjectId'] ?? null;
@@ -90,7 +90,7 @@ final class StudyService
                     [$session['id'], $uid, $rhythm, $break, $intention === '' ? null : $intention, $in['mood'] ?? null, $subject, Clock::db()]);
             }
         });
-        return $this->state($uid);
+        return $this->state($uid, $admin);
     }
 
     /** @return array<string, mixed>|null */
@@ -103,14 +103,14 @@ final class StudyService
     }
 
     /** @return array<string, mixed> what the room shows when it opens */
-    public function state(string $uid): array
+    public function state(string $uid, bool $admin = false): array
     {
         // Cron may not be set up: old presence rows also go whenever anyone opens the room (one indexed DELETE).
         $this->presence->purge();
         $current = $this->focus->current($uid);
         if ($current !== null && in_array($current['timerType'], ['short_break', 'long_break'], true)) { $current = null; }
         return ['available' => $this->available(), 'worldAvailable' => $this->world->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id']), 'plant' => $this->world->plantOf($uid, $current['id'])],
-            'level' => $this->rewards->level($uid)['level'], 'locks' => StudyRewards::LOCKS, 'togetherAvailable' => $this->available() && $this->presence->available(),
+            'level' => $this->rewards->level($uid)['level'], 'locks' => $admin ? [] : StudyRewards::LOCKS, 'togetherAvailable' => $this->available() && $this->presence->available(),
             'today' => $this->today($uid), 'bestDayMinutes' => $this->bestDay($uid), 'serverTime' => Clock::iso(Clock::db())];
     }
 

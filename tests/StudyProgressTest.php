@@ -100,6 +100,20 @@ final class StudyProgressTest extends ApiTestCase
         $this->assertSame(409, $s->put('/api/study/settings', ['scene' => 'city'])->status);
     }
 
+    public function testTheAdministratorHasEveryLookAndAStudentDoesNot(): void
+    {
+        $admin = $this->admin(); $student = $this->student();
+        $this->assertSame([], $this->json($admin->get('/api/study'))['locks']);
+        $this->assertTrue($this->json($student->get('/api/study'))['locks'] !== []);
+        foreach (\AryaHub\Modules\Study\StudyRewards::LOCKS as $key => $values) {
+            foreach (array_keys($values) as $value) {
+                $this->assertSame($value, $this->json($admin->put('/api/study/settings', [$key => $value]))['settings'][$key]);
+                $this->assertSame(409, $student->put('/api/study/settings', [$key => $value])->status, "$key $value");
+            }
+        }
+        $this->assertSame(1, $this->json($student->get('/api/study'))['level']);
+    }
+
     public function testStudyingTogetherIsOptInAnonymousAndShortLived(): void
     {
         $this->at('2026-12-01 06:00:00');

@@ -36,6 +36,7 @@ export function progressPanel({ together }) {
       h('p', { class: 'meta facts' }, facts([streak.todayDone ? T.streakDone : T.streakNeed, streak.shieldLeft ? T.shieldLeft : T.shieldUsed, `${T.streakBest}: ${faNumber(streak.best)}`])),
       h('p', { class: 'meta' }, T.streakRule),
       h('h3', {}, T.rewards),
+      rewards.length ? null : h('p', { class: 'meta' }, T.allOpen),
       h('ul', { class: 'rewards' }, rewards.map((r) => h('li', { class: r.need <= level.level ? 'is-done' : '' },
         h('span', {}, `${r.kind}: ${r.name}`),
         h('span', { class: 'meta' }, r.need <= level.level ? T.opened : `${T.opensAt} ${faNumber(r.need)}`)))),

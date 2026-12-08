@@ -21,7 +21,11 @@ final class StudyController
         return $p['id'];
     }
 
-    public function show(Request $r): Response { return Response::json($this->study->state($this->me($r)->userId)); }
+    public function show(Request $r): Response
+    {
+        $me = $this->me($r);
+        return Response::json($this->study->state($me->userId, $me->isAdmin()));
+    }
 
     public function settings(Request $r): Response
     {
@@ -29,7 +33,8 @@ final class StudyController
         foreach (StudyService::SETTINGS as $k => $allowed) { $rules[$k] = ['type' => 'string', 'enum' => $allowed]; }
         foreach (StudyService::FLAGS as $k => $_) { $rules[$k] = ['type' => 'bool']; }
         foreach (StudyService::NUMBERS as $k => [$min, $max]) { $rules[$k] = ['type' => 'int', 'min' => $min, 'max' => $max]; }
-        return Response::json(['settings' => $this->study->saveSettings($this->me($r)->userId, Validator::validate($r->json(), $rules))]);
+        $me = $this->me($r);
+        return Response::json(['settings' => $this->study->saveSettings($me->userId, Validator::validate($r->json(), $rules), $me->isAdmin())]);
     }
 
     public function start(Request $r): Response
@@ -42,7 +47,8 @@ final class StudyController
             'intention' => ['type' => 'string', 'max' => 140], 'mood' => ['type' => 'string', 'enum' => StudyService::MOODS],
             'subjectId' => $uuid, 'taskId' => $uuid, 'assignmentId' => $uuid,
         ]);
-        return Response::json($this->study->start($this->me($r)->userId, $in), 201);
+        $me = $this->me($r);
+        return Response::json($this->study->start($me->userId, $in, $me->isAdmin()), 201);
     }
 
     public function summary(Request $r, array $p): Response { return Response::json(['summary' => $this->study->summary($this->me($r)->userId, self::id($p))]); }
