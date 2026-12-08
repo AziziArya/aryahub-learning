@@ -5,5 +5,9 @@ export const studyApi = {
   saveSettings: (body) => api.put('/api/study/settings', body),
   start: (body) => api.post('/api/study/sessions', body),
   summary: (id) => api.get(`/api/study/sessions/${encodeURIComponent(id)}/summary`),
+  garden: () => api.get('/api/study/garden'),
+  mixes: () => api.get('/api/study/mixes'),
+  saveMix: (name, levels) => api.put('/api/study/mixes', { name, levels }),
+  deleteMix: (id) => api.delete(`/api/study/mixes/${encodeURIComponent(id)}`),
   reflect: (id, reflection) => api.put(`/api/study/sessions/${encodeURIComponent(id)}/reflection`, { reflection }),
 };

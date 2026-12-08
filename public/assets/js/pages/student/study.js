@@ -13,6 +13,10 @@ import { createClock } from '../../ui/study/clocks.js';
 import { openingForm, closingScreen } from '../../ui/study/ritual.js';
 import * as chime from '../../ui/study/chime.js';
 import { stage } from '../../ui/study/stage.js';
+import { createScene } from '../../ui/study/scene.js';
+import { createMixer } from '../../ui/study/mixer.js';
+import { gardenPanel, plantArt } from '../../ui/study/garden.js';
+import { stageOf } from '../../core/garden.js';
 import { confirmDialog } from '../../ui/feedback.js';
 
 export const title = fa.study.title;
@@ -32,6 +36,8 @@ export async function render() {
   ]);
   let { settings, session, today } = state;
   const available = state.available;
+  const worldAvailable = state.worldAvailable;
+  const saved = worldAvailable ? await studyApi.mixes().then((d) => d.mixes).catch(() => []) : [];
   let snapshot = null;
   let rest = kept(BREAK_KEY);
   let belled = false;
@@ -50,14 +56,44 @@ export async function render() {
   fullButton.addEventListener('click', () => screen.toggleFull());
 
   const fail = (error) => { message.textContent = messageFor(error); };
-  const paint = () => { room.dataset.color = settings.color; room.dataset.size = settings.size; };
+  const scene = createScene();
+  const mixer = createMixer({ available: worldAvailable, mixes: saved });
+  const garden = worldAvailable ? gardenPanel() : null;
+  const refreshGarden = () => { if (garden) { studyApi.garden().then((d) => garden.show(d)).catch(fail); } };
+  const growing = h('div', { class: 'study__plant' });
+  let plantShown = '';
+  const showPlant = (progress) => {
+    const plant = session?.plant;
+    const key = plant ? `${session.id}:${stageOf('growing', progress)}` : '';
+    if (key === plantShown) { return; }
+    plantShown = key;
+    growing.replaceChildren(...(plant ? [plantArt(plant.species, 'growing', progress)] : []));
+  };
+  const paint = () => {
+    room.dataset.color = settings.color;
+    room.dataset.size = settings.size;
+    room.dataset.scene = settings.scene;
+    scene.set(settings.scene, settings.power);
+  };
 
   // ---- sound: only after the first touch ----
+  // a refusal is only reported when a sound was really wanted: the end of a count, or the test button
+  const refusal = (result) => (result === 'unsupported' ? T.soundUnsupported : T.soundBlocked);
   const wake = async () => {
     if (!settings.chime || chime.ready()) { return; }
+    if (await chime.unlock() === 'ready') { plan(); }
+  };
+  const ringNow = async () => {
     const result = await chime.unlock();
-    soundNote.textContent = result === 'ready' ? '' : (result === 'unsupported' ? T.soundUnsupported : T.soundBlocked);
-    if (result === 'ready') { plan(); }
+    if (result === 'ready') { chime.ringIn(0, settings.volume); return ''; }
+    return refusal(result);
+  };
+  const testBell = async () => {
+    const result = await chime.unlock();
+    if (result !== 'ready') { bellNote.textContent = refusal(result); return; }
+    bellNote.textContent = '';
+    chime.test(settings.volume);
+    plan();
   };
   room.addEventListener('pointerdown', wake);
   room.addEventListener('keydown', wake);
@@ -67,7 +103,7 @@ export async function render() {
   const plan = () => {
     chime.cancel();
     belled = false;
-    if (settings.chime && running()) { belled = chime.ringIn(left(Date.now())); }
+    if (settings.chime && running()) { belled = chime.ringIn(left(Date.now()), settings.volume); }
   };
 
   let wallShown = '';
@@ -85,11 +121,13 @@ export async function render() {
       const planned = session ? session.plannedSeconds : rest.minutes * 60;
       mode.textContent = session ? (session.status === 'paused' ? T.paused : T.focusing) : T.onBreak;
       clock.update(settings.face, { values: pieces(seconds, settings.seconds), seconds, showSeconds: settings.seconds, hands: null, progress: progressOf(seconds, planned), label: T.remaining });
+      showPlant(progressOf(seconds, planned));
       if (seconds === 0 && running()) { ended(); }
     } else {
       mode.textContent = T.idle;
       clock.update(settings.face, { values: settings.seconds ? [wall.hour, wall.minute, second] : [wall.hour, wall.minute], seconds: second, showSeconds: settings.seconds,
         hands: { hour: wall.hour, minute: wall.minute, second }, progress: second / 60, label: T.now });
+      showPlant(0);
     }
   };
 
@@ -164,6 +202,7 @@ export async function render() {
         onDone: done,
       }));
       announce(summary.status === 'completed' ? T.finished : T.stopped);
+      refreshGarden();
       tick();
     } catch (error) {
       keep(SESSION_KEY, null);
@@ -176,14 +215,16 @@ export async function render() {
   async function ended() {
     if (settling) { return; }
     settling = true;
-    if (!belled && settings.chime) { chime.ringIn(0); }
+    // the bell was placed in advance; if that never happened (or the sound was cut off), try now and say if it is refused
+    const refused = settings.chime && !(belled && chime.ready()) ? await ringNow() : '';
+    soundNote.textContent = refused;
     if (rest && !session) {
       rest = null;
       keep(BREAK_KEY, null);
       announce(T.breakOver);
       show();
       message.textContent = '';
-      soundNote.textContent = T.breakOver;
+      soundNote.textContent = [T.breakOver, refused].filter(Boolean).join(' ');
     } else if (session) {
       try {
         const id = session.id;
@@ -199,7 +240,7 @@ export async function render() {
     settings = { ...settings, ...patch };
     paint();
     tick();
-    if ('chime' in patch) { await wake(); plan(); }
+    if ('chime' in patch || 'volume' in patch) { await wake(); plan(); }
     if (!available) { return; }
     try { await studyApi.saveSettings(patch); } catch (error) { fail(error); }
   };
@@ -213,22 +254,27 @@ export async function render() {
     el.checked = settings[key];
     return h('label', { class: 'check' }, el, T.settingNames[key]);
   };
+  const bellNote = h('p', { class: 'field__error', role: 'status' });
   const look = h('details', { class: 'study-panel' }, h('summary', {}, T.look),
-    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds'), check('chime')),
+    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds'), choose('power', T.powers), worldAvailable ? choose('plant', T.species) : null),
+    h('div', { class: 'study-fields' }, check('chime'), choose('volume', T.volumes),
+      h('div', { class: 'study-bell' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: testBell }, T.testBell), h('span', { class: 'meta' }, T.testBellHint)), bellNote),
+    h('p', { class: 'meta' }, T.bellWhen),
     h('p', { class: 'meta' }, T.bellLimit),
     available ? null : h('p', { class: 'meta' }, T.settingsNotKept));
 
   room.append(
     h('h1', { class: 'study__title' }, T.title),
-    mode, clock.el, wallClock, todayLine,
-    h('div', { class: 'button-row' }, fullButton),
-    message, soundNote, panel, look);
+    h('div', { class: 'study__view' }, scene.el, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine), growing),
+    h('div', { class: 'study__bar' }, choose('scene', T.scenes), fullButton),
+    message, soundNote, panel, mixer.el, garden?.el ?? null, look);
 
   paint();
   showToday();
   if (session) { adopt(state); }
   if (rest && breakRemaining(rest, Date.now()) === 0) { rest = null; keep(BREAK_KEY, null); }
   show();
+  refreshGarden();
   const pending = kept(SESSION_KEY);
   if (!session && pending) { await close(pending); }
 
@@ -249,6 +295,8 @@ export async function render() {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', resync);
     chime.cancel();
+    mixer.destroy();
+    scene.destroy();
     screen.destroy();
   }, 250);
 

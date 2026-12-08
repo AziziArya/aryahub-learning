@@ -26,13 +26,17 @@ final class StudyService
         'color' => ['saffron', 'indigo', 'sage', 'clay', 'paper'],
         'size' => ['medium', 'small', 'large'],
         'rhythm' => ['pomodoro', 'deep', 'custom'],
+        'scene' => ['none', 'rain', 'cafe', 'fireplace', 'library', 'forest', 'city'],
+        'power' => ['auto', 'low', 'full'],
+        'plant' => StudyWorld::SPECIES,
+        'volume' => ['medium', 'soft', 'loud'],
     ];
     public const FLAGS = ['seconds' => true, 'chime' => true];
     public const NUMBERS = ['focusMinutes' => [5, 180, 30], 'breakMinutes' => [1, 60, 5]];
 
     private ?bool $available = null;
 
-    public function __construct(private readonly Database $db, private readonly FocusService $focus) {}
+    public function __construct(private readonly Database $db, private readonly FocusService $focus, private readonly StudyWorld $world) {}
 
     public function available(): bool
     {
@@ -76,6 +80,7 @@ final class StudyService
 
         $this->db->transaction(function () use ($uid, $focus, $rhythm, $break, $intention, $in, $subject): void {
             $session = $this->focus->start($uid, $focus);
+            $this->world->plant($uid, $session['id'], $this->settings($uid)['plant']);
             if ($this->available()) {
                 $this->db->exec('INSERT INTO study_sessions (focus_session_id, user_id, rhythm, break_minutes, intention, mood, subject_id, created_at) VALUES (?,?,?,?,?,?,?,?)',
                     [$session['id'], $uid, $rhythm, $break, $intention === '' ? null : $intention, $in['mood'] ?? null, $subject, Clock::db()]);
@@ -98,7 +103,7 @@ final class StudyService
     {
         $current = $this->focus->current($uid);
         if ($current !== null && in_array($current['timerType'], ['short_break', 'long_break'], true)) { $current = null; }
-        return ['available' => $this->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id'])],
+        return ['available' => $this->available(), 'worldAvailable' => $this->world->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id']), 'plant' => $this->world->plantOf($uid, $current['id'])],
             'today' => $this->today($uid), 'serverTime' => Clock::iso(Clock::db())];
     }
 
@@ -149,7 +154,7 @@ final class StudyService
             // a record needs something to beat: the first day of all is not one
             'record' => ['bestDayMinutes' => intdiv(max($bestBefore, $todaySeconds), 60), 'newBestDay' => $counted && $bestBefore > 0 && $todaySeconds > $bestBefore,
                 'longestMinutes' => intdiv(max($longestBefore, $counted ? $seconds : 0), 60), 'newLongest' => $counted && $longestBefore > 0 && $seconds > $longestBefore],
-            'study' => $this->details($id),
+            'study' => $this->details($id), 'plant' => $this->world->plantOf($uid, $id),
         ];
     }
 

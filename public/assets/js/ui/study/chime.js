@@ -1,3 +1,5 @@
+import { BELL_PEAK } from '../../core/audio-noise.js';
+
 // A soft bell made with Web Audio. Nothing is created before the first touch or key press (browser rule and ours);
 // the bell is placed on the audio clock in advance, which also rings in a background tab where the browser allows it.
 let context = null;
@@ -18,17 +20,20 @@ export async function unlock() {
 }
 
 export const ready = () => context !== null && context.state === 'running' && !blocked;
+/** The one audio context of the room; null before the first successful unlock(). */
+export const audio = () => context;
 
-function bell(at) {
+function bell(at, volume = 'medium') {
+  const peak = BELL_PEAK[volume] ?? BELL_PEAK.medium;
   return [[660, 0], [880, 0.35], [1320, 0.7]].map(([frequency, delay]) => {
     const tone = context.createOscillator();
-    const volume = context.createGain();
+    const level = context.createGain();
     tone.type = 'sine';
     tone.frequency.value = frequency;
-    volume.gain.setValueAtTime(0.0001, at + delay);
-    volume.gain.exponentialRampToValueAtTime(0.18, at + delay + 0.05);
-    volume.gain.exponentialRampToValueAtTime(0.0001, at + delay + 1.6);
-    tone.connect(volume).connect(context.destination);
+    level.gain.setValueAtTime(0.0001, at + delay);
+    level.gain.exponentialRampToValueAtTime(peak, at + delay + 0.05);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + delay + 1.6);
+    tone.connect(level).connect(context.destination);
     tone.start(at + delay);
     tone.stop(at + delay + 1.7);
     return tone;
@@ -41,9 +46,16 @@ export function cancel() {
 }
 
 /** @returns {boolean} true when the bell is now waiting on the audio clock */
-export function ringIn(seconds) {
+export function ringIn(seconds, volume) {
   cancel();
   if (!ready()) { return false; }
-  planned = bell(context.currentTime + Math.max(0, seconds));
+  planned = bell(context.currentTime + Math.max(0, seconds), volume);
+  return true;
+}
+
+/** Rings once right now and leaves the bell waiting for the session alone. */
+export function test(volume) {
+  if (!ready()) { return false; }
+  bell(context.currentTime + 0.02, volume);
   return true;
 }

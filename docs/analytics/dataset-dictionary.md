@@ -285,3 +285,5 @@ No new table or column. Admin create/update calls accept `subjectName` / `topicN
 ## Study room (0.9.0, migration 018)
 
 `study_prefs`: the student's clock and rhythm settings. `study_sessions`: per focus session the rhythm, break length, optional one-line intention, mood, a 1-5 reflection and an optional subject. Study time itself is the existing `focus_sessions` row and its existing events. Intention, mood and reflection are **not** part of any research export and are not shown to the administrator. They are listed on "My data", included in the JSON copy and deleted with the account. Breaks are not recorded.
+
+Study room, migration 019 (not part of any research export): `study_mixes` holds the sound mixes a student saved (name, level per sound); `study_plants` holds which plant a room session was given. Whether it grew or withered is computed from `focus_sessions`. Both appear in the student's own data copy and are deleted with the account.

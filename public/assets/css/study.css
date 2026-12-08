@@ -55,5 +55,41 @@
 .study-score { flex: 1; min-block-size: var(--control); border: 1.5px solid var(--line-strong); border-radius: var(--r-control); background: var(--leaf); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .study-score[aria-pressed="true"] { border-color: var(--saffron); background: var(--saffron-soft); }
 
+.study__view { position: relative; display: grid; justify-items: center; align-content: start; inline-size: 100%; min-inline-size: 0; }
+.study__face { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-2); max-inline-size: 100%; }
+.study-scene { display: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.study__plant { inline-size: 5.5rem; z-index: 1; }
+.study__plant:empty { display: none; }
+.plant { display: block; inline-size: 100%; block-size: auto; }
+
+/* with a scene the view is a window of its own: always light text on the night picture, in both themes */
+.study:not([data-scene="none"]) .study__view { --ink: #FFFCF5; --ink-2: #F1ECDF; --ink-3: #D9D3C4; --leaf: rgba(9, 13, 24, 0.55); --line: rgba(255, 255, 255, 0.22); --line-strong: rgba(255, 255, 255, 0.45); --study-accent: var(--study-on-ink); color: var(--ink); block-size: clamp(32rem, 82vh, 46rem); inline-size: min(100%, 60rem); border-radius: var(--r-card); overflow: hidden; background: #0A1020; }
+.study:not([data-scene="none"]) .study-scene { display: block; }
+.study:not([data-scene="none"]) .study__face { inline-size: 100%; padding-block: var(--s-4) var(--s-6); background: radial-gradient(ellipse at center, rgba(5, 8, 18, 0.66) 0%, rgba(5, 8, 18, 0.42) 45%, rgba(5, 8, 18, 0) 72%); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.study:not([data-scene="none"]) .study__face p { color: var(--ink); }
+.study:not([data-scene="none"]) .clock { min-block-size: calc(7rem * var(--study-size)); }
+.study:not([data-scene="none"]) .clock__digital { font-size: calc(clamp(2.75rem, 15vw, 6rem) * var(--study-size)); }
+.study:not([data-scene="none"]) .flip__card { font-size: calc(clamp(2rem, 12vw, 5rem) * var(--study-size)); }
+.study:not([data-scene="none"]) .dial { inline-size: calc(min(50vw, 14rem) * var(--study-size)); }
+.study:not([data-scene="none"]) .ring-clock { inline-size: calc(min(54vw, 15rem) * var(--study-size)); }
+.study:not([data-scene="none"]) .study__plant { position: absolute; inset-block-end: var(--s-3); inset-inline-start: var(--s-3); padding: var(--s-1); border-radius: var(--r-3); background: rgba(9, 13, 24, 0.6); }
+.study:fullscreen:not([data-scene="none"]) { padding: 0 0 var(--s-5); }
+.study--cover:not([data-scene="none"]) { padding: 0 0 var(--s-5); }
+.study:fullscreen:not([data-scene="none"]) .study__view, .study--cover:not([data-scene="none"]) .study__view { inline-size: 100%; block-size: 100vh; border-radius: 0; flex: none; }
+
+.study__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: var(--s-3); }
+.study__bar .field { min-inline-size: 12rem; text-align: start; }
+.study-bell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.mixer__row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; align-items: center; gap: var(--s-2); }
+.mixer__row input { inline-size: 100%; min-block-size: var(--target); accent-color: var(--saffron); }
+.mixer__value { text-align: end; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mixer__saved { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.mixer__chip { display: inline-flex; gap: var(--s-1); }
+.garden { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: var(--s-2); }
+.garden__plot { margin: 0; padding: var(--s-1); border: 1px solid var(--line); border-radius: var(--r-3); text-align: center; }
+.garden__plot figcaption { color: var(--ink-3); font-size: var(--fs-label); }
+.study-plant-result { display: grid; justify-items: center; text-align: center; }
+.study-plant-result .plant { inline-size: 8rem; }
+
 @media (prefers-reduced-motion: reduce) { .flip__card--turn { animation: none; } }
 :root[data-motion="reduce"] .flip__card--turn { animation: none; }

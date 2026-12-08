@@ -14,6 +14,7 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `016_study_groups.sql` | `study_groups`, `study_group_members`, `study_group_quizzes`, `weekly_challenges` | study groups and weekly challenge (search works) |
 | `017_content_files.sql` | `content_files` | file attachments (content forms, bulk import and bulk changes work without it) |
 | `018_study_room.sql` | `study_prefs`, `study_sessions` | study room settings, intention, state of mind and reflection (the clock and the timer work without it) |
+| `019_study_world.sql` | `study_mixes`, `study_plants` | saved sound mixes and the study garden (scenes and sounds work without it) |
 
 `007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
@@ -30,6 +31,10 @@ If a file fails, the earlier ones stay applied and their features work; note the
 
 ## Rolling back
 In phpMyAdmin on the learning database. Run the `DELETE` line first (the application stops using the table), then the `DROP`. The data in those tables is lost; nothing else is touched.
+
+    -- 019  (saved mixes and the garden are lost; focus sessions stay)
+    DELETE FROM schema_migrations WHERE name = '019_study_world.sql';
+    DROP TABLE study_plants, study_mixes;
 
     -- 018  (focus sessions and their minutes stay; only the room's own data is lost)
     DELETE FROM schema_migrations WHERE name = '018_study_room.sql';

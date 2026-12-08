@@ -21,6 +21,7 @@ use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
 use AryaHub\Modules\Study\StudyController;
 use AryaHub\Modules\Study\StudyService;
+use AryaHub\Modules\Study\StudyWorld;
 use AryaHub\Modules\Academic\BulkController;
 use AryaHub\Modules\Academic\FileController;
 use AryaHub\Modules\Academic\FileService;
@@ -289,12 +290,17 @@ final class App
         $r->add('PATCH', '/api/admin/suggestions/{id}', $sugC->adminUpdate(...), $admin);
 
         // study room (the timer itself is the existing focus session)
-        $studyC = new StudyController(new StudyService($db, $focus));
+        $world = new StudyWorld($db);
+        $studyC = new StudyController(new StudyService($db, $focus, $world), $world);
         $r->add('GET', '/api/study', $studyC->show(...));
         $r->add('PUT', '/api/study/settings', $studyC->settings(...), ['rateLimit' => [60, 60]]);
         $r->add('POST', '/api/study/sessions', $studyC->start(...), ['rateLimit' => [30, 60]]);
         $r->add('GET', '/api/study/sessions/{id}/summary', $studyC->summary(...));
         $r->add('PUT', '/api/study/sessions/{id}/reflection', $studyC->reflect(...));
+        $r->add('GET', '/api/study/garden', $studyC->garden(...));
+        $r->add('GET', '/api/study/mixes', $studyC->mixes(...));
+        $r->add('PUT', '/api/study/mixes', $studyC->saveMix(...), ['rateLimit' => [30, 60]]);
+        $r->add('DELETE', '/api/study/mixes/{id}', $studyC->deleteMix(...));
 
         // gamification (read-only for students)
         $r->add('GET', '/api/gamification', $gamC->overview(...));

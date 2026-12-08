@@ -11,7 +11,7 @@ use AryaHub\Http\Validator;
 
 final class StudyController
 {
-    public function __construct(private readonly StudyService $study) {}
+    public function __construct(private readonly StudyService $study, private readonly StudyWorld $world) {}
 
     private function me(Request $r): Principal { return $r->principal ?? throw HttpException::unauthorized(); }
 
@@ -53,4 +53,16 @@ final class StudyController
         $this->study->reflect($this->me($r)->userId, self::id($p), $in['reflection']);
         return Response::json(['saved' => true]);
     }
+
+    public function garden(Request $r): Response { return Response::json($this->world->garden($this->me($r)->userId)); }
+
+    public function mixes(Request $r): Response { return Response::json($this->world->mixes($this->me($r)->userId)); }
+
+    public function saveMix(Request $r): Response
+    {
+        $in = Validator::validate($r->json(), ['name' => ['type' => 'string', 'required' => true, 'max' => 40], 'levels' => ['type' => 'any', 'required' => true]]);
+        return Response::json($this->world->saveMix($this->me($r)->userId, $in['name'], $in['levels']));
+    }
+
+    public function deleteMix(Request $r, array $p): Response { return Response::json($this->world->deleteMix($this->me($r)->userId, self::id($p))); }
 }

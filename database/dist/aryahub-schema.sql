@@ -724,6 +724,29 @@ CREATE TABLE study_sessions (
   CONSTRAINT fk_study_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_study_subject FOREIGN KEY (subject_id) REFERENCES subjects(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+-- 019_study_world.sql
+-- Study room, living world: saved sound mixes, and which plant a room session grows. Whether it grew or withered is read
+-- from focus_sessions, never stored. Additive only.
+CREATE TABLE study_mixes (
+  id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  levels TEXT NOT NULL,                   -- JSON: channel => 1..100
+  updated_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_study_mix_name (user_id, name),
+  CONSTRAINT fk_study_mix_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
+CREATE TABLE study_plants (
+  focus_session_id UUID NOT NULL,
+  user_id UUID NOT NULL,
+  species VARCHAR(20) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  PRIMARY KEY (focus_session_id),
+  KEY idx_study_plants_user (user_id, created_at),
+  CONSTRAINT fk_study_plant_focus FOREIGN KEY (focus_session_id) REFERENCES focus_sessions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_study_plant_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('001_identity.sql', 'c3181d1ae15cc8a6615803d737bc5285334f26e32387b48911f60aaec93bfcf8', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('002_academic.sql', 'f1b77cb9131babfcd20feeb10774b133dd111855e82b13f7f694111f7f98c83f', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('003_quizzes.sql', 'fb5d125e613882af3c7a9a42686aa5a9a214b280b098117f40b689c45b78dadb', UTC_TIMESTAMP(3))$$
@@ -741,6 +764,7 @@ INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('015_planner.
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('016_study_groups.sql', '7d5aa5e78f96db700baa3b9a59b964ed318e44d9e74cb5d5b717558ab6c7dd5b', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('017_content_files.sql', '789a3d5491ff466640d011e4df0435df1fd9c974c5e5783038035f9d1ff92d96', UTC_TIMESTAMP(3))$$
 INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('018_study_room.sql', 'f71c1974e6a7323cfe30e81c91bc4b89fa9311ceb023bfdf0591db603c0df226', UTC_TIMESTAMP(3))$$
+INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('019_study_world.sql', '0310c04282b2c063363d4832c29ec3bf2264161f234bd37d91d3ee77f584c7e8', UTC_TIMESTAMP(3))$$
 -- optional: 007_integrity_triggers.optional.sql
 -- OPTIONAL migration: database-level immutability of published quiz versions.
 -- Needs the TRIGGER privilege, and on hosts with binary logging also SUPER or log_bin_trust_function_creators=1.

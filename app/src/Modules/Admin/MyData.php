@@ -40,6 +40,8 @@ final class MyData
         'reviewNotebook' => ['review_items', 'SELECT question_id, source, box, lapses, due_at, created_at, last_reviewed_at FROM review_items WHERE user_id = ?', '014_review.sql'],
         'studySettings' => ['study_prefs', 'SELECT settings, updated_at FROM study_prefs WHERE user_id = ?', '018_study_room.sql'],
         'studyRituals' => ['study_sessions', 'SELECT rhythm, intention, mood, reflection, subject_id, created_at FROM study_sessions WHERE user_id = ?', '018_study_room.sql'],
+        'studyMixes' => ['study_mixes', 'SELECT name, levels, updated_at FROM study_mixes WHERE user_id = ?', '019_study_world.sql'],
+        'studyPlants' => ['study_plants', 'SELECT species, focus_session_id, created_at FROM study_plants WHERE user_id = ?', '019_study_world.sql'],
         'studyGroups' => ['study_group_members', 'SELECT g.name, m.status, m.joined_at FROM study_group_members m JOIN study_groups g ON g.id = m.group_id WHERE m.user_id = ?', '016_study_groups.sql'],
     ];
 

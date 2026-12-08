@@ -79,6 +79,61 @@ final class StudyRoomTest extends ApiTestCase
         $this->assertSame([2400, 8, $subject], [$session['plannedSeconds'], $session['study']['breakMinutes'], $session['study']['subjectId']]);
     }
 
+    public function testTheGardenFollowsTheServerTimer(): void
+    {
+        $s = $this->student(); $other = $this->student();
+        $this->json($s->put('/api/study/settings', ['plant' => 'cypress', 'scene' => 'forest', 'power' => 'low', 'volume' => 'loud']));
+        $this->at('2026-12-01 06:00:00');
+        $grown = $this->run25($s);
+        $this->assertSame(['species' => 'cypress', 'state' => 'growing'], $grown['plant']);
+        $this->at('2026-12-01 06:30:00'); $this->json($s->get('/api/study'));
+        $this->assertSame('grown', $this->json($s->get("/api/study/sessions/{$grown['id']}/summary"))['summary']['plant']['state']);
+
+        $early = $this->run25($s);
+        $this->at('2026-12-01 06:31:00'); $this->json($s->post("/api/workspace/focus/{$early['id']}/cancel"));
+        $this->assertSame(null, $this->json($s->get("/api/study/sessions/{$early['id']}/summary"))['summary']['plant'], 'a false start leaves nothing');
+
+        $left = $this->run25($s);
+        $this->at('2026-12-01 06:41:00'); $this->json($s->post("/api/workspace/focus/{$left['id']}/finish"));
+        $garden = $this->json($s->get('/api/study/garden'));
+        $this->assertSame([1, 1], [$garden['grown'], $garden['withered']]);
+        $this->assertSame(['withered', 'grown'], array_column($garden['plants'], 'state'));
+        $this->assertSame([], $this->json($other->get('/api/study/garden'))['plants']);
+        $this->assertSame(400, $s->put('/api/study/settings', ['plant' => 'cactus'])->status);
+    }
+
+    public function testSoundMixesAreNamedLimitedAndPrivate(): void
+    {
+        $s = $this->student(); $other = $this->student();
+        $saved = $this->json($s->put('/api/study/mixes', ['name' => ' شب بارانی ', 'levels' => ['rain' => 60, 'fire' => 0]]));
+        $this->assertSame(['شب بارانی', ['rain' => 60]], [$saved['mixes'][0]['name'], $saved['mixes'][0]['levels']]);
+        $saved = $this->json($s->put('/api/study/mixes', ['name' => 'شب بارانی', 'levels' => ['wind' => 30]]));
+        $this->assertSame([1, ['wind' => 30]], [count($saved['mixes']), $saved['mixes'][0]['levels']]);
+        foreach ([['music' => 10], ['rain' => 101], ['rain' => '5'], ['rain' => 0], [10]] as $bad) {
+            $this->assertSame(400, $s->put('/api/study/mixes', ['name' => 'x', 'levels' => $bad])->status, json_encode($bad));
+        }
+        for ($i = 1; $i < 12; $i++) { $this->json($s->put('/api/study/mixes', ['name' => "m$i", 'levels' => ['rain' => 1]])); }
+        $this->assertSame(409, $s->put('/api/study/mixes', ['name' => 'one too many', 'levels' => ['rain' => 1]])->status);
+        $id = $saved['mixes'][0]['id'];
+        $this->assertSame(404, $other->delete("/api/study/mixes/$id")->status);
+        $this->assertSame(11, count($this->json($s->delete("/api/study/mixes/$id"))['mixes']));
+    }
+
+    public function testBeforeTheWorldMigrationThereIsNoGardenButSessionsRun(): void
+    {
+        $s = $this->student();
+        $this->db->exec("DELETE FROM schema_migrations WHERE name = '019_study_world.sql'");
+        try {
+            $this->assertFalse($this->json($s->get('/api/study'))['worldAvailable']);
+            $this->assertSame(null, $this->run25($s)['plant']);
+            $this->assertFalse($this->json($s->get('/api/study/garden'))['available']);
+            $this->assertFalse($this->json($s->get('/api/study/mixes'))['available']);
+            $this->assertSame(409, $s->put('/api/study/mixes', ['name' => 'x', 'levels' => ['rain' => 1]])->status);
+        } finally {
+            $this->db->exec("INSERT INTO schema_migrations (name, checksum, applied_at) VALUES ('019_study_world.sql', ?, UTC_TIMESTAMP(3))", [hash_file('sha256', dirname(__DIR__) . '/database/migrations/019_study_world.sql')]);
+        }
+    }
+
     public function testBeforeTheMigrationTheRoomStillRunsSessions(): void
     {
         $s = $this->student();

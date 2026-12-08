@@ -2,6 +2,7 @@
 import { h } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { faNumber } from '../../core/format.js';
+import { plantArt } from './garden.js';
 
 const T = fa.study;
 const field = (id, label, control) => h('div', { class: 'field' }, h('label', { class: 'field__label', for: id }, label), control);
@@ -60,6 +61,7 @@ export function closingScreen({ summary, breakMinutes, available, onReflect, onB
     summary.study?.intention ? h('p', {}, h('bdi', {}, summary.study.intention)) : null,
     h('div', { class: 'study-stats' }, stat(T.thisSession, faNumber(summary.minutes)), stat(T.todayMinutes, faNumber(summary.today.minutes)), stat(T.todayRounds, faNumber(summary.today.rounds)), stat(T.bestDay, faNumber(summary.record.bestDayMinutes))),
     records.length ? h('p', { class: 'alert alert--ok' }, records.join(' · ')) : null,
+    summary.plant ? h('div', { class: 'study-plant-result' }, plantArt(summary.plant.species, summary.plant.state), h('p', {}, summary.plant.state === 'grown' ? T.plantGrown : T.plantWithered)) : null,
     summary.status !== 'completed' ? h('p', { class: 'meta' }, T.earlyNote) : null,
     available && summary.study ? h('div', {}, h('p', { class: 'field__label' }, T.reflectQuestion), h('div', { class: 'study-scores' }, buttons), said) : null,
     h('div', { class: 'button-row' },

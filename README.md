@@ -18,6 +18,7 @@ Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node
 | Dark theme, "my data", admin status and learning views | Implemented |
 | Admin content forms, file attachments (migration 017), bulk import, bulk changes | Implemented |
 | Study room, stage A: five clock faces, focus rhythms, opening and closing ritual (migration 018) | Implemented; sound, full screen and wake lock not checked on a real device |
+| Study room, stage B: six drawn scenes, generated sound mixer, study garden (migration 019) | Implemented; sound and smoothness not checked on a real device |
 | AI generation inside the site, two-step sign-in | Not started |
 | Deployment | 0.6.0 deployed by the owner; 0.7.0 and 0.8.0 **not deployed or verified on the host** |
 

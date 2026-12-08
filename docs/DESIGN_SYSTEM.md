@@ -82,6 +82,7 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 | Admin: site status, learning views, log filters, groups and weekly challenge | پیشنهادی |
 | Admin: content forms, upload panel, bulk import, bulk changes; file list on resource and assignment pages | پیشنهادی |
 | Study room: clock faces, opening form, closing screen | پیشنهادی |
+| Study room: six scenes (night pictures in both themes), sound mixer, garden, bell controls | پیشنهادی |
 
 ### Known differences from the canvas
 - Sign in: a link between sign in and register, not a segmented switch; a different headline and brand mark.
