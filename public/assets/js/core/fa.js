@@ -321,7 +321,7 @@ export const fa = {
     passwordMax: 'رمز عبور حداکثر ۱۲۸ نویسه باشد.', nameMax: 'نام حداکثر ۶۰ نویسه باشد.', fullName: 'نام و نام خانوادگی را با هم وارد کنید (دست‌کم دو کلمه).', mismatch: 'تکرار رمز عبور با رمز عبور یکی نیست.' },
   auth: {
     loginTitle: 'ورود', registerTitle: 'ثبت‌نام', forgotTitle: 'فراموشی رمز عبور', resetTitle: 'رمز عبور تازه',
-    email: 'ایمیل', password: 'رمز عبور', passwordNew: 'رمز عبور تازه', passwordRepeat: 'تکرار رمز عبور', displayName: 'نام و نام خانوادگی', fullNameHint: 'نام و نام خانوادگی خود را با هم بنویسید، مثلاً آریا عزیزی.', inviteCode: 'کد دعوت',
+    email: 'ایمیل', password: 'رمز عبور', passwordNew: 'رمز عبور تازه', passwordRepeat: 'تکرار رمز عبور', displayName: 'نام و نام خانوادگی', fullNameHint: 'نام و نام خانوادگی خود را با هم بنویسید، مثلاً آریا عزیزی.', inviteCode: 'کد دعوت', inviteCodeRequired: 'کد دعوت (اجباری)', inviteNeeded: 'برای ثبت‌نام، کد دعوت لازم است.',
     oneDevice: 'هر حساب فقط روی یک دستگاه فعال است؛ با ورود در دستگاه دیگر، دستگاه قبلی خارج می‌شود.',
     passwordHint: 'دست‌کم ۱۰ نویسه.', inviteHint: 'کدی که مدیر کلاس به شما داده است.',
     loginSubmit: 'ورود', registerSubmit: 'ساخت حساب', forgotSubmit: 'ارسال پیوند بازنشانی', resetSubmit: 'ذخیره‌ی رمز عبور',

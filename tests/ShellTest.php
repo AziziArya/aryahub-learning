@@ -42,6 +42,15 @@ final class ShellTest extends TestCase
         $this->assertContains('type="module"', $body);
     }
 
+    public function testItSaysWhetherAnInviteCodeIsAskedForWithoutShowingTheCode(): void
+    {
+        $with = App::build(Env::config(['registration_invite_code' => 'class-secret-91']), Env::db())['kernel']->handle(Harness::req('GET', '/'))->body;
+        $this->assertContains('<meta name="invite-required" content="1">', $with);
+        $this->assertNotContains('class-secret-91', $with);
+        $open = App::build(Env::config(['registration_invite_code' => '']), Env::db())['kernel']->handle(Harness::req('GET', '/'))->body;
+        $this->assertNotContains('invite-required', $open);
+    }
+
     public function testResetPasswordIsAPublicPageAndNeverEchoesTheToken(): void
     {
         $token = 'SECRET-TOKEN-abcdefghijklmnopqrstuvwxyz';

@@ -10,7 +10,8 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
 <meta name="app-base" content="<?= $e($v['base'] ?? '') ?>">
-<title><?= $e($v['title'] ?? 'AryaHub Learning') ?></title>
+<?php if ($v['inviteRequired'] ?? false): ?><meta name="invite-required" content="1">
+<?php endif; ?><title><?= $e($v['title'] ?? 'AryaHub Learning') ?></title>
 <script src="<?= $e($v['base'] ?? '') ?>/assets/js/theme-boot.js?v=<?= $e($v['version'] ?? '') ?>"></script>
 <link rel="manifest" href="<?= $e($v['base'] ?? '') ?>/assets/manifest.webmanifest">
 <link rel="apple-touch-icon" href="<?= $e($v['base'] ?? '') ?>/assets/icons/apple-touch-180.png">

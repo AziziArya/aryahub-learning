@@ -11,7 +11,9 @@ export function render({ go }) {
   const displayName = field({ id: 'displayName', label: fa.auth.displayName, autocomplete: 'name', maxlength: 60, hint: fa.auth.fullNameHint });
   const email = field({ id: 'email', label: fa.auth.email, type: 'email', autocomplete: 'email', dir: 'ltr', inputmode: 'email' });
   const password = field({ id: 'password', label: fa.auth.passwordNew, type: 'password', autocomplete: 'new-password', dir: 'ltr', hint: fa.auth.passwordHint });
-  const inviteCode = field({ id: 'inviteCode', label: fa.auth.inviteCode, dir: 'ltr', hint: fa.auth.inviteHint });
+  // the shell says whether this site asks for a code (true/false only, never the code); with open registration nothing claims it is needed
+  const needed = document.querySelector('meta[name="invite-required"]') !== null;
+  const inviteCode = field({ id: 'inviteCode', label: needed ? fa.auth.inviteCodeRequired : fa.auth.inviteCode, dir: 'ltr', hint: needed ? `${fa.auth.inviteNeeded} ${fa.auth.inviteHint}` : fa.auth.inviteHint });
   const fields = { displayName, email, password, inviteCode };
   const summary = errorSummary(); const button = submitButton(fa.auth.registerSubmit); let busy = false;
 
