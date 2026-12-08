@@ -8,6 +8,7 @@ import { messageFor } from '../../core/errors.js';
 import { adminApi } from '../../api/admin.js';
 import { uploader, limitsText } from '../../ui/files.js';
 import { importPanel } from '../../ui/content-import.js';
+import { bulkBar } from '../../ui/content-bulk.js';
 import { page, table, apiError } from './common.js';
 
 export const title = 'مدیریت محتوای آموزشی';
@@ -68,7 +69,7 @@ function form(entity, state, item, done) {
   const body = h('form', { class: 'filter-bar--form form-grid', novalidate: true });
   const files = OWNER[entity] ? uploader({ ownerType: OWNER[entity], ownerId: item?.id ?? null, pasteTarget: body }) : null;
   const submit = h('button', { type: 'submit', class: 'btn' }, T.save);
-  body.append(h('h2', {}, editing ? `${T.editing}: ${item[titleKey]}` : (item ? `${T.copied}: ${item[titleKey]}` : T.newItem)), ...rows, ...(files ? [files.el] : []), status,
+  body.append(h('h2', {}, editing ? `${T.editing}: ${item[titleKey]}` : (item ? `${T.copied}: ${item[titleKey]}` : T.newItem)), ...rows, ...(files ? [files.el] : []), h('p', { class: 'meta' }, T.keys), status,
     h('div', { class: 'button-row' }, submit, item ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => done(null) }, T.cancel) : null));
   controls.description.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); body.requestSubmit(); } });
 
@@ -137,9 +138,10 @@ export async function render({ go }) {
       state.subjects = id === 'subjects' ? rows : (await adminApi.content('subjects')).subjects;
       state.topics = id === 'topics' ? rows : (await adminApi.content('topics')).topics;
       const quick = form(id, state, item, (next) => load(id, next));
-      const when = (x) => (id === 'exams' ? formatDateTime(x.examAt) : (id === 'assignments' && x.dueAt ? formatDateTime(x.dueAt) : (x.createdAt ? formatDate(x.createdAt) : '—')));
-      body.replaceChildren(quick, h('h2', {}, T.list), rows.length === 0 ? h('p', {}, T.empty) : table([T.title, T.status, T.when, ''], rows.map((x) => [
-        h('bdi', {}, x[key] || '—'), T.statuses[x.status] ?? x.status, h('bdi', {}, when(x)),
+      const when = (x) => (id === 'exams' ? formatDateTime(x.examAt) : (id === 'assignments' ? (x.dueAt ? formatDateTime(x.dueAt) : '—') : (x.createdAt ? formatDate(x.createdAt) : '—')));
+      const bulk = bulkBar({ entity: id, onDone: () => load(id) });
+      body.replaceChildren(quick, h('h2', {}, T.list), rows.length === 0 ? h('p', {}, T.empty) : bulk.el, rows.length === 0 ? '' : table([T.title, T.status, T.when, ''], rows.map((x) => [
+        h('label', { class: 'check-row' }, bulk.checkbox(x.id, x[key]), h('bdi', {}, x[key] || '—')), T.statuses[x.status] ?? x.status, h('bdi', {}, when(x)),
         h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, x) }, T.edit),
           id === 'assignments' || id === 'exams' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, { ...x, id: undefined }) }, T.copy) : null),
       ])), ...(id === 'resources' ? [await limitsPanel()] : []));

@@ -94,7 +94,7 @@ final class AdminContractTest extends ApiTestCase
             ],
             'js' => ["['subjects','درس‌ها'],['topics','موضوع‌ها'],['assignments','تکالیف'],['exams','امتحان‌ها'],['resources','منابع']", 'adminApi.content(id)',
                 'd[id]', "named(id) ? 'name' : 'title'", 'x[key]', 'x.status', 'x.createdAt', 'x.examAt', 'x.dueAt', "adminApi.content('subjects')).subjects", "adminApi.content('topics')).topics",
-                't.subjectId', 'adminApi.createContent(entity, data)', 'adminApi.updateContent(entity, item.id, data)', 'result[entity.slice(0, -1)]', 'adminApi.files()', 'limits.appMaxFile', 'limits.quota'],
+                't.subjectId', 'adminApi.createContent(entity, data)', 'adminApi.updateContent(entity, item.id, data)', 'result[entity.slice(0, -1)]', 'adminApi.files()', 'limits.appMaxFile', 'limits.quota', 'bulk.checkbox(x.id, x[key])'],
         ],
     ];
 

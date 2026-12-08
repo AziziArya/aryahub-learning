@@ -1,6 +1,7 @@
 import { api, upload } from '../core/api.js';
 
 export const adminApi = {
+  bulkContent: (body) => api.post('/api/admin/content/bulk', body),
   importContent: (body) => api.post('/api/admin/import', body),
   files: (query = {}) => api.get('/api/admin/files', { query }),
   uploadFile: (ownerType, ownerId, file, onProgress) => upload('/api/admin/files', { query: { ownerType, ownerId }, file, onProgress }),

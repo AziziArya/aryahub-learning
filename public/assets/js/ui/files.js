@@ -72,7 +72,7 @@ export function uploader({ ownerType, ownerId = null, pasteTarget }) {
     input.setAttribute('accept', limits.extensions.map((x) => `.${x}`).join(','));
     stored.replaceChildren(...data.files.map((f) => h('li', { class: 'file-row' }, fileName(f), downloadButton(f, status),
       h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => {
-        if (!await confirmDialog({ title: fa.files.removeTitle, text: `${fa.files.removeText} (${f.name})`, button: fa.files.remove })) { return; }
+        if (!await confirmDialog({ title: fa.files.removeTitle, text: `${fa.files.removeText} (${f.name})`, confirm: fa.files.remove, danger: true })) { return; }
         try { await adminApi.deleteFile(f.id); await refresh(); } catch (error) { status.textContent = messageFor(error); }
       } }, fa.files.remove))));
   };

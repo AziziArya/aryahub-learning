@@ -314,3 +314,4 @@ dialog::backdrop { background: rgb(22 38 58 / .6); }
 .file-row__name { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
 .meter { inline-size: 100%; accent-color: var(--indigo); }
 .field__error:empty { display: none; }
+.check-row { display: flex; align-items: center; gap: var(--s-2); }
