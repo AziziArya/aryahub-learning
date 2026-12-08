@@ -49,7 +49,7 @@
 - فونت Vazirmatn v33.003 (variable) و `OFL.txt` در `public/assets/fonts/` است و هنوز روی هاست بررسی نشده.
 - Export دیتاست (B5.1، D1، D3): `GET /api/admin/export/{dataset}` و `docs/analytics/dataset-dictionary.md`. D1 (`items`، ستون‌های `attempt_number` و `display_order`) و D3 (`answer_events`، کد ثبت زمان روی سؤال) در `5191f64` مستقر شده‌اند؛ migration 010 اجرا نشده و یک خروجی واقعی روی هاست هنوز گزارش نشده. D2 (رضایت درون برنامه) لغو شد: مالک رضایت را بیرون از برنامه مدیریت می‌کند؛ migration، کارت رضایت و فیلتر رضایت در export ساخته نمی‌شود.
 - Seed data (دانش‌آموز، ادمین، quiz، تلاش، task) نیست.
-- آپلود فایل منابع، و AI quiz generation (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
+- آپلود فایل منابع در 0.8.0 ساخته شد (روی هاست تأییدنشده). AI quiz generation درون سایت (باید config-driven باشد، بدون خروجی جعلی): شروع نشده.
 - آمار پیشرفتهٔ ادمین (retention، فعالیت دورهٔ آزمون) فقط تا `analytics/overview`.
 - تست JS فقط دو چیز را پوشش می‌دهد: job `js-syntax` در CI (نحو هر ES module) و `tests/AdminContractTest.php` (کلیدهایی که صفحه‌های ادمین می‌خوانند، به‌صورت ایستا و با درخواست واقعی). صفحه‌های دانش‌آموزی قرارداد ندارند و تست رفتاری مرورگر هم نیست. `tests/FrontendTextKeysTest.php` هر `fa.<گروه>.<کلید>` را با `core/fa.js` می‌سنجد (در 0.3.5 نبودِ `fa.quiz` پنج صفحهٔ آزمون را هنگام لود خراب کرده بود)؛ بارگذاری واقعی ماژول‌ها با Node در CI **پیشنهاد است و انجام نشده**.
 - مستندات قدیمی‌اند (تعداد تست، `docs/testing/README.md`، `docs/database/schema.md` بدون 009، `docs/analytics/events.md`).
@@ -112,6 +112,9 @@ Claude Code فقط به GitHub دسترسی دارد، نه هاست. خروجی
 انجام شد (فازهای A تا J؛ K عمداً انجام نشد). جزئیات و موارد تأییدنشده در `docs/WORK_STATE.md`.
 تست محلی: 378 تست، 377 موفق، 1 رد‌شده (PHP 8.3.37 و 8.4.28)، `node --test tests/js/*.mjs` برابر 20 موفق (در CI نیست)؛ CI و هاست = **UNKNOWN**.
 قابلیت‌های وابسته به migrationهای 012 تا 016 تا اجرای آن‌ها خاموش‌اند (`docs/deployment/migrations.md`).
+
+## 0.8.0 (ورود راحت محتوا توسط ادمین)
+آپلود فایل (migration 017)، ورود دسته‌ای و تغییر گروهی. دانش‌آموز چیزی آپلود نمی‌کند. تست محلی: 388 تست، 387 موفق، 1 رد‌شده (PHP 8.3.37 و 8.4.28)، `node --test` برابر 23؛ CI و هاست = **UNKNOWN**. `bin/backup.php` فایل‌های آپلودشده را پشتیبان نمی‌گیرد.
 
 ## اولین کار در هر نشست جدید
 فقط **audit خواندنی**: `git status`، `git log --oneline -15`، `git diff --name-status 6048ab2..HEAD`، سپس اگر PHP نصب است،

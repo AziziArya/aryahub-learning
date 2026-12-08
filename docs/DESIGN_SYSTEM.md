@@ -54,7 +54,7 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 - Dark theme exists only for focus mode.
 - Sample numbers/names in the mockups are fictional.
 
-## Implementation status (0.7.0)
+## Implementation status (0.8.0)
 
 «پیاده‌شده» = built from the spec and the canvas, with the differences listed below. «پیشنهادی» = the canvas has no board for it; it was built with the same tokens and components and needs the owner's approval. Nothing here is verified on the host.
 
@@ -80,6 +80,7 @@ Buttons: primary(indigo), accent(saffron), secondary(outline), ghost, danger(out
 | Study groups, search, "my data", display settings | پیشنهادی |
 | Dark theme (changes the canvas rule "focus mode is the one dark surface") | پیشنهادی |
 | Admin: site status, learning views, log filters, groups and weekly challenge | پیشنهادی |
+| Admin: content forms, upload panel, bulk import, bulk changes; file list on resource and assignment pages | پیشنهادی |
 
 ### Known differences from the canvas
 - Sign in: a link between sign in and register, not a segmented switch; a different headline and brand mark.

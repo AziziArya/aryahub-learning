@@ -1,4 +1,4 @@
-# Host migrations up to 0.7.0
+# Host migrations up to 0.8.0
 
 The site keeps working **before** any of these is run: each feature that needs a new table stays switched off. Every file only creates new, empty tables.
 Which of them the host already has is **UNKNOWN** from the repository (010 and 011 were never reported as run); `/setup` shows the pending list.
@@ -12,6 +12,7 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `014_review.sql` | `review_items`, `review_prefs` | review notebook and its settings (quiz flashcards still work) |
 | `015_planner.sql` | `task_plans`, `planner_prefs`, `planner_templates` | planner (ordinary tasks work as before) |
 | `016_study_groups.sql` | `study_groups`, `study_group_members`, `study_group_quizzes`, `weekly_challenges` | study groups and weekly challenge (search works) |
+| `017_content_files.sql` | `content_files` | file attachments (content forms, bulk import and bulk changes work without it) |
 
 `007_integrity_triggers.optional.sql` is separate: it depends on the trigger privilege and is not counted as missing.
 
@@ -22,12 +23,16 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 4. Open `https://aryahub.ir/learning/setup`, enter the token, read *Pending migrations* (expected: the files of the table above that were not run yet), press *Run migrations* once.
 5. Expected: each pending file is listed as applied, none as failed. In phpMyAdmin `schema_migrations` now lists them.
 6. Set `'setup_token' => ''` again. `/learning/setup` must answer 404.
-7. Check: *مدیریت › وضعیت سایت* says all migrations ran; open the planner, the review notebook and the groups page.
+7. Check: *مدیریت › وضعیت سایت* says all migrations ran; open the planner, the review notebook and the groups page. Then in *مدیریت › محتوا › منابع*: add one small PDF, download it again as a student, delete it.
 
 If a file fails, the earlier ones stay applied and their features work; note the message and do not edit the migration file.
 
 ## Rolling back
 In phpMyAdmin on the learning database. Run the `DELETE` line first (the application stops using the table), then the `DROP`. The data in those tables is lost; nothing else is touched.
+
+    -- 017  (afterwards also delete the folder AryaHubPrivate/storage/uploads/content, or the files stay on disk)
+    DELETE FROM schema_migrations WHERE name = '017_content_files.sql';
+    DROP TABLE content_files;
 
     -- 016
     DELETE FROM schema_migrations WHERE name = '016_study_groups.sql';
@@ -56,3 +61,5 @@ In phpMyAdmin on the learning database. Run the `DELETE` line first (the applica
 For 010 see `migration-010.md`.
 
 Tried locally: new code on a database with 001-011 (25 pages, no error box), then 012-016 applied and the same pages again. The rollback blocks for 011-016 were run once on a local MariaDB 11.4 database and the migrations applied again. The `/setup` run, the account's `CREATE` privilege and the rollbacks are unverified on the host.
+
+0.8.0, locally: with 017 removed the content and resource pages loaded and said upload is off; after applying it again they worked. Its rollback lines were run that way once.

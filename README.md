@@ -5,7 +5,7 @@
 Product spec: `docs/spec/platform.txt` and `docs/spec/BUILD_INSTRUCTIONS.md`.
 Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node.js, SSH, Docker, Redis or Composer at runtime.
 
-## Status (0.7.0)
+## Status (0.8.0)
 | Area | State |
 |---|---|
 | Foundation, authentication, one active device per student | Implemented |
@@ -16,10 +16,11 @@ Target: **cPanel shared hosting, PHP 8.4 + MariaDB 11.4 + HTML/CSS/JS.** No Node
 | Fill-blank, matching, ordering; quiz import from a chatbot (`docs/quiz-format.md`) | Implemented (the site calls no AI service) |
 | Review notebook, flashcards, planner, study groups, weekly challenge, search | Implemented; need migrations 012-016 |
 | Dark theme, "my data", admin status and learning views | Implemented |
-| File upload for resources, AI generation inside the site, two-step sign-in | Not started |
-| Deployment | 0.6.0 deployed by the owner; 0.7.0 **not deployed or verified on the host** |
+| Admin content forms, file attachments (migration 017), bulk import, bulk changes | Implemented |
+| AI generation inside the site, two-step sign-in | Not started |
+| Deployment | 0.6.0 deployed by the owner; 0.7.0 and 0.8.0 **not deployed or verified on the host** |
 
-Tests, local run for 0.7.0: 378 tests, 377 passed, 0 failed, 1 skipped, on PHP 8.3.37 and 8.4.28; `node --test tests/js/*.mjs` 20 passed (not part of CI). CI for 0.7.0: not run yet.
+Tests, local run for 0.8.0: 388 tests, 387 passed, 0 failed, 1 skipped, on PHP 8.3.37 and 8.4.28; `node --test tests/js/*.mjs` 23 passed (not part of CI). CI for 0.8.0: not run yet.
 
 ## Layout
 ```

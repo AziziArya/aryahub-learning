@@ -82,3 +82,11 @@ Requests for `.zip .gz .tar .bak .log .sql` files under `learning/` should answe
 After upload check: `https://aryahub.ir/learning/sw.js` answers 200 with `Cache-Control: no-cache`; `https://aryahub.ir/learning/assets/manifest.webmanifest` answers 200 (type `application/manifest+json`). On a phone, install from the browser and open it once online, then once in airplane mode (expect the offline page). Each release must change `Version::APP`, `RELEASE` in `sw.js` and the `?v=` values in `offline.html` together (a test enforces this).
 
 Offline behaviour: only creating/editing tasks and notes and ticking a task are queued; quizzes, goals, focus and deletes are not. The app must already be open: opening it without a connection shows the offline page. An edit never overwrites a newer server version; it is saved as a copy marked «(نسخهٔ آفلاین)». If the server received a create but the answer was lost, sending again can create a duplicate.
+
+## File attachments (0.8.0)
+
+- Files go to `AryaHubPrivate/storage/uploads/content`. The folder must be writable by PHP. Check once that `https://aryahub.ir/AryaHubPrivate/storage/uploads/` answers 403.
+- **`bin/backup.php` saves the database only.** Back up `storage/uploads` yourself (File Manager > Compress, then download; delete the archive from the server).
+- PHP limits: the content page shows `upload_max_filesize` and `post_max_size`. To raise them use cPanel > MultiPHP INI Editor. The app's own limit (default 10 MB per file, 500 MB in all) is set on the content page and needs migration 013.
+- Accepted: pdf, png, jpg, webp, txt, docx, pptx, xlsx. Zip is not accepted.
+- Not verified on the host: that LiteSpeed delivers downloads complete (the dataset exports once arrived empty because of server compression). Downloads are sent as `application/octet-stream` with identity encoding; if one arrives empty, report it.
