@@ -86,3 +86,9 @@ Permanent deletion (administrator): hard delete, no required migration, optional
 - Not counted: studying together, community quiz attempts, averages and stars, study group sizes and the size limit.
 - Tag beside the administrator name (header, group member list; `isAdmin` is added only to that row). Admin home at `#/`. Invite field says required only when a code is configured. Assignment and exam descriptions keep new lines.
 - Local tests: 434, 433 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. CI and host: UNKNOWN.
+
+## Student feedback: clock font, suggestions place, menu buttons (no migration)
+
+- Study clock digits are Latin, with a "clock font" setting (mono, round, narrow, bold, digital) kept in `study_prefs.settings`. Fonts hold digits and colon only: two DejaVu subsets and three drawn for this project (`tools/build-clock-fonts.py`). The date line under the clock stays Persian.
+- The suggestions link left the menu; the student home ends with a contact card. Items under the menu are outline buttons.
+- Local tests: 438, 437 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. Headless Chrome: clock at 320, 360, 390, 420 (idle and running) and 1280 (idle), no overflow. CI and host: UNKNOWN.
