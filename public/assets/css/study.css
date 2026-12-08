@@ -7,13 +7,13 @@
 .study-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .study-card__actions .btn--accent { min-block-size: 3.5rem; padding-inline: var(--s-6); font-size: var(--fs-2); }
 .study-card__actions .link-button { color: #FFFCF5; }
-.study { --study-accent: var(--saffron-ink); --study-on-ink: var(--saffron); --study-size: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: var(--s-3); text-align: center; min-inline-size: 0; padding-block: var(--s-4); background: var(--paper); color: var(--ink); }
+.study { --study-accent: var(--saffron-ink); --study-on-ink: var(--saffron); --study-size: 1; --study-fit: 72; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: var(--s-3); text-align: center; min-inline-size: 0; padding-block: var(--s-4); background: var(--paper); color: var(--ink); }
 .study[data-color="indigo"] { --study-accent: var(--indigo); --study-on-ink: #AFC0F5; }
 .study[data-color="sage"] { --study-accent: var(--sage); --study-on-ink: #6FCB9F; }
 .study[data-color="clay"] { --study-accent: var(--clay); --study-on-ink: #F09A86; }
 .study[data-color="paper"] { --study-accent: var(--ink); --study-on-ink: var(--on-surface-ink); }
-.study[data-size="small"] { --study-size: 0.75; }
-.study[data-size="large"] { --study-size: 1.2; }
+.study[data-size="small"] { --study-size: 0.75; --study-fit: 58; }
+.study[data-size="large"] { --study-size: 1.2; --study-fit: 80; }
 .study:fullscreen { overflow-y: auto; padding: var(--s-5) var(--s-4); }
 .study--cover { position: fixed; inset: 0; z-index: 60; overflow-y: auto; padding: var(--s-5) var(--s-4); }
 .study__title { margin: 0; font-size: var(--fs-small); color: var(--ink-3); }
@@ -21,14 +21,17 @@
 .study__now { margin: 0; color: var(--ink-2); }
 .study__panel { inline-size: min(100%, 32rem); }
 
-.clock { display: grid; place-items: center; min-block-size: calc(9rem * var(--study-size)); max-inline-size: 100%; font-variant-numeric: tabular-nums; }
-.clock__digital { font-weight: 800; line-height: 1.1; font-size: calc(clamp(2.75rem, 15vw, 10rem) * var(--study-size)); color: var(--study-accent); }
-.clock__minimal { font-weight: 300; line-height: 1.2; font-size: calc(clamp(2.5rem, 11vw, 5rem) * var(--study-size)); color: var(--study-accent); }
+/* The clock is a size container: a face made of text never takes more than --study-fit percent of the width it is in.
+   --clock-em and --flip-em are the widths of the digits and of the cards in em, for two or three groups. */
+.clock { --clock-em: 4.8; --flip-em: 6; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; inline-size: 100%; min-block-size: calc(9rem * var(--study-size)); font-variant-numeric: tabular-nums; }
+.clock[data-parts="2"] { --clock-em: 3; --flip-em: 4; }
+.clock__digital { font-weight: 800; line-height: 1.1; font-size: min(calc(clamp(2.75rem, 15vw, 10rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--clock-em))); color: var(--study-accent); }
+.clock__minimal { font-weight: 300; line-height: 1.2; font-size: min(calc(clamp(2.5rem, 11vw, 5rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--clock-em))); color: var(--study-accent); }
 .clock__stack { display: grid; justify-items: center; gap: var(--s-2); }
 .clock__sub { color: var(--ink-2); font-size: var(--fs-1, 1.25rem); }
 
 .flip { display: flex; gap: calc(0.5rem * var(--study-size)); }
-.flip__card { position: relative; display: grid; place-items: center; min-inline-size: 1.5em; padding: 0.1em 0.15em; border-radius: var(--r-card); background: var(--surface-ink); color: var(--study-on-ink); font-weight: 800; font-size: calc(clamp(2rem, 12vw, 8rem) * var(--study-size)); box-shadow: var(--shadow-1); }
+.flip__card { position: relative; display: grid; place-items: center; min-inline-size: 1.5em; padding: 0.1em 0.15em; border-radius: var(--r-card); background: var(--surface-ink); color: var(--study-on-ink); font-weight: 800; font-size: min(calc(clamp(2rem, 12vw, 8rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--flip-em))); box-shadow: var(--shadow-1); }
 .flip__card::after { content: ''; position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: 2px; background: var(--paper); opacity: 0.5; }
 .flip__card--turn { animation: flip-turn 0.35s ease-out; }
 @keyframes flip-turn { from { transform: rotateX(70deg); opacity: 0.4; } to { transform: rotateX(0); opacity: 1; } }
@@ -41,11 +44,12 @@
 .dial__hand--second { stroke: var(--study-accent); }
 .dial__pin { fill: var(--study-accent); }
 
-.ring-clock { position: relative; display: grid; place-items: center; inline-size: calc(min(76vw, 22rem) * var(--study-size)); max-inline-size: 100%; aspect-ratio: 1; }
+.ring-clock { container-type: inline-size; position: relative; display: grid; place-items: center; inline-size: calc(min(76vw, 22rem) * var(--study-size)); max-inline-size: 100%; aspect-ratio: 1; }
 .ring-clock svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .ring-clock__track { fill: none; stroke: var(--line); stroke-width: 10; }
 .ring-clock__arc { fill: none; stroke: var(--study-accent); stroke-width: 10; stroke-linecap: round; }
-.ring-clock__text { position: relative; font-weight: 800; font-size: calc(clamp(2rem, 11vw, 3.5rem) * var(--study-size)); }
+/* inside the stroke of the ring whatever size the ring is */
+.ring-clock__text { position: relative; font-weight: 800; font-size: min(calc(clamp(2rem, 11vw, 3.5rem) * var(--study-size)), calc(72cqi / var(--clock-em))); }
 
 .study-panel { display: grid; gap: var(--s-3); inline-size: min(100%, 32rem); min-inline-size: 0; padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--leaf); text-align: start; }
 .study-panel h2 { margin: 0; }
@@ -63,7 +67,7 @@
 .study-score[aria-pressed="true"] { border-color: var(--saffron); background: var(--saffron-soft); }
 
 .study__view { position: relative; display: grid; justify-items: center; align-content: start; inline-size: 100%; min-inline-size: 0; }
-.study__face { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-2); max-inline-size: 100%; }
+.study__face { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-2); inline-size: 100%; }
 .study-scene { display: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .study__plant { inline-size: 5.5rem; z-index: 1; }
 .study__plant:empty { display: none; }
@@ -72,11 +76,11 @@
 /* with a scene the view is a window of its own: always light text on the night picture, in both themes */
 .study:not([data-scene="none"]) .study__view { --ink: #FFFCF5; --ink-2: #F1ECDF; --ink-3: #D9D3C4; --leaf: rgba(9, 13, 24, 0.55); --line: rgba(255, 255, 255, 0.22); --line-strong: rgba(255, 255, 255, 0.45); --study-accent: var(--study-on-ink); color: var(--ink); block-size: clamp(21rem, calc(100vh - 26rem), 44rem); inline-size: min(100%, 60rem); border-radius: var(--r-card); overflow: hidden; background: #0A1020; }
 .study:not([data-scene="none"]) .study-scene { display: block; }
-.study:not([data-scene="none"]) .study__face { inline-size: 100%; padding-block: var(--s-3) var(--s-4); background: radial-gradient(ellipse at center, rgba(5, 8, 18, 0.66) 0%, rgba(5, 8, 18, 0.42) 45%, rgba(5, 8, 18, 0) 72%); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
+.study:not([data-scene="none"]) .study__face { padding-block: var(--s-3) var(--s-4); background: radial-gradient(ellipse at center, rgba(5, 8, 18, 0.66) 0%, rgba(5, 8, 18, 0.42) 45%, rgba(5, 8, 18, 0) 72%); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8); }
 .study:not([data-scene="none"]) .study__face p { color: var(--ink); }
 .study:not([data-scene="none"]) .clock { min-block-size: calc(7rem * var(--study-size)); }
-.study:not([data-scene="none"]) .clock__digital { font-size: calc(clamp(2.75rem, 15vw, 6rem) * var(--study-size)); }
-.study:not([data-scene="none"]) .flip__card { font-size: calc(clamp(2rem, 12vw, 5rem) * var(--study-size)); }
+.study:not([data-scene="none"]) .clock__digital { font-size: min(calc(clamp(2.75rem, 15vw, 6rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--clock-em))); }
+.study:not([data-scene="none"]) .flip__card { font-size: min(calc(clamp(2rem, 12vw, 5rem) * var(--study-size)), calc(var(--study-fit) * 1cqi / var(--flip-em))); }
 .study:not([data-scene="none"]) .dial { inline-size: calc(min(50vw, 14rem) * var(--study-size)); }
 .study:not([data-scene="none"]) .ring-clock { inline-size: calc(min(54vw, 15rem) * var(--study-size)); }
 .study:not([data-scene="none"]) .study__plant { position: absolute; inset-block-end: var(--s-3); inset-inline-start: var(--s-3); padding: var(--s-1); border-radius: var(--r-3); background: rgba(9, 13, 24, 0.6); }

@@ -86,6 +86,7 @@ export function createClock() {
         face = (FACES[name] ?? FACES.digital)();
         el.replaceChildren(face.el);
       }
+      el.dataset.parts = String(model.values.length);   // the CSS sizes the digits by how many groups there are
       face.update(model);
       el.setAttribute('aria-label', `${model.label} ${joined(model.values)}`);
     },
