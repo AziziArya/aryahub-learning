@@ -29,6 +29,15 @@ final class AdminContractTest extends ApiTestCase
             'requests' => ['/api/admin/status' => ['version', 'activeDay', 'activeWeek', 'lastBackupAt', 'pendingMigrations', 'errors']],
             'js' => ['adminApi.siteStatus()', 'd.activeDay', 'd.activeWeek', 'd.lastBackupAt', 'd.version', 'd.pendingMigrations', 'd.errors', 'date(x.at)', 'x.level', 'x.message'],
         ],
+        'home.js' => [
+            'requests' => [
+                '/api/admin/status' => ['errors'],
+                '/api/admin/suggestions?page=1&pageSize=5&status=new' => ['total', 'suggestions[].message', 'suggestions[].from.displayName', 'suggestions[].createdAt'],
+                '/api/admin/moderation/queue' => ['queue[].title', 'queue[].submittedAt'],
+            ],
+            'js' => ['adminApi.siteStatus()', "adminApi.suggestions({ page: 1, pageSize: 5, status: 'new' })", 'adminApi.moderation()', 'm.queue', 'x.title', 'x.submittedAt',
+                's.total', 's.suggestions', 'x.message', 'x.from?.displayName', 'x.createdAt', 'd.errors', 'x.level', 'x.at'],
+        ],
         'users.js' => [
             'requests' => [
                 '/api/admin/users?page=1&pageSize=25' => ['total', 'users[].id', 'users[].displayName', 'users[].email', 'users[].role', 'users[].accountStatus', 'users[].lastLoginAt', 'users[].deviceCount'],

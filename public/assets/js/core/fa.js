@@ -306,6 +306,12 @@ export const fa = {
     linkType: 'نوع پیوند', linkId: 'شناسه پیوند',
     show: 'مشاهده', next: 'بعدی', previous: 'قبلی',
   },
+  adminHome: {
+    title: 'خانهٔ مدیریت', intro: 'کارهایی که منتظر شما هستند.', shortcuts: 'میان‌برها', all: 'همه', count: 'تعداد',
+    links: { content: 'محتوا', quizzes: 'آزمون‌ها', newQuiz: 'ساخت کوییز', users: 'کاربران', moderation: 'نظارت', challenges: 'چالش‌ها', analytics: 'تحلیل', export: 'خروجی داده' },
+    pending: 'کوییزهای منتظر تأیید', noPending: 'کوییزی منتظر تأیید نیست.', suggestions: 'پیشنهادهای تازه', noSuggestions: 'پیشنهاد تازه‌ای نیست.',
+    errors: 'آخرین خطاها', noErrors: 'خطایی در گزارش‌ها نیست.',
+  },
   common: { adminTag: 'ادمین', loading: 'در حال بارگذاری…', retry: 'تلاش دوباره', back: 'بازگشت', confirm: 'تأیید', cancel: 'انصراف', backHome: 'بازگشت به خانه', close: 'بستن', optional: 'اختیاری', ref: 'کد پیگیری' },
   states: { offline: 'اتصال اینترنت قطع است. دوباره که وصل شوید ادامه می‌دهیم.', online: 'اتصال دوباره برقرار شد.',
     notFoundTitle: 'صفحه پیدا نشد', notFoundText: 'نشانی‌ای که باز کردید وجود ندارد یا جابه‌جا شده است.',
