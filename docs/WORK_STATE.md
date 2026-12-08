@@ -73,3 +73,9 @@ Permanent deletion (administrator): hard delete, no required migration, optional
 - Study clock is capped relative to its container. Measured in headless Chrome at 320, 360, 390 and 420px, all faces and sizes, with and without a scene: nothing leaves the view or the ring. Not checked on a real phone.
 - Workspace overview shows the total XP (same source as the progress page) with the last seven days as a note.
 - Local tests: 423, 422 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. CI and host: UNKNOWN.
+
+## Rankings for students only; invite code field (no migration)
+
+- XP and creator rankings, group quiz results and the creator card count student accounts only. An administrator in a group stays a listed member, last and without points. The weekly challenge already did this.
+- Registration form: invite code is required. The server asks for it only when `registration_invite_code` is set; with an empty value the form still asks and the server ignores what is typed.
+- Local tests: 425, 424 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. CI and host: UNKNOWN.
