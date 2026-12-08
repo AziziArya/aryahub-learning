@@ -1,6 +1,7 @@
 // Small line icons drawn with the DOM (the CSP allows no data: images). Decorative: every icon sits next to a text label.
 const PATHS = {
   home: 'M4 11l8-7 8 7M6 10v10h12V10',
+  study: 'M12 8v5l3 2M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 2h6',
   learning: 'M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z',
   quiz: 'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01M5 3h14v18H5z',
   workspace: 'M4 5h16v14H4zM8 10l2 2 4-4M8 16h8',

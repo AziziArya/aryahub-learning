@@ -11,24 +11,24 @@
 .row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
 [id] { scroll-margin-block-start: var(--s-4); }
 
-/* Navigation. Phones first: a bottom bar with four destinations and "more". */
+/* Navigation. Phones first: a bottom bar with five destinations and "more". */
 .icon { inline-size: 1.5rem; block-size: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .brand { display: inline-flex; align-items: center; gap: var(--s-2); min-block-size: var(--target); font-weight: 800; font-size: var(--fs-h2); color: var(--ink); text-decoration: none; }
 .brand__mark { inline-size: .75rem; block-size: 1.25rem; background: var(--saffron); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
 .site-header { padding-inline: var(--s-4); padding-block: var(--s-2); }
 /* Installed on a phone (viewport-fit=cover): keep content out of the notch and the home indicator. */
 .shell { padding-inline: env(safe-area-inset-left, 0); padding-block-start: env(safe-area-inset-top, 0); }
-.site-nav { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--z-drawer); display: grid; grid-template-columns: 4fr 1fr; align-items: stretch; background: var(--surface-ink); color: #fff; padding-block-end: env(safe-area-inset-bottom, 0); }
-.site-nav__links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-inline-size: 0; }
+.site-nav { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: var(--z-drawer); display: grid; grid-template-columns: 5fr 1fr; align-items: stretch; background: var(--surface-ink); color: #fff; padding-block-end: env(safe-area-inset-bottom, 0); }
+.site-nav__links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-inline-size: 0; }
 .site-nav__links a, .site-nav__more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); min-block-size: 3.75rem; min-inline-size: 0; padding: var(--s-2) var(--s-1); border: 0; border-radius: var(--r-control); background: transparent; color: #D5DCE8; font: inherit; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; touch-action: manipulation; }
 .site-nav__links a[aria-current="page"] { color: var(--saffron); background: rgb(255 255 255 / .08); }
 .site-nav :focus-visible, .sheet-dark :focus-visible { outline-color: var(--saffron); }
-.site-nav__links a:nth-child(n+5), .user-menu { display: none; }
+.site-nav__links a:nth-child(n+6), .user-menu { display: none; }
 .shell { padding-block-end: 4.5rem; }
 .shell--anon { padding-block-end: 0; }
 .site-header--open .site-nav { grid-template-columns: 1fr; max-block-size: 80vh; overflow-y: auto; padding: var(--s-3); }
 .site-header--open .site-nav__links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
-.site-header--open .site-nav__links a:nth-child(n+5) { display: flex; }
+.site-header--open .site-nav__links a:nth-child(n+6) { display: flex; }
 .site-header--open .user-menu { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-block: var(--s-3); }
 .user-menu a { display: inline-flex; align-items: center; min-block-size: var(--target); color: inherit; }
 .user-menu .btn--ghost { color: inherit; }
@@ -47,8 +47,8 @@
   .brand { flex-direction: column; justify-content: center; gap: var(--s-1); color: #FFFCF5; font-size: var(--fs-small); }
   .site-nav { position: static; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-4); background: transparent; }
   .site-nav__links { grid-template-columns: 1fr; gap: var(--s-1); }
-  .site-nav__links a:nth-child(n+7):not([data-nav="/admin"]) { display: none; }
-  .site-nav__links a:nth-child(n+5):nth-child(-n+6), .site-nav__links a[data-nav="/admin"] { display: flex; }
+  .site-nav__links a:nth-child(n+8):not([data-nav="/admin"]) { display: none; }
+  .site-nav__links a:nth-child(n+6):nth-child(-n+7), .site-nav__links a[data-nav="/admin"] { display: flex; }
   .site-nav__more { display: none; }
   .user-menu { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); font-size: var(--fs-label); text-align: center; color: #D5DCE8; }
   .user-menu__name { overflow-wrap: anywhere; }

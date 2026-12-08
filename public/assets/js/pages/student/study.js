@@ -1,6 +1,6 @@
 // The study room: a large clock, rhythms with a gentle bell, and the ritual around each focus session.
 // The server measures the time; this page only shows it. Breaks live in the browser and are never recorded.
-import { h } from '../../core/dom.js';
+import { h, append, replaceChildrenOf } from '../../core/dom.js';
 import { fa } from '../../core/fa.js';
 import { faNumber, formatDate, tehranClock } from '../../core/format.js';
 import { remainingAt, breakRemaining, progressOf, breakFor, pieces } from '../../core/study-timer.js';
@@ -15,6 +15,8 @@ import * as chime from '../../ui/study/chime.js';
 import { stage } from '../../ui/study/stage.js';
 import { createScene } from '../../ui/study/scene.js';
 import { createMixer } from '../../ui/study/mixer.js';
+import { createDock } from '../../ui/study/dock.js';
+import { startSummary, soundSummary } from '../../core/study-summary.js';
 import { gardenPanel, plantArt } from '../../ui/study/garden.js';
 import { stageOf } from '../../core/garden.js';
 import { confirmDialog } from '../../ui/feedback.js';
@@ -50,16 +52,17 @@ export async function render() {
   const panel = h('div', { class: 'study__panel' });
   const message = h('p', { class: 'field__error', role: 'alert' });
   const soundNote = h('p', { class: 'meta', role: 'status' });
-  const fullButton = h('button', { type: 'button', class: 'btn btn--quiet' }, T.fullScreen);
+  const fullButton = h('button', { type: 'button', class: 'btn btn--quiet study__full' }, T.fullScreen);
   const room = h('div', { class: 'study' });
   const screen = stage(room, (full) => { fullButton.textContent = full ? T.leaveFullScreen : T.fullScreen; });
   fullButton.addEventListener('click', () => screen.toggleFull());
 
   const fail = (error) => { message.textContent = messageFor(error); };
   const scene = createScene();
-  const mixer = createMixer({ available: worldAvailable, mixes: saved });
+  let dock = null;
+  const mixer = createMixer({ available: worldAvailable, mixes: saved, onChange: (levels) => dock?.summarize('sound', soundSummary(levels, T, faNumber)) });
   const garden = worldAvailable ? gardenPanel() : null;
-  const refreshGarden = () => { if (garden) { studyApi.garden().then((d) => garden.show(d)).catch(fail); } };
+  const refreshGarden = () => { if (garden) { studyApi.garden().then((d) => { garden.show(d); dock.summarize('garden', `${faNumber(d.grown)} ${T.plantsWord}`); }).catch(fail); } };
   const growing = h('div', { class: 'study__plant' });
   let plantShown = '';
   const showPlant = (progress) => {
@@ -74,6 +77,11 @@ export async function render() {
     room.dataset.size = settings.size;
     room.dataset.scene = settings.scene;
     scene.set(settings.scene, settings.power);
+    summarize();
+  };
+  const summarize = () => {
+    dock?.summarize('scene', T.scenes[settings.scene]);
+    dock?.summarize('look', `${T.faceShort[settings.face]} · ${T.colors[settings.color]}`);
   };
 
   // ---- sound: only after the first touch ----
@@ -146,19 +154,24 @@ export async function render() {
     showToday();
   };
 
-  const opening = () => openingForm({ settings, available, subjects, tasks, assignments, onStart: async (body, chosen) => {
-    message.textContent = '';
-    await wake();
-    try {
-      adopt(await studyApi.start(body));
-      // remembering the choice must never get in the way of the session that has already started
-      if (available) { settings = await studyApi.saveSettings(chosen).then((d) => d.settings, () => settings); }
-      screen.keepAwake(true).then((ok) => { if (!ok) { soundNote.textContent = T.noWakeLock; } });
-      plan();
-      show();
-      announce(T.focusing);
-    } catch (error) { fail(error); }
-  } });
+  const startButton = h('button', { type: 'submit', form: 'study-form', class: 'btn btn--accent study__start' }, T.start);
+  const form = openingForm({ settings, available, subjects, tasks, assignments, submit: startButton,
+    onInvalid: () => dock.open('rhythm'),
+    onChange: (chosen) => dock?.summarize('rhythm', startSummary(chosen, T, faNumber)),
+    onStart: async (body, chosen) => {
+      message.textContent = '';
+      await wake();
+      try {
+        adopt(await studyApi.start(body));
+        // remembering the choice must never get in the way of the session that has already started
+        if (available) { settings = await studyApi.saveSettings(chosen).then((d) => d.settings, () => settings); }
+        screen.keepAwake(true).then((ok) => { if (!ok) { soundNote.textContent = T.noWakeLock; } });
+        plan();
+        dock.open(null, { focus: false });
+        show();
+        announce(T.focusing);
+      } catch (error) { fail(error); }
+    } });
 
   const act = async (name) => {
     message.textContent = '';
@@ -176,14 +189,14 @@ export async function render() {
     h('button', { type: 'button', class: 'btn btn--accent', onClick: () => act('finish') }, fa.workspace.finish),
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: async () => { if (await confirmDialog({ title: T.abandonTitle, text: T.abandonText, confirm: fa.workspace.abandon, danger: true })) { act('cancel'); } } }, fa.workspace.abandon));
 
-  const live = () => h('div', { class: 'study-panel' }, session.study?.intention ? h('p', {}, h('bdi', {}, session.study.intention)) : null, controls());
+  const live = () => h('div', { class: 'study__live' }, session.study?.intention ? h('p', { class: 'study__intention' }, h('bdi', {}, session.study.intention)) : null, controls());
 
-  const resting = () => h('div', { class: 'study-panel' }, h('p', {}, T.breakHint),
+  const resting = () => h('div', { class: 'study__live' }, h('p', {}, T.breakHint),
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => { rest = null; keep(BREAK_KEY, null); chime.cancel(); show(); } }, T.endBreak));
 
   const show = () => {
     paint();
-    panel.replaceChildren(session ? live() : (rest ? resting() : opening()));
+    panel.replaceChildren(session ? live() : (rest ? resting() : startButton));
     tick();
   };
 
@@ -201,6 +214,7 @@ export async function render() {
         onBreak: async (minutes) => { await wake(); keep(SESSION_KEY, null); rest = { minutes, endsAt: Date.now() + minutes * 60000 }; keep(BREAK_KEY, rest); plan(); show(); },
         onDone: done,
       }));
+      panel.scrollIntoView({ block: 'nearest' });
       announce(summary.status === 'completed' ? T.finished : T.stopped);
       refreshGarden();
       tick();
@@ -255,19 +269,40 @@ export async function render() {
     return h('label', { class: 'check' }, el, T.settingNames[key]);
   };
   const bellNote = h('p', { class: 'field__error', role: 'status' });
-  const look = h('details', { class: 'study-panel' }, h('summary', {}, T.look),
-    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds'), choose('power', T.powers), worldAvailable ? choose('plant', T.species) : null),
+  const look = h('div', { class: 'study-fields' },
+    h('div', { class: 'study-fields' }, choose('face', T.faces), choose('color', T.colors), choose('size', T.sizes), check('seconds')),
     h('div', { class: 'study-fields' }, check('chime'), choose('volume', T.volumes),
       h('div', { class: 'study-bell' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: testBell }, T.testBell), h('span', { class: 'meta' }, T.testBellHint)), bellNote),
     h('p', { class: 'meta' }, T.bellWhen),
     h('p', { class: 'meta' }, T.bellLimit),
     available ? null : h('p', { class: 'meta' }, T.settingsNotKept));
 
-  room.append(
+  // one tap per scene
+  const sceneButtons = Object.entries(T.scenes).map(([value, label]) => h('button', { type: 'button', class: 'chip', 'data-scene-choice': value, 'aria-pressed': String(settings.scene === value), onClick: () => {
+    for (const button of sceneButtons) { button.setAttribute('aria-pressed', String(button.getAttribute('data-scene-choice') === value)); }
+    change({ scene: value });
+  } }, label));
+  const sceneBody = h('div', { class: 'study-fields' }, h('div', { class: 'chips', role: 'group', 'aria-label': T.settingNames.scene }, sceneButtons), choose('power', T.powers));
+  const gardenBody = garden ? h('div', { class: 'study-fields' }, choose('plant', T.species), garden.el) : null;
+
+  dock = createDock([
+    { name: 'scene', title: T.settingNames.scene, body: sceneBody },
+    { name: 'sound', title: T.soundTab, body: mixer.el },
+    { name: 'rhythm', title: T.rhythm, body: form },
+    { name: 'look', title: T.lookTab, body: look },
+    ...(garden ? [{ name: 'garden', title: T.gardenTab, body: gardenBody }] : []),
+  ]);
+  dock.summarize('sound', soundSummary({}, T, faNumber));
+  dock.summarize('rhythm', startSummary({ rhythm: settings.rhythm, focusMinutes: settings.focusMinutes }, T, faNumber));
+
+  // append() from core/dom skips null and undefined; the browser's own append would print them as words
+  append(room, [
     h('h1', { class: 'study__title' }, T.title),
-    h('div', { class: 'study__view' }, scene.el, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine), growing),
-    h('div', { class: 'study__bar' }, choose('scene', T.scenes), fullButton),
-    message, soundNote, panel, mixer.el, garden?.el ?? null, look);
+    h('div', { class: 'study__view' }, scene.el, fullButton, h('div', { class: 'study__face' }, mode, clock.el, wallClock, todayLine), growing),
+    message, soundNote, panel,
+    available ? null : h('p', { class: 'meta' }, T.pending),
+    dock.el,
+  ]);
 
   paint();
   showToday();

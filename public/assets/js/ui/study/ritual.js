@@ -12,7 +12,7 @@ const select = (id, options, value = '') => {
   return el;
 };
 
-export function openingForm({ settings, available, subjects, tasks, assignments, onStart }) {
+export function openingForm({ settings, available, subjects, tasks, assignments, submit, onStart, onChange, onInvalid }) {
   const rhythm = select('s-rhythm', Object.entries(T.rhythms), settings.rhythm);
   const minutes = h('input', { id: 's-minutes', class: 'field__input', type: 'number', min: '5', max: '180', value: String(settings.focusMinutes) });
   const pause = h('input', { id: 's-break', class: 'field__input', type: 'number', min: '1', max: '60', value: String(settings.breakMinutes) });
@@ -26,9 +26,9 @@ export function openingForm({ settings, available, subjects, tasks, assignments,
   const task = list('s-task', tasks);
   const assignment = list('s-assignment', assignments);
   const subject = list('s-subject', subjects);
-  const submit = h('button', { type: 'submit', class: 'btn btn--accent' }, T.start);
+  const chosen = () => ({ rhythm: rhythm.value, focusMinutes: Number(minutes.value), breakMinutes: Number(pause.value) });
 
-  return h('form', { class: 'study-panel', onSubmit: async (e) => {
+  const form = h('form', { id: 'study-form', class: 'study-fields', onInput: () => onChange(chosen()), onChange: () => onChange(chosen()), onSubmit: async (e) => {
     e.preventDefault();
     const body = { rhythm: rhythm.value };
     if (rhythm.value === 'custom') { body.minutes = Number(minutes.value); body.breakMinutes = Number(pause.value); }
@@ -38,15 +38,19 @@ export function openingForm({ settings, available, subjects, tasks, assignments,
     if (task.value) { body.taskId = task.value; }
     if (assignment.value) { body.assignmentId = assignment.value; }
     submit.disabled = true;
-    await onStart(body, { rhythm: rhythm.value, focusMinutes: Number(minutes.value), breakMinutes: Number(pause.value) });
+    await onStart(body, chosen());
+    intention.value = '';
+    mood.value = '';
     submit.disabled = false;
   } },
   field('s-rhythm', T.rhythm, rhythm), custom,
   available ? field('s-intention', T.intention, intention) : null,
   available ? field('s-mood', T.mood, mood) : null,
   h('details', {}, h('summary', {}, T.link), h('div', { class: 'study-fields' }, field('s-task', T.task, task), field('s-assignment', T.assignment, assignment), available ? field('s-subject', T.subject, subject) : null)),
-  available ? h('p', { class: 'meta' }, T.recorded) : h('p', { class: 'alert alert--warn' }, T.pending),
-  submit);
+  available ? h('p', { class: 'meta' }, T.recorded) : null);
+  // a wrong value inside a closed panel must open it, or the start button would seem dead
+  form.addEventListener('invalid', onInvalid, true);
+  return form;
 }
 
 export function closingScreen({ summary, breakMinutes, available, onReflect, onBreak, onDone }) {

@@ -104,7 +104,7 @@ final class StudyService
         $current = $this->focus->current($uid);
         if ($current !== null && in_array($current['timerType'], ['short_break', 'long_break'], true)) { $current = null; }
         return ['available' => $this->available(), 'worldAvailable' => $this->world->available(), 'settings' => $this->settings($uid), 'session' => $current === null ? null : $current + ['study' => $this->details($current['id']), 'plant' => $this->world->plantOf($uid, $current['id'])],
-            'today' => $this->today($uid), 'serverTime' => Clock::iso(Clock::db())];
+            'today' => $this->today($uid), 'bestDayMinutes' => $this->bestDay($uid), 'serverTime' => Clock::iso(Clock::db())];
     }
 
     /** Studied seconds per Tehran day over the last 400 days. Cancelled sessions and breaks do not count. @return array<string, array{seconds: int, rounds: int, longest: int}> */
@@ -125,6 +125,11 @@ final class StudyService
     }
 
     private function todayKey(): string { return Clock::now()->setTimezone(new \DateTimeZone(self::ZONE))->format('Y-m-d'); }
+
+    private function bestDay(string $uid): int
+    {
+        return intdiv(max([0, ...array_column($this->days($uid), 'seconds')]), 60);
+    }
 
     /** @return array{minutes: int, rounds: int} */
     private function today(string $uid): array

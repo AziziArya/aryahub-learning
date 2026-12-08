@@ -1,6 +1,6 @@
 // The frame around every page: skip link, navigation (ink rail on wide screens, bottom bar on phones), offline banner, main area, credit.
 // Quiz attempts and the focus timer use focus mode: no global navigation, only a way out.
-import { h } from '../core/dom.js';
+import { h, append } from '../core/dom.js';
 import { fa } from '../core/fa.js';
 import { auth } from '../core/auth.js';
 import { announce } from '../core/a11y.js';
@@ -12,10 +12,10 @@ import { faNumber } from '../core/format.js';
 import { confirmDialog } from './feedback.js';
 import { workspaceApi } from '../api/workspace.js';
 
-const ICONS = { '/': 'home', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
+const ICONS = { '/': 'home', '/study': 'study', '/subjects': 'learning', '/quizzes': 'quiz', '/workspace': 'workspace', '/community': 'community', '/gamification': 'progress', '/admin': 'admin' };
 // "Learning" is one destination with four pages; its link stays current on all of them.
 const LEARNING = [['/subjects', 'subjects'], ['/assignments', 'assignments'], ['/exams', 'exams'], ['/resources', 'resources'], ['/review', 'review']];
-const FOCUS = [[/^\/attempts\/[^/]+$/, '/quizzes'], [/^\/workspace\/focus$/, '/workspace'], [/^\/study$/, '/']];
+const FOCUS = [[/^\/attempts\/[^/]+$/, '/quizzes'], [/^\/workspace\/focus$/, '/workspace']];
 
 const under = (path, target) => (target === '/' ? path === '/' : path === target || path.startsWith(`${target}/`));
 
@@ -61,12 +61,12 @@ export function mountShell(root, { onLogout }) {
     shell.classList.toggle('shell--anon', state.status !== 'authenticated' || state.user?.mustChangePassword === true);
     userMenu.replaceChildren();
     if (state.status !== 'authenticated' || state.user.mustChangePassword) { return; }
-    userMenu.append(h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
+    append(userMenu, [h('a', { class: 'user-menu__name', href: '#/profile', 'data-tab': '/profile', 'aria-label': `${fa.profile.title}: ${state.user.displayName}` }, h('bdi', {}, state.user.displayName)),
       h('a', { href: '#/search', 'data-tab': '/search' }, fa.search.title),
       h('a', { href: '#/groups', 'data-tab': '/groups' }, fa.groups.title),
       h('a', { href: '#/suggestions', 'data-tab': '/suggestions' }, fa.nav.suggestions),
       pwa.get().installable ? h('button', { type: 'button', class: 'btn btn--ghost', onClick: install }, fa.pwa.install) : null,
-      h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout));
+      h('button', { type: 'button', class: 'btn btn--ghost', onClick: onLogout }, fa.nav.logout)]);
     updateNav();
   };
 
@@ -107,6 +107,7 @@ export function mountShell(root, { onLogout }) {
   nav.append(
         h('div', { class: 'site-nav__links', role: 'list' },
           h('a', { href: '#/', 'data-nav': '/' }, fa.nav.home),
+          h('a', { href: '#/study', 'data-nav': '/study' }, fa.nav.study),
           h('a', { href: '#/subjects', 'data-nav': '/subjects' }, fa.nav.learning),
           h('a', { href: '#/quizzes', 'data-nav': '/quizzes' }, fa.nav.quiz),
           h('a', { href: '#/workspace', 'data-nav': '/workspace' }, fa.nav.workspace),

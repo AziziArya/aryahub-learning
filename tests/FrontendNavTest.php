@@ -87,7 +87,8 @@ final class FrontendNavTest extends TestCase
         $this->assertSame('آزمون‌ها', $nav['quizzes']);
 
         $menu = $this->siteMenuLabels();
-        $this->assertSame(10, count($menu), 'ten menu items, the admin link included');
+        $this->assertSame(11, count($menu), 'eleven menu items, the admin link included (0.9.0 adds the study room)');
+        $this->assertSame('اتاق مطالعه', $menu[1], 'the study room sits right after home, inside the phone bar');
         $this->assertSame($menu, array_values(array_unique($menu)), 'site menu labels are unique: ' . implode('، ', $menu));
 
         $this->assertSame(1, preg_match('/export const adminNav=.*?\[(\[".*?"\])\]\.map/u', $this->src('pages/admin/common.js'), $m), 'the admin tab list is found');

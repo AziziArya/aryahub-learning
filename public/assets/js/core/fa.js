@@ -1,7 +1,7 @@
 // Every user-visible string lives here (Persian only). Pages import from this file, never hard-code text.
 export const fa = {
   app: { name: 'آریاهاب', product: 'AryaHub Learning', skip: 'پرش به محتوا', footer: 'پلتفرم یادگیری آریاهاب', madeBy: 'طراحی و ساخت: آریا عزیزی' },
-  nav: { main: 'ناوبری اصلی', home: 'خانه', learning: 'یادگیری', quiz: 'کوییز', community: 'جامعه', progress: 'پیشرفت', more: 'بیشتر', exit: 'خروج از حالت تمرکز', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', review: 'مرور', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای کار', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
+  nav: { main: 'ناوبری اصلی', home: 'خانه', study: 'اتاق مطالعه', learning: 'یادگیری', quiz: 'کوییز', community: 'جامعه', progress: 'پیشرفت', more: 'بیشتر', exit: 'خروج از حالت تمرکز', subjects: 'درس‌ها', assignments: 'تکالیف', exams: 'امتحان‌ها', resources: 'منابع', review: 'مرور', quizzes: 'آزمون‌ها', admin: 'مدیریت', workspace: 'فضای کار', suggestions: 'پیشنهاد و اصلاح', logout: 'خروج', login: 'ورود', register: 'ثبت‌نام' },
   pwa: { install: 'افزودن به صفحهٔ اصلی', iosSteps: 'در Safari دکمهٔ Share (اشتراک‌گذاری) را بزنید و «Add to Home Screen» را انتخاب کنید.', updateReady: 'نسخهٔ جدید آماده است.', reload: 'بارگذاری مجدد' },
   offline: { saved: 'روی این دستگاه ذخیره شد و وقتی وصل شوید فرستاده می‌شود.', details: 'جزئیات', detailsText: 'متن این کار یا یادداشت تا زمان ارسال فقط در حافظهٔ همین مرورگر می‌ماند. با ارسال یا خروج از حساب پاک می‌شود. روی دستگاه مشترک این را در نظر بگیرید.', pending: 'مورد در این دستگاه منتظر ارسال است', failed: 'مورد پذیرفته نشد', copied: 'چون نسخهٔ سرور تغییر کرده بود، متن آفلاین به‌صورت یک نسخهٔ جدا ذخیره شد.', send: 'ارسال', discard: 'حذف موارد پذیرفته‌نشده', discardConfirm: 'موارد پذیرفته‌نشده حذف شوند؟', copySuffix: ' (نسخهٔ آفلاین)', logoutTitle: 'موارد ارسال‌نشده پاک شوند؟', logoutText: 'یادداشت‌ها یا کارهایی هنوز فرستاده نشده‌اند. با خروج از حساب از این دستگاه پاک می‌شوند.', back: 'بازگشت به فضای کار' },
   quizAi: {
@@ -78,7 +78,10 @@ export const fa = {
     kinds: { account: 'مشخصات حساب', preferences: 'تنظیمات', devices: 'دستگاه‌ها', signIns: 'ورودها', securityEvents: 'رویدادهای امنیتی', quizAttempts: 'تلاش‌های آزمون', quizAnswers: 'پاسخ‌ها', quizzesIMade: 'آزمون‌هایی که ساخته‌ام', ratings: 'امتیازدهی‌ها', reports: 'گزارش‌ها', tasks: 'کارها', notes: 'یادداشت‌ها', goals: 'هدف‌ها', focusSessions: 'جلسه‌های تمرکز', assignments: 'وضعیت تکالیف', points: 'امتیازها', badges: 'نشان‌ها', challenges: 'چالش‌ها', activityEvents: 'رویدادهای فعالیت', feedback: 'بازخوردها', suggestions: 'پیشنهادها', taskPlans: 'برنامه‌ریزی کارها', plannerTemplates: 'قالب‌های برنامه', reviewNotebook: 'دفتر مرور', studyGroups: 'گروه‌ها', studySettings: 'تنظیمات اتاق مطالعه', studyRituals: 'نیت و تأمل جلسه‌های مطالعه', studyMixes: 'ترکیب‌های صدای ذخیره‌شده', studyPlants: 'گیاه‌های باغ مطالعه' },
   },
   study: {
-    title: 'اتاق مطالعه', enter: 'رفتن به اتاق مطالعه', enterText: 'ساعت بزرگ، ریتم تمرکز و استراحت.',
+    title: 'اتاق مطالعه', enter: 'رفتن به اتاق مطالعه',
+    faceShort: { digital: 'دیجیتال', flip: 'فلیپ', analog: 'آنالوگ', ring: 'حلقه', minimal: 'مینیمال' },
+    closePanel: 'بستن', soundTab: 'صدا', lookTab: 'ظاهر و زنگ', gardenTab: 'باغ', plantsWord: 'گیاه', silent: 'خاموش', rhythmShort: { pomodoro: 'پومودورو', deep: 'عمیق', custom: 'دلخواه' },
+    cardTitle: 'شروع مطالعه', cardResume: 'ادامهٔ مطالعه', cardRunning: 'یک جلسهٔ تمرکز باز است.', cardBest: 'بهترین روز', cardRoom: 'صحنه، صدا و تنظیمات',
     idle: 'آمادهٔ شروع', focusing: 'در حال تمرکز', paused: 'مکث', onBreak: 'استراحت', remaining: 'زمان باقی‌مانده', now: 'ساعت',
     rhythm: 'ریتم', rhythms: { pomodoro: 'پومودورو (۲۵ دقیقه تمرکز، ۵ استراحت)', deep: 'عمیق (۵۰ دقیقه تمرکز، ۱۰ استراحت)', custom: 'دلخواه' },
     focusMinutes: 'دقیقهٔ تمرکز', breakMinutes: 'دقیقهٔ استراحت', minute: 'دقیقه',

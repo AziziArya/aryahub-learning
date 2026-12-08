@@ -108,7 +108,7 @@ export function fireplace({ w, h, u, r, density }) {
       box(g, fx, mantel, fw, floor - mantel, '#8D8173', u);
       for (let y = mantel + u * 5; y < floor - u * 2; y += u * 7) { for (const x of [fx + u, fx + fw - fw * 0.13]) { box(g, x, y, fw * 0.11, u * 6, '#9C9082', u); } }
       g.fillStyle = '#120806'; arch(g); g.fill();
-      if (h > w) {   // a painting of the sea at dusk fills the tall wall above the mantel
+      if (h > w * 1.7) {   // a painting of the sea at dusk fills the tall wall above the mantel
         const p = { x: w / 2 - u * 18, y: mantel - u * 36, w: u * 36, h: u * 20 };
         box(g, p.x - u * 2, p.y - u * 2, p.w + u * 4, p.h + u * 4, '#B08D45', u);
         box(g, p.x - u * 0.8, p.y - u * 0.8, p.w + u * 1.6, p.h + u * 1.6, '#3A2418');

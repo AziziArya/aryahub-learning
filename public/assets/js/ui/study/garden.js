@@ -64,7 +64,7 @@ export function plantArt(species, state, progress = 0) {
 export function gardenPanel() {
   const totals = h('p', { class: 'meta' });
   const grid = h('div', { class: 'garden' });
-  const el = h('details', { class: 'study-panel' }, h('summary', {}, T.garden), h('p', { class: 'meta' }, T.gardenHint), totals, grid);
+  const el = h('div', { class: 'study-fields' }, h('p', { class: 'meta' }, T.gardenHint), totals, grid);
   return {
     el,
     show(data) {

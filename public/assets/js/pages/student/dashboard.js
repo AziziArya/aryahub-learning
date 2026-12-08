@@ -11,6 +11,8 @@ import { communityApi } from '../../api/community.js';
 import { reviewApi } from '../../api/review.js';
 import { groupsApi } from '../../api/groups.js';
 import { weeklyCard } from '../../ui/weekly.js';
+import { studyApi } from '../../api/study.js';
+import { studyCard } from '../../ui/study/home-card.js';
 import { emptyState } from '../../ui/feedback.js';
 import { card, sectionHeader, statusBadge, assignmentState, examLabel } from './common.js';
 
@@ -113,8 +115,8 @@ function weekChart({ xp }) {
 
 export async function render({ go }) {
   const { dashboard } = await academicApi.dashboard();
-  const [weekly, today, reminders, quizzes, tasks, xp, community] = await Promise.allSettled([
-    groupsApi.weekly(), reviewApi.today(), workspaceApi.reminders(), quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
+  const [study, weekly, today, reminders, quizzes, tasks, xp, community] = await Promise.allSettled([
+    studyApi.state(), groupsApi.weekly(), reviewApi.today(), workspaceApi.reminders(), quizApi.list(), workspaceApi.tasks({ status: 'open', page: 1, pageSize: 50 }), gamificationApi.xp(1, 100), communityApi.published(),
   ]);
   const retry = () => go('/', { t: Date.now() });
   const quiz = quizzes.status === 'fulfilled' ? suggestedQuiz(quizzes.value.quizzes) : null;
@@ -123,10 +125,10 @@ export async function render({ go }) {
 
   return h('div', { class: 'student-page dashboard' },
     h('header', { class: 'page-header' }, h('h1', {}, `${fa.dash.hello} `, h('bdi', {}, name)), h('p', { class: 'page-header__text' }, fa.dash.intro)),
+    studyCard(study.status === 'fulfilled' ? study.value : null, go),
     today.status === 'fulfilled' && today.value.next.reason !== 'none' && !dashboard.openAttempts[0] ? reasonedStep(today.value.next) : nextStep(dashboard, quiz),
     reminders.status === 'fulfilled' ? reminderLine(reminders.value) : null,
     weekly.status === 'fulfilled' ? weeklyCard(weekly.value.challenge) : null,
-    h('p', { class: 'study-entry' }, h('a', { class: 'btn btn--quiet', href: '#/study' }, fa.study.enter), h('span', { class: 'meta' }, fa.study.enterText)),
     h('div', { class: 'card-grid dashboard__grid' },
       section(fa.today.mission, null, part(today, mission, retry)),
       today.status === 'fulfilled' && today.value.exams.length ? section(fa.today.exams, '/exams', countdown(today.value.exams)) : null,

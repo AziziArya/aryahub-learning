@@ -10,7 +10,7 @@ import * as chime from './chime.js';
 
 const T = fa.study;
 
-export function createMixer({ available, mixes }) {
+export function createMixer({ available, mixes, onChange }) {
   let synth = null;
   let timer = 0;
   let sleepAt = null;
@@ -24,6 +24,7 @@ export function createMixer({ available, mixes }) {
     levels[channel] = level;
     sliders[channel].value = String(level);
     shown[channel].textContent = faNumber(level);
+    onChange({ ...levels });
   };
 
   const halt = () => {
@@ -94,7 +95,7 @@ export function createMixer({ available, mixes }) {
     catch (error) { note.textContent = error.code === 'MIX_LIMIT' ? T.mixLimit : messageFor(error); }
   } }, T.saveMix);
 
-  const el = h('details', { class: 'study-panel mixer' }, h('summary', {}, T.mixer),
+  const el = h('div', { class: 'study-fields mixer' },
     h('p', { class: 'meta' }, T.mixerHint),
     h('div', { class: 'study-fields' }, rows),
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: halt }, T.silence),

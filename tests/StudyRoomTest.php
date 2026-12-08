@@ -51,6 +51,7 @@ final class StudyRoomTest extends ApiTestCase
         $second = $this->run25($s);
         $this->at('2026-12-02 07:00:00');
         $this->assertSame(2, $this->json($s->get('/api/study'))['today']['rounds']);
+        $this->assertSame(50, $this->json($s->get('/api/study'))['bestDayMinutes']);
         $sum = $this->json($s->get("/api/study/sessions/{$second['id']}/summary"))['summary'];
         $this->assertSame([50, true, 50, false], [$sum['today']['minutes'], $sum['record']['newBestDay'], $sum['record']['bestDayMinutes'], $sum['record']['newLongest']]);
     }
