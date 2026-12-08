@@ -61,7 +61,7 @@ final class AdminContractTest extends ApiTestCase
         ],
         'quizzes.js' => [
             'requests' => ['/api/admin/quizzes' => ['quizzes[].id', 'quizzes[].title', 'quizzes[].type', 'quizzes[].status']],   // the JSON export (j.quiz) is pinned by QuizAiTest
-            'js' => ['adminApi.quizzes()', 'd.quizzes', 'x.title', "x.type==='community'", 'x.status', 'adminApi.publishQuiz(x.id)', 'adminApi.archiveQuiz(x.id)', 'adminApi.quizJson(x.id)', 'j.quiz'],
+            'js' => ['adminApi.quizzes()', 'd.quizzes', 'x.title', "x.type==='community'", 'x.status', 'adminApi.publishQuiz(x.id)', 'adminApi.archiveQuiz(x.id)', 'adminApi.quizJson(x.id)', 'j.quiz', "purgeDialog({ entity: 'quizzes'"],
         ],
         'moderation.js' => [
             'requests' => [
@@ -94,7 +94,7 @@ final class AdminContractTest extends ApiTestCase
             ],
             'js' => ["['subjects','درس‌ها'],['topics','موضوع‌ها'],['assignments','تکالیف'],['exams','امتحان‌ها'],['resources','منابع']", 'adminApi.content(id)',
                 'd[id]', "named(id) ? 'name' : 'title'", 'x[key]', 'x.status', 'x.createdAt', 'x.examAt', 'x.dueAt', "adminApi.content('subjects')).subjects", "adminApi.content('topics')).topics",
-                't.subjectId', 'adminApi.createContent(entity, data)', 'adminApi.updateContent(entity, item.id, data)', 'result[entity.slice(0, -1)]', 'adminApi.files()', 'limits.appMaxFile', 'limits.quota', 'bulk.checkbox(x.id, x[key])', 'data.subjectName', 'data.topicName', 'mergePanel({ subjects: rows'],
+                't.subjectId', 'adminApi.createContent(entity, data)', 'adminApi.updateContent(entity, item.id, data)', 'result[entity.slice(0, -1)]', 'adminApi.files()', 'limits.appMaxFile', 'limits.quota', 'bulk.checkbox(x.id, x[key])', 'data.subjectName', 'data.topicName', 'mergePanel({ subjects: rows', 'purgeDialog({ entity: id, ids: [x.id]'],
         ],
     ];
 

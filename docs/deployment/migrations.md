@@ -17,6 +17,8 @@ Which of them the host already has is **UNKNOWN** from the repository (010 and 0
 | `019_study_world.sql` | `study_mixes`, `study_plants` | saved sound mixes and the study garden (scenes and sounds work without it) |
 | `020_study_presence.sql` | `study_presence` | "studying together" (missions, streak, rewards, statistics and the week picture work without it) |
 
+`021_purge_triggers.optional.sql` (needed for permanent deletion of a published quiz **only where** `schema_features` shows `integrity_triggers` as enabled): redefines the three delete triggers of 007 so the administrator's deletion passes. It runs with the same *Run migrations* press and is recorded as `purge_triggers` in `schema_features`. Without it, deleting a published quiz on such a host is refused with a message and nothing changes. If the host has no trigger privilege there is nothing to do.
+
 ## The study room release (0.9.0): 018, 019 and 020 together
 The host has release `10485ce` (0.8.1). The one cumulative zip brings all of the study room; *Run migrations* then applies 018, 019 and 020 in one press (plus any older file still pending). All three only create new tables. After running, check in the room: save a clock face, save a sound mix, finish one short session and see the plant, and turn on «با هم مطالعه می‌کنیم» in *پیشرفت*. Old presence rows are cleared by every heartbeat and every opening of the study room, so cron is not required for it.
 

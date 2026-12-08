@@ -7,6 +7,7 @@ import { announce } from '../core/a11y.js';
 import { messageFor } from '../core/errors.js';
 import { adminApi } from '../api/admin.js';
 import { confirmDialog } from './feedback.js';
+import { purgeDialog } from './purge-dialog.js';
 
 const T = fa.bulk;
 const field = (id, label, props) => h('div', { class: 'field' }, h('label', { class: 'field__label', for: id }, label), h('input', { id, class: 'field__input', type: 'text', dir: 'ltr', ...props }));
@@ -46,7 +47,12 @@ export function bulkBar({ entity, onDone }) {
   const value = (el) => el.querySelector('input').value.trim();
 
   const el = h('fieldset', { class: 'files-panel' }, h('legend', {}, T.title),
-    h('div', { class: 'button-row' }, h('label', { class: 'check-row' }, all, T.all), count, publishable ? button(T.publish, () => run('publish')) : null, button(T.archive, () => run('archive'))),
+    h('div', { class: 'button-row' }, h('label', { class: 'check-row' }, all, T.all), count, publishable ? button(T.publish, () => run('publish')) : null, button(T.archive, () => run('archive')),
+      entity === 'topics' ? null : button(fa.purge.button, async () => {
+        message.textContent = '';
+        if (chosen.size === 0) { message.textContent = T.none; return; }
+        try { await purgeDialog({ entity, ids: [...chosen], onDone }); } catch (error) { message.textContent = messageFor(error); }
+      })),
     dated ? h('div', { class: 'filter-bar' }, date, time, button(T.setDate, () => {
       const iso = isoFrom(value(date), value(time), entity === 'exams' ? '08:00' : '23:59');
       if (!iso) { message.textContent = fa.content.badDate; return; }

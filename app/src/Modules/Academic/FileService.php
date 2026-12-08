@@ -148,6 +148,15 @@ final class FileService
         }
     }
 
+    /** Removes files whose rows are already deleted. @param list<string> $names */
+    public function unlinkStored(array $names): void
+    {
+        foreach ($names as $name) {
+            $path = $this->path($name);
+            if (is_file($path)) { @unlink($path); }
+        }
+    }
+
     public function delete(Principal $actor, string $id): void
     {
         $this->need();

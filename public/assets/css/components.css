@@ -334,3 +334,10 @@ dialog.quick { inline-size: min(100vw, 30rem); max-block-size: 90vh; overflow-y:
   dialog.quick { margin: auto 0 0; max-inline-size: 100%; border-radius: var(--r-card) var(--r-card) 0 0; }
 }
 @media (max-width: 599px) { .student-page:has(.quick-add--float) { padding-block-end: 5rem; } }  /* room under the floating button */
+
+/* permanent deletion */
+.btn--delete { border-color: var(--clay); color: var(--clay-ink); }
+dialog.purge { max-block-size: 90vh; overflow-y: auto; }
+.purge__list { list-style: none; margin: 0 0 var(--s-3); padding: 0; display: grid; gap: var(--s-3); max-block-size: 40vh; overflow-y: auto; }
+.purge__item ul { margin: 0; }
+dialog.purge .button-row { margin-block-start: var(--s-3); }

@@ -19,6 +19,8 @@ use AryaHub\Modules\Academic\ContentAdminController;
 use AryaHub\Modules\Admin\AdminController;
 use AryaHub\Modules\Admin\LogsController;
 use AryaHub\Modules\Admin\UserDeletion;
+use AryaHub\Modules\Admin\ContentPurge;
+use AryaHub\Modules\Admin\PurgeController;
 use AryaHub\Modules\Study\StudyController;
 use AryaHub\Modules\Study\StudyPresence;
 use AryaHub\Modules\Study\StudyRewards;
@@ -344,6 +346,9 @@ final class App
         $r->add('GET', '/api/admin/export/{dataset}', $exportC->export(...), $admin + ['rateLimit' => [10, 3600]]);
         $r->add('POST', '/api/admin/subjects/{id}/merge', (new MergeController(new SubjectDirectory($db, $audit)))->run(...), $admin + ['rateLimit' => [30, 60]]);
         $r->add('POST', '/api/admin/content/bulk', (new BulkController($db, $audit))->run(...), $admin + ['rateLimit' => [60, 60]]);
+        $purgeC = new PurgeController(new ContentPurge($db, $audit, $files));
+        $r->add('POST', '/api/admin/purge/preview', $purgeC->preview(...), $admin + ['rateLimit' => [60, 60]]);
+        $r->add('POST', '/api/admin/purge', $purgeC->delete(...), $admin + ['rateLimit' => [30, 60]]);
         $r->add('POST', '/api/admin/import', $importC->run(...), $admin + ['rateLimit' => [30, 60]]);
         $r->add('GET', '/api/admin/import/template/{entity}', $importC->template(...), $admin);
         $r->add('GET', '/api/admin/files', $filesC->index(...), $admin);

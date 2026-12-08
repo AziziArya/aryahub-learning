@@ -9,6 +9,7 @@ import { adminApi } from '../../api/admin.js';
 import { uploader, limitsText } from '../../ui/files.js';
 import { importPanel } from '../../ui/content-import.js';
 import { bulkBar } from '../../ui/content-bulk.js';
+import { purgeDialog } from '../../ui/purge-dialog.js';
 import { combobox } from '../../ui/combobox.js';
 import { mergePanel } from '../../ui/subject-merge.js';
 import { nameKey } from '../../core/names.js';
@@ -141,7 +142,8 @@ export async function render({ go }) {
       body.replaceChildren(quick, h('h2', {}, T.list), rows.length === 0 ? h('p', {}, T.empty) : bulk.el, rows.length === 0 ? '' : table([T.title, T.status, T.when, ''], rows.map((x) => [
         h('label', { class: 'check-row' }, bulk.checkbox(x.id, x[key]), h('bdi', {}, x[key] || '—')), T.statuses[x.status] ?? x.status, h('bdi', {}, when(x)),
         h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, x) }, T.edit),
-          id === 'assignments' || id === 'exams' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, { ...x, id: undefined }) }, T.copy) : null),
+          id === 'assignments' || id === 'exams' ? h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => load(id, { ...x, id: undefined }) }, T.copy) : null,
+          id === 'topics' ? null : h('button', { type: 'button', class: 'btn btn--quiet btn--delete', onClick: () => purgeDialog({ entity: id, ids: [x.id], onDone: () => load(id) }).catch((e) => body.prepend(apiError(e))) }, fa.purge.button)),
       ])), ...(merge ? [merge] : []), ...(id === 'resources' ? [await limitsPanel()] : []));
       quick.querySelector('input').focus({ preventScroll: !item });
     } catch (e) {

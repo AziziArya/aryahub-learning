@@ -1,6 +1,8 @@
 import { api, upload } from '../core/api.js';
 
 export const adminApi = {
+  purgePreview: (body) => api.post('/api/admin/purge/preview', body),
+  purge: (body) => api.post('/api/admin/purge', body),
   mergeSubject: (id, intoId) => api.post(`/api/admin/subjects/${encodeURIComponent(id)}/merge`, { intoId }),
   bulkContent: (body) => api.post('/api/admin/content/bulk', body),
   importContent: (body) => api.post('/api/admin/import', body),

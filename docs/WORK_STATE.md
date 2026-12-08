@@ -66,3 +66,4 @@ Stage C choices: a streak day needs 25 minutes; mission XP is paid when the room
 
 ## After stage C (2026-12-08, stage C approved)
 Separate commits: bidi in the study room; presence rows removed without cron; administrator has every locked look; brand shown as AryaHub; quick add in the workspace and study room. PHP 8.4.28 and 8.3.37: 413 tests, 412 passed, 1 skipped; node --test 39/0; js-syntax 124/0; js-import 49/0. Not pushed. Unlock levels unchanged, waiting for the owner's decision (days: level 2 = 2/1, 3 = 7/4, 4 = 15/8, 5 = 27/14 at 30/60 XP a day). Quick add: only the administrator can create a new subject (no student API for it).
+Permanent deletion (administrator): hard delete, no required migration, optional 021. PHP 8.4.28 and 8.3.37: 420 tests, 419 passed, 1 skipped; node --test 39/0. Not pushed.
