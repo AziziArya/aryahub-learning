@@ -23,6 +23,13 @@ test('the prompt always asks for English and never offers another language', () 
   assert.equal(fa.quizAi.prompt.languages, undefined);
 });
 
+test('the prompt asks for one valid JSON in a code block, nothing else, with an example', () => {
+  const prompt = buildPrompt({ topic: 'x', count: 2, level: 'easy', types: ['multiple_choice'] }, fa.quizAi.prompt);
+  for (const part of ['فقط به‌صورت یک JSON معتبر و درون یک بلوک کد', 'هیچ متن اضافه، توضیح یا مارک‌داون بیرون از آن ننویس', 'escape']) { assert.ok(prompt.includes(part), part); }
+  assert.ok(prompt.includes(fa.quizAi.prompt.exampleTitle));
+  assert.equal(JSON.parse(prompt.slice(prompt.indexOf('{' + String.fromCharCode(10)))).schema, 'aryahub.quiz.v1');
+});
+
 test('a problem is named by question number', () => {
   assert.equal(errorLine({ question: 4, code: 'ANSWER_NOT_IN_OPTIONS', value: null }, fa.quizAi), `${fa.quizAi.question} 4: ${fa.quizAi.errors.ANSWER_NOT_IN_OPTIONS}`);
   assert.equal(errorLine({ question: null, code: 'SOMETHING_NEW' }, fa.quizAi), fa.quizAi.errors.JSON_INVALID);
