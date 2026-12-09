@@ -6,19 +6,21 @@ export const TYPES = ['multiple_choice', 'true_false', 'fill_blank', 'matching',
 const EXAMPLES = {
   multiple_choice: { type: 'multiple_choice', text: '2 + 3 = ?', options: ['4', '5', '6'], answer: '5', explanation: '2 + 3 = 5', hint: 'Count on your fingers.' },
   true_false: { type: 'true_false', text: 'Water boils at 100 °C at sea level.', answer: true },
-  fill_blank: { type: 'fill_blank', text: 'The capital of Iran is ___.', answers: ['Tehran', 'تهران'] },
-  matching: { type: 'matching', text: 'Match each word with its meaning.', pairs: [{ left: 'book', right: 'کتاب' }, { left: 'pen', right: 'خودکار' }] },
+  fill_blank: { type: 'fill_blank', text: 'The capital of France is ___.', answers: ['Paris'] },
+  matching: { type: 'matching', text: 'Match each word with its meaning.', pairs: [{ left: 'book', right: 'something you read' }, { left: 'pen', right: 'something you write with' }] },
   ordering: { type: 'ordering', text: 'Put the numbers from smallest to largest.', items: ['1', '5', '20'] },
 };
 
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? String(values[key]) : all));
 
-/** @param {{topic: string, count: number, level: string, language: string, types: string[]}} spec @param texts fa.quizAi.prompt */
+/** Quizzes are English only: the language is fixed here, not chosen. @param {{topic: string, count: number, level: string, types: string[]}} spec @param texts fa.quizAi.prompt */
+export const QUIZ_LANGUAGE = 'en';
+
 export function buildPrompt(spec, texts) {
-  const example = { schema: 'aryahub.quiz.v1', title: '...', language: spec.language, level: spec.level, topic: spec.topic, questions: spec.types.map((t) => EXAMPLES[t]) };
-  const rules = [texts.onlyJson, fill(texts.count, spec), fill(texts.types, { types: spec.types.join(', ') }), texts.unique,
+  const example = { schema: 'aryahub.quiz.v1', title: '...', language: QUIZ_LANGUAGE, level: spec.level, topic: spec.topic, questions: spec.types.map((t) => EXAMPLES[t]) };
+  const rules = [texts.english, texts.onlyJson, fill(texts.count, spec), fill(texts.types, { types: spec.types.join(', ') }), texts.unique,
     ...spec.types.map((t) => texts.byType[t]), texts.extras, texts.noCopy];
-  return [fill(texts.intro, { ...spec, levelName: texts.levels[spec.level], languageName: texts.languages[spec.language] }), '', texts.rulesTitle,
+  return [fill(texts.intro, { ...spec, levelName: texts.levels[spec.level] }), '', texts.rulesTitle,
     ...rules.map((r) => `- ${r}`), '', texts.exampleTitle, JSON.stringify(example, null, 2)].join('\n');
 }
 

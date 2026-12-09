@@ -14,6 +14,15 @@ test('the prompt states the choices, the rules and a parsable example', () => {
   for (const type of TYPES) { assert.ok(fa.quizAi.prompt.byType[type], type); assert.ok(fa.quizAi.types[type], type); }
 });
 
+test('the prompt always asks for English and never offers another language', () => {
+  const prompt = buildPrompt({ topic: 'فتوسنتز', count: 3, level: 'easy', language: 'de', types: TYPES }, fa.quizAi.prompt);
+  assert.ok(prompt.includes('English only') && prompt.includes('زبان سؤال‌ها: انگلیسی'));
+  const example = JSON.parse(prompt.slice(prompt.indexOf('{\n')));
+  assert.equal(example.language, 'en');
+  assert.ok(!/[؀-ۿ]/.test(JSON.stringify(example.questions)), 'the example questions have no Persian text');
+  assert.equal(fa.quizAi.prompt.languages, undefined);
+});
+
 test('a problem is named by question number', () => {
   assert.equal(errorLine({ question: 4, code: 'ANSWER_NOT_IN_OPTIONS', value: null }, fa.quizAi), `${fa.quizAi.question} 4: ${fa.quizAi.errors.ANSWER_NOT_IN_OPTIONS}`);
   assert.equal(errorLine({ question: null, code: 'SOMETHING_NEW' }, fa.quizAi), fa.quizAi.errors.JSON_INVALID);

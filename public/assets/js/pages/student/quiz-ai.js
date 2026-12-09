@@ -28,7 +28,6 @@ export async function render({ go }) {
   const topic = h('input', { id: 'ai-topic', class: 'field__input', maxlength: 100, dir: 'auto' });
   const count = h('input', { id: 'ai-count', class: 'field__input', type: 'number', min: 1, max: info.maxQuestions, value: 10 });
   const level = select('ai-level', Object.entries(t.prompt.levels), 'medium');
-  const language = select('ai-language', Object.entries(t.prompt.languages), 'fa');
   const boxes = TYPES.map((type) => h('input', { type: 'checkbox', value: type, checked: type === 'multiple_choice' }));
   const prompt = h('textarea', { id: 'ai-prompt', class: 'field__input', rows: 10, readonly: true, dir: 'auto' });
   const promptBox = h('div', { class: 'stack', hidden: true }, field('ai-prompt', t.promptLabel, prompt), copyButton(t.copyPrompt, prompt));
@@ -38,7 +37,7 @@ export async function render({ go }) {
     const subject = topic.value.trim();
     if (!subject || !types.length) { (subject ? boxes[0] : topic).focus(); return; }
     const wanted = Math.min(info.maxQuestions, Math.max(1, Number(count.value) || 10));
-    prompt.value = buildPrompt({ topic: subject, count: wanted, level: level.value, language: language.value, types }, t.prompt);
+    prompt.value = buildPrompt({ topic: subject, count: wanted, level: level.value, types }, t.prompt);
     promptBox.hidden = false;
   };
 
@@ -113,7 +112,7 @@ export async function render({ go }) {
     h('div', { class: 'alert alert--warn' }, h('p', {}, t.warning), h('details', {}, h('summary', {}, t.keptShort), h('p', {}, t.kept))),
     h('form', { class: 'sheet sheet--wide stack', onSubmit: makePrompt },
       h('h2', {}, t.step1),
-      field('ai-topic', t.topic, topic), field('ai-count', t.count, count), field('ai-level', t.level, level), field('ai-language', t.language, language),
+      field('ai-topic', t.topic, topic), field('ai-count', t.count, count), field('ai-level', t.level, level),
       h('fieldset', { class: 'stack' }, h('legend', { class: 'field__label' }, t.typesLabel), TYPES.map((type, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, t.types[type])))),
       h('button', { type: 'submit', class: 'btn' }, t.makePrompt), promptBox),
     h('section', { class: 'sheet sheet--wide stack' }, h('h2', {}, t.step2), field('ai-paste', admin ? t.pasteAdmin : t.paste, paste), check),
