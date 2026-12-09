@@ -92,3 +92,9 @@ Permanent deletion (administrator): hard delete, no required migration, optional
 - Study clock digits are Latin, with a "clock font" setting (mono, round, narrow, bold, digital) kept in `study_prefs.settings`. Fonts hold digits and colon only: two DejaVu subsets and three drawn for this project (`tools/build-clock-fonts.py`). The date line under the clock stays Persian.
 - The suggestions link left the menu; the student home ends with a contact card. Items under the menu are outline buttons.
 - Local tests: 438, 437 passed, 1 skipped (PHP 8.3.37 and 8.4.28); `node --test` 39. Headless Chrome: clock at 320, 360, 390, 420 (idle and running) and 1280 (idle), no overflow. CI and host: UNKNOWN.
+
+## Three quick bugs: quiz prompt language and JSON, the migration 021 message (no migration)
+
+- The AI quiz prompt is English only: no language field, the example holds no Persian text, `language: "en"` is sent in the example. Stored quizzes and the import contract are unchanged (the server still accepts any `language` code; the quiz `language` is only used for reading aloud).
+- The prompt asks for one valid JSON in one code block, nothing else, with escaping. The server already ignores fences and text around the JSON (`QuizImport::parse`), so nothing changed there.
+- "Run migration 021" is now shown only while the live delete triggers are still the strict ones (read from `information_schema.triggers`). If 021 is in place and a trigger still refuses, the answer is `PURGE_BLOCKED` (409) with a different text. The cause of the message on the real host is **UNKNOWN**: setup's `Run migrations` was tested locally and works (strict triggers, then run, then run again). To find it on the host: the "Optional feature" lines the setup page prints after `Run migrations`, and the result of `SELECT trigger_name, LOCATE('aryahub_purge', action_statement) FROM information_schema.triggers WHERE trigger_schema = DATABASE()`.
