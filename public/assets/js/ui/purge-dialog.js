@@ -39,7 +39,7 @@ export async function purgeDialog({ entity, ids, onDone }) {
       announce(said);
       onDone();
     } catch (error) {
-      message.textContent = error?.code === 'CONFIRMATION_MISMATCH' ? T.mismatch : error?.code === 'PURGE_NEEDS_MIGRATION' ? T.needsMigration : messageFor(error);
+      message.textContent = error?.code === 'CONFIRMATION_MISMATCH' ? T.mismatch : error?.code === 'PURGE_NEEDS_MIGRATION' ? T.needsMigration : error?.code === 'PURGE_BLOCKED' ? T.blocked : messageFor(error);
       for (const button of buttons.querySelectorAll('button')) { button.disabled = false; }
     }
   };

@@ -145,12 +145,29 @@ final class ContentPurge
             });
         } catch (DatabaseException $e) {
             if (!str_contains($e->getMessage(), 'immutable')) { throw $e; }
+            // Ask the database, not a flag: only say "run 021" while the live delete triggers really are the strict ones.
+            if ($this->deleteTriggersRelaxed() === true) {
+                throw HttpException::conflict('PURGE_BLOCKED', 'A database integrity trigger refused the deletion although migration 021 is in place.');
+            }
             throw HttpException::conflict('PURGE_NEEDS_MIGRATION', 'A published quiz can be deleted after the database migration 021.');
         } finally {
             $this->db->exec('SET @aryahub_purge = NULL');
         }
         $this->files->unlinkStored($diskFiles);   // only after the rows are really gone
         return count($ids);
+    }
+
+    /** True when all three delete triggers of 007 carry the purge exception of 021, false when one is still strict, null when unknown. */
+    private function deleteTriggersRelaxed(): ?bool
+    {
+        try {
+            $rows = $this->db->all("SELECT action_statement AS s FROM information_schema.triggers WHERE trigger_schema = DATABASE() AND trigger_name IN ('trg_versions_frozen_delete', 'trg_questions_frozen_delete', 'trg_options_frozen_delete')");
+        } catch (DatabaseException) {
+            return null;
+        }
+        if (count($rows) !== 3) { return null; }
+        foreach ($rows as $r) { if (!str_contains((string) $r['s'], 'aryahub_purge')) { return false; } }
+        return true;
     }
 
     /** @return list<string> stored file names to remove from disk */

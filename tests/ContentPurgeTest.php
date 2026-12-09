@@ -77,6 +77,39 @@ final class ContentPurgeTest extends ApiTestCase
         $this->assertSame(0, $this->count('SELECT COUNT(*) FROM questions'));
     }
 
+    public function testAfterSetupRunsTheMigrationTheMessageIsGoneAndTheGuardStays(): void
+    {
+        $adm = $this->admin();
+        $migrator = $this->app['migrator'];
+        $dir = $this->app['config']->root() . '/database/migrations';
+        // a host that only has the strict triggers of 007 and no record of the optional features
+        foreach ($migrator->statements((string) file_get_contents("$dir/007_integrity_triggers.optional.sql")) as $sql) { $this->db->raw($sql); }
+        $this->db->exec("DELETE FROM schema_features WHERE name IN ('integrity_triggers', 'purge_triggers')");
+        $id = $this->quiz($adm, 'پس از setup');
+        $this->assertSame('PURGE_NEEDS_MIGRATION', $this->json($adm->post('/api/admin/purge', ['entity' => 'quizzes', 'ids' => [$id]]), 409)['error']['code']);
+        $features = $migrator->run()['features'];   // what the Run migrations button does
+        $this->assertSame('enabled', $features['purge_triggers']['status']);
+        $migrator->run();                            // pressing it again must not bring the strict triggers back
+        $this->assertSame('enabled', $migrator->run()['features']['integrity_triggers']['status']);
+        $this->assertThrows(\AryaHub\Database\DatabaseException::class, fn() => $this->db->exec('DELETE FROM question_options'));
+        $this->json($adm->post('/api/admin/purge', ['entity' => 'quizzes', 'ids' => [$id]]));
+        $this->assertSame(0, $this->count('SELECT COUNT(*) FROM quizzes'));
+    }
+
+    public function testWhen021IsInPlaceAnotherRefusalIsNotBlamedOnTheMigration(): void
+    {
+        $adm = $this->admin();
+        $id = $this->quiz($adm, 'محافظ دیگر');
+        $this->db->raw("CREATE TRIGGER trg_test_refuse BEFORE DELETE ON quiz_ratings FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'published quiz version is immutable'");
+        $this->db->exec("INSERT INTO quiz_ratings (id, quiz_id, user_id, rating, created_at, updated_at) SELECT UUID(), ?, id, 5, NOW(3), NOW(3) FROM users LIMIT 1", [$id]);
+        try {
+            $this->assertSame('PURGE_BLOCKED', $this->json($adm->post('/api/admin/purge', ['entity' => 'quizzes', 'ids' => [$id], 'confirm' => 'محافظ دیگر']), 409)['error']['code']);
+            $this->assertSame(1, $this->count('SELECT COUNT(*) FROM quizzes'));
+        } finally {
+            $this->db->raw('DROP TRIGGER IF EXISTS trg_test_refuse');
+        }
+    }
+
     public function testTheTriggersStillRefuseAnOrdinaryDelete(): void
     {
         $this->quiz($this->admin(), 'منتشرشده');
